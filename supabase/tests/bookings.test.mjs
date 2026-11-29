@@ -1,0 +1,231 @@
+// Pruebas del módulo de Reservas: aislamiento entre creadores, FKs compuestas,
+// privilegios por columna y disponibilidad pública de horarios.
+//   npm run test:db
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+
+const migrations = process.argv.slice(2).map((f) => readFileSync(f, "utf8"));
+const db = new PGlite();
+
+await db.exec(`
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (id uuid primary key, email text);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated, service_role;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+  grant usage on schema public to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+`);
+for (const m of migrations) await db.exec(m);
+
+const U = {
+  a: "00000000-0000-0000-0000-00000000000a",
+  b: "00000000-0000-0000-0000-00000000000b",
+  c: "00000000-0000-0000-0000-00000000000c",
+};
+await db.exec(`insert into auth.users (id, email) values ('${U.a}','a@x.com'),('${U.b}','b@x.com'),('${U.c}','c@x.com');`);
+
+const one = async (sql) => (await db.query(sql)).rows[0];
+const { id: cA } = await one(`insert into public.creators (user_id, business_name, subscription_status, booking_slug)
+  values ('${U.a}','Estudio A','active','estudio-a') returning id`);
+const { id: cB } = await one(`insert into public.creators (user_id, business_name, subscription_status, booking_slug)
+  values ('${U.b}','Estudio B','trialing','estudio-b') returning id`);
+// C: suscripción cancelada y sin periodo de gracia.
+const { id: cC } = await one(`insert into public.creators (user_id, business_name, subscription_status)
+  values ('${U.c}','Estudio C','canceled') returning id`);
+
+const { id: locA } = await one(`insert into public.locations (creator_id, name) values ('${cA}','Jardín A') returning id`);
+const { id: locB } = await one(`insert into public.locations (creator_id, name) values ('${cB}','Jardín B') returning id`);
+const { id: locC } = await one(`insert into public.locations (creator_id, name) values ('${cC}','Jardín C') returning id`);
+const { id: pageA } = await one(`insert into public.landing_pages (creator_id, slug, headline_en, status)
+  values ('${cA}','xmas','Xmas','published') returning id`);
+const { id: pageB } = await one(`insert into public.landing_pages (creator_id, slug, headline_en, status)
+  values ('${cB}','xmas','Xmas B','published') returning id`);
+
+const slot = async (creator, loc, hours, blocked = false) =>
+  (await one(`insert into public.availability_slots (creator_id, location_id, start_time, end_time, is_blocked)
+    values ('${creator}','${loc}', now() + interval '${hours} hours', now() + interval '${hours + 1} hours', ${blocked})
+    returning id`)).id;
+const sA1 = await slot(cA, locA, 24);
+const sA2 = await slot(cA, locA, 48);
+const sA3 = await slot(cA, locA, 72, true);
+const sA4 = await slot(cA, locA, 96);
+const sB1 = await slot(cB, locB, 24);
+await slot(cC, locC, 24);
+
+const { id: custA } = await one(`insert into public.customers (creator_id, name, email) values ('${cA}','Ana','ana@x.com') returning id`);
+const { id: custB } = await one(`insert into public.customers (creator_id, name, email) values ('${cB}','Bea','bea@x.com') returning id`);
+const { id: bookA } = await one(`insert into public.bookings (creator_id, landing_page_id, location_id, slot_id, customer_id, status, amount_cents)
+  values ('${cA}','${pageA}','${locA}','${sA1}','${custA}','confirmed',15000) returning id`);
+await db.exec(`insert into public.bookings (creator_id, slot_id, customer_id, status) values ('${cB}','${sB1}','${custB}','confirmed');`);
+await db.exec(`insert into public.holds (creator_id, slot_id, landing_page_id, client_email, expires_at)
+  values ('${cA}','${sA2}','${pageA}','h@x.com', now() + interval '10 minutes');`);
+await db.exec(`insert into public.page_views (creator_id, landing_page_id, event, visitor_id) values
+  ('${cA}','${pageA}','view','v1'),('${cA}','${pageA}','view','v2'),('${cA}','${pageA}','book_click','v1'),
+  ('${cB}','${pageB}','view','v9');`);
+const { id: invA } = await one(`insert into public.invoices (creator_id, number, client_email, title, total_cents)
+  values ('${cA}', 1001, 'ana@x.com', 'Sesión', 20000) returning id`);
+
+let failures = 0;
+function check(name, cond, detail = "") {
+  if (cond) console.log(`✓ ${name}`);
+  else {
+    failures++;
+    console.log(`✗ ${name} ${detail}`);
+  }
+}
+async function fails(sql) {
+  try {
+    await db.query(sql);
+    return null;
+  } catch (e) {
+    return e.message;
+  }
+}
+async function as(userId, fn) {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${userId}', false);`);
+  try {
+    return await fn();
+  } finally {
+    await db.exec(`reset role;`);
+  }
+}
+const count = async (sql) => (await db.query(sql)).rows.length;
+
+// ---------- Aislamiento ----------
+await as(U.a, async () => {
+  check("A ve solo su locación", (await count(`select id from public.locations`)) === 1);
+  check("A ve solo su landing", (await count(`select id from public.landing_pages`)) === 1);
+  check("A ve solo sus 4 horarios", (await count(`select id from public.availability_slots`)) === 4);
+  check("A ve solo su reserva", (await count(`select id from public.bookings`)) === 1);
+  check("A ve solo su cliente", (await count(`select id from public.customers`)) === 1);
+  check("A ve su hold (solo lectura)", (await count(`select id from public.holds`)) === 1);
+  check("A ve solo sus visitas", (await count(`select id from public.page_views`)) === 3);
+
+  check(
+    "A no puede reservar un horario de B (FK compuesta)",
+    (await fails(`insert into public.bookings (creator_id, slot_id) values ('${cA}','${sB1}')`)) !== null,
+  );
+  check(
+    "A no puede crear reservas a nombre de B (RLS)",
+    (await fails(`insert into public.bookings (creator_id, slot_id) values ('${cB}','${sB1}')`)) !== null,
+  );
+  check(
+    "A no puede crear horarios en la locación de B",
+    (await fails(`insert into public.availability_slots (creator_id, location_id, start_time, end_time)
+      values ('${cA}','${locB}', now(), now() + interval '1 hour')`)) !== null,
+  );
+  check(
+    "A no puede vincular la landing de B a su locación",
+    (await fails(`insert into public.landing_page_locations (creator_id, landing_page_id, location_id)
+      values ('${cA}','${pageB}','${locA}')`)) !== null,
+  );
+  check(
+    "A no puede usar un cliente de B en una factura",
+    (await fails(`update public.invoices set customer_id = '${custB}' where id = '${invA}'`)) !== null,
+  );
+  check(
+    "A no puede crear holds",
+    /permission denied/.test(await fails(`insert into public.holds (creator_id, slot_id, expires_at) values ('${cA}','${sA4}', now())`)),
+  );
+  check(
+    "A no puede registrar visitas falsas",
+    /permission denied/.test(await fails(`insert into public.page_views (creator_id, landing_page_id) values ('${cA}','${pageA}')`)),
+  );
+  check(
+    "A no puede fijar la sesión de Stripe de una reserva",
+    /permission denied/.test(await fails(`update public.bookings set stripe_checkout_session_id = 'cs_x'`)),
+  );
+  check(
+    "A no puede marcar una factura como pagada directamente",
+    /permission denied/.test(await fails(`update public.invoices set status = 'paid'`)),
+  );
+  check(
+    "A no puede cambiar el token de una factura",
+    /permission denied/.test(await fails(`update public.invoices set token = 'x'`)),
+  );
+  check(
+    "A no puede activar el cobro directo de la plataforma",
+    /permission denied/.test(await fails(`update public.creators set booking_direct_charges = true`)),
+  );
+  check(
+    "A no puede cambiar su comisión de plataforma",
+    /permission denied/.test(await fails(`update public.creators set booking_platform_fee_percent = 0`)),
+  );
+  check(
+    "A no puede numerar facturas (solo servidor)",
+    /permission denied/.test(await fails(`select public.next_invoice_number('${cA}')`)),
+  );
+  const upd = await db.query(`update public.creators set timezone = 'America/Chicago', booking_slug = 'mi-estudio' returning id`);
+  check("A puede cambiar su zona horaria y su dirección", upd.rows.length === 1);
+  check(
+    "Dirección pública inválida rechazada",
+    (await fails(`update public.creators set booking_slug = 'Con Espacios'`)) !== null,
+  );
+  const st = await db.query(`update public.bookings set status = 'cancelled', admin_note = 'x' where id = '${bookA}' returning status`);
+  check("A puede cancelar su reserva", st.rows[0]?.status === "cancelled");
+  await db.query(`update public.bookings set status = 'confirmed' where id = '${bookA}'`);
+  const manual = await fails(`insert into public.bookings (creator_id, slot_id, customer_id, status, payment_method, created_by_admin)
+    values ('${cA}','${sA4}','${custA}','confirmed','cash',true)`);
+  check("A puede crear una reserva manual (efectivo)", manual === null, manual ?? "");
+  check(
+    "Doble reserva del mismo horario rechazada",
+    (await fails(`insert into public.bookings (creator_id, slot_id, status) values ('${cA}','${sA4}','pending')`)) !== null,
+  );
+  const funnel = await db.query(`select * from public.admin_booking_funnel(now() - interval '1 day')`);
+  check(
+    "Embudo: solo las landings de A, con 2 visitas únicas y 1 clic",
+    funnel.rows.length === 1 && Number(funnel.rows[0].unique_visitors) === 2 && Number(funnel.rows[0].book_clicks) === 1,
+    JSON.stringify(funnel.rows),
+  );
+});
+
+await as(U.b, async () => {
+  check("B no ve reservas de A", (await count(`select id from public.bookings where creator_id = '${cA}'`)) === 0);
+  check(
+    "B no puede editar la landing de A",
+    (await db.query(`update public.landing_pages set headline_en = 'hack' where id = '${pageA}' returning id`)).rows.length === 0,
+  );
+  check(
+    "B no puede borrar horarios de A",
+    (await db.query(`delete from public.availability_slots where id = '${sA2}' returning id`)).rows.length === 0,
+  );
+});
+
+// ---------- Público (anon) ----------
+await db.exec(`set role anon;`);
+check("anon no lee landings directamente", /permission denied/.test(await fails(`select * from public.landing_pages`)));
+check("anon no lee reservas", /permission denied/.test(await fails(`select * from public.bookings`)));
+check("anon no lee clientes", /permission denied/.test(await fails(`select * from public.customers`)));
+{
+  const r = await db.query(`select id, available from public.public_slot_availability('${locA}', now(), now() + interval '30 days')`);
+  const av = Object.fromEntries(r.rows.map((x) => [x.id, x.available]));
+  check("Público: ve los 4 horarios de A", r.rows.length === 4, JSON.stringify(r.rows));
+  check("Público: horario reservado = Ocupado", av[sA1] === false);
+  check("Público: horario con hold vigente = Ocupado", av[sA2] === false);
+  check("Público: horario bloqueado = Ocupado", av[sA3] === false);
+  check("Público: horario con reserva manual = Ocupado", av[sA4] === false);
+  const c = await db.query(`select id from public.public_slot_availability('${locC}', now(), now() + interval '30 days')`);
+  check("Público: creador con suscripción cancelada no recibe reservas", c.rows.length === 0);
+}
+await db.exec(`reset role;`);
+
+// ---------- Integridad al borrar ----------
+await db.exec(`delete from public.availability_slots where id = '${sA1}'`);
+{
+  const b = await one(`select creator_id, slot_id from public.bookings where id = '${bookA}'`);
+  check("Borrar un horario conserva la reserva (slot_id = null, creator_id intacto)", b.slot_id === null && b.creator_id === cA);
+}
+await db.exec(`delete from public.customers where id = '${custA}'`);
+{
+  const b = await one(`select customer_id from public.bookings where id = '${bookA}'`);
+  check("Borrar un cliente conserva la reserva", b.customer_id === null);
+}
+
+console.log(failures === 0 ? "\nTODAS LAS PRUEBAS DE RESERVAS PASARON" : `\n${failures} PRUEBAS DE RESERVAS FALLARON`);
+process.exit(failures === 0 ? 0 : 1);

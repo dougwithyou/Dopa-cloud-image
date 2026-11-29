@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "stripe:setup": "node --experimental-strip-types scripts/stripe-setup.ts",
     "whcc:subscribe": "node --experimental-strip-types scripts/whcc-subscribe.ts",
-    "test:db": "node supabase/tests/rls.test.mjs supabase/migrations/*.sql",
+    "test:db": "node supabase/tests/rls.test.mjs supabase/migrations/*.sql && node supabase/tests/bookings.test.mjs supabase/migrations/*.sql",
     "test:unit": "node --experimental-strip-types --test src/lib/print-pricing.test.ts src/lib/labs/whcc-selections.test.ts src/lib/print-offerings.test.ts src/i18n/config.test.ts"
   },
   "dependencies": {
