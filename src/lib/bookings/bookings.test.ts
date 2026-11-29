@@ -1,0 +1,189 @@
+// npm run test:unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  applicationFeeFor,
+  bookingChargeTarget,
+  bookingSessionKind,
+  paymentIntentData,
+  refundParams,
+  sessionMetadata,
+  type ChargeCreator,
+} from "./charge.ts";
+import { applyDiscount, invoiceTotalCents, isDiscountUsable, platformFeeCents, quoteBooking } from "./pricing.ts";
+import { formatStudioTime, studioDateKey, studioDateTimeToIso } from "./time.ts";
+
+const connected: ChargeCreator = {
+  booking_direct_charges: false,
+  stripe_connect_account_id: "acct_123",
+  connect_payouts_enabled: true,
+  booking_platform_fee_percent: 5,
+};
+
+test("destino del cobro: Connect, directo o sin Stripe", () => {
+  assert.deepEqual(bookingChargeTarget(connected), { mode: "connect", destination: "acct_123", feePercent: 5 });
+  assert.deepEqual(bookingChargeTarget({ ...connected, booking_direct_charges: true }), { mode: "direct" });
+  assert.equal(bookingChargeTarget({ ...connected, connect_payouts_enabled: false }), null);
+  assert.equal(bookingChargeTarget({ ...connected, stripe_connect_account_id: null }), null);
+});
+
+test("cargo con destino: transferencia y comisión de la plataforma", () => {
+  const target = bookingChargeTarget(connected)!;
+  const data = paymentIntentData(target, 15000, { metadata: { kind: "booking" } });
+  assert.deepEqual(data.transfer_data, { destination: "acct_123" });
+  assert.equal(data.application_fee_amount, 750);
+  assert.equal(applicationFeeFor(target, 15000), 750);
+});
+
+test("sin comisión no se envía application_fee_amount", () => {
+  const target = bookingChargeTarget({ ...connected, booking_platform_fee_percent: 0 })!;
+  const data = paymentIntentData(target, 15000, { metadata: {} });
+  assert.equal("application_fee_amount" in data, false);
+  assert.deepEqual(data.transfer_data, { destination: "acct_123" });
+});
+
+test("modo directo: sin transferencia ni comisión", () => {
+  const data = paymentIntentData({ mode: "direct" }, 15000, { metadata: { kind: "booking" }, description: "x" });
+  assert.equal("transfer_data" in data, false);
+  assert.equal("application_fee_amount" in data, false);
+  assert.equal(data.description, "x");
+});
+
+test("reembolso con destino revierte la transferencia; directo no", () => {
+  const c = refundParams("pi_1", true, {});
+  assert.equal(c.reverse_transfer, true);
+  assert.equal(c.refund_application_fee, true);
+  const d = refundParams("pi_1", false, {});
+  assert.equal("reverse_transfer" in d, false);
+});
+
+test("el webhook reconoce solo sus sesiones (ignora Dopa Booking y otras apps)", () => {
+  assert.equal(bookingSessionKind(sessionMetadata("booking", { bookingId: "b1" }) as Record<string, string>), "booking");
+  assert.equal(bookingSessionKind({ app: "dopa-booking", type: "booking", bookingId: "b1" }), null);
+  assert.equal(bookingSessionKind({ kind: "print_order" }), null);
+  assert.equal(bookingSessionKind({ app: "hi-dopa-cloud", kind: "otra" }), null);
+  assert.equal(bookingSessionKind(null), null);
+});
+
+test("metadata omite vacíos y recorta a 500 caracteres", () => {
+  const m = sessionMetadata("invoice", { invoiceId: "i1", bookingId: null, long: "x".repeat(600) }) as Record<string, string>;
+  assert.equal(m.app, "hi-dopa-cloud");
+  assert.equal(m.kind, "invoice");
+  assert.equal("bookingId" in m, false);
+  assert.equal(m.long.length, 500);
+});
+
+test("total de la reserva: personas extra, descuento solo a la sesión, extras", () => {
+  const rule = { included_people: 5, extra_person_price_cents: 3000, max_people: 12 };
+  const q = quoteBooking({ basePriceCents: 15000, discount: { type: "percent", value: 50, currency: "usd" }, partySize: 7, rule, extrasCents: 4500 });
+  assert.equal(q.sessionCents, 7500);
+  assert.equal(q.extraPeopleCount, 2);
+  assert.equal(q.extraPeopleCents, 6000);
+  assert.equal(q.bookingCents, 13500);
+  assert.equal(q.totalCents, 18000);
+  const free = quoteBooking({ basePriceCents: 15000, discount: { type: "percent", value: 100, currency: "usd" }, partySize: 3, rule });
+  assert.equal(free.totalCents, 0);
+  assert.equal(applyDiscount(1000, { type: "fixed", value: 5000, currency: "usd" }), 0);
+});
+
+test("código de descuento usable: activo, vigente y con usos", () => {
+  const base = { is_active: true, expires_at: null, max_uses: null, times_used: 0 };
+  assert.equal(isDiscountUsable(base), true);
+  assert.equal(isDiscountUsable({ ...base, is_active: false }), false);
+  assert.equal(isDiscountUsable({ ...base, expires_at: "2000-01-01T00:00:00Z" }), false);
+  assert.equal(isDiscountUsable({ ...base, max_uses: 2, times_used: 2 }), false);
+});
+
+test("comisión de plataforma acotada a 0–30 %", () => {
+  assert.equal(platformFeeCents(10000, 5), 500);
+  assert.equal(platformFeeCents(10000, 99), 3000);
+  assert.equal(platformFeeCents(10000, -1), 0);
+  assert.equal(invoiceTotalCents([{ description: "a", quantity: 2, unit_cents: 1000 }], 500), 1500);
+});
+
+test("hora del estudio: 10:00 en Nueva York se guarda y se muestra como 10:00", () => {
+  // Noviembre (EST, UTC−5) y julio (EDT, UTC−4): respeta el cambio de horario.
+  assert.equal(studioDateTimeToIso("2026-11-14", "10:00", "America/New_York"), "2026-11-14T15:00:00.000Z");
+  assert.equal(studioDateTimeToIso("2026-07-04", "10:00", "America/New_York"), "2026-07-04T14:00:00.000Z");
+  assert.equal(studioDateTimeToIso("2026-11-14", "10:00", "America/Los_Angeles"), "2026-11-14T18:00:00.000Z");
+  assert.match(formatStudioTime("2026-11-14T15:00:00.000Z", "en", "America/New_York"), /^10:00\sAM$/);
+  // La reserva de Adriana: 19:00Z = 2:00 PM en Nueva York, sábado 14.
+  assert.match(formatStudioTime("2026-11-14T19:00:00.000Z", "en", "America/New_York"), /^2:00\sPM$/);
+  assert.equal(studioDateKey("2026-11-15T03:30:00.000Z", "America/New_York"), "2026-11-14");
+  assert.equal(studioDateKey("2026-11-15T03:30:00.000Z", "Inválida/Zona"), "2026-11-14");
+});
+
+// ---------------------------------------------------------------------------
+// Sesiones de Stripe Checkout
+// ---------------------------------------------------------------------------
+import { bookingSessionParams, invoiceSessionParams, upsellSessionParams } from "./session-params.ts";
+import type { BookingProductRow } from "../../types/database.ts";
+
+const page = { headline_en: "Christmas Minis", headline_es: "Minis de Navidad", included_people: 5, extra_person_price_cents: 3000 };
+const product = {
+  id: "p1", creator_id: "c1", name: "Photo book", name_es: "Álbum", description: null, description_es: null,
+  price_cents: 4500, currency: "usd", images: [], is_active: true, created_at: "", updated_at: "",
+} satisfies BookingProductRow;
+
+test("sesión de reserva con Connect: líneas, destino, comisión y metadata", () => {
+  const target = bookingChargeTarget(connected)!;
+  const rule = { included_people: 5, extra_person_price_cents: 3000, max_people: 12 };
+  const quote = quoteBooking({ basePriceCents: 15000, discount: null, partySize: 7, rule, extrasCents: 4500 });
+  const p = bookingSessionParams({
+    target, bookingId: "b1", creatorId: "c1", locale: "es", customerEmail: "ana@x.com", page,
+    whenWhere: "Jardín — sábado", currency: "usd", quote,
+    extras: [{ product, quantity: 1, amountCents: 4500 }], orderIds: ["o1", "o2"],
+    successUrl: "https://app/reserva/b1", cancelUrl: "https://app/estudio/xmas", now: 1_000_000_000_000,
+  });
+  assert.equal(p.mode, "payment");
+  assert.equal(p.line_items?.length, 3);
+  assert.equal(p.line_items?.[0].price_data?.product_data?.name, "Minis de Navidad");
+  assert.equal(p.line_items?.[1].quantity, 2);
+  assert.equal(p.line_items?.[2].price_data?.product_data?.name, "Álbum");
+  assert.deepEqual(p.payment_intent_data?.transfer_data, { destination: "acct_123" });
+  assert.equal(p.payment_intent_data?.application_fee_amount, Math.floor(quote.totalCents * 0.05));
+  assert.equal(p.metadata?.app, "hi-dopa-cloud");
+  assert.equal(p.metadata?.kind, "booking");
+  assert.equal(p.metadata?.bookingId, "b1");
+  assert.equal(p.metadata?.upsellOrderIds, "o1,o2");
+  assert.equal(p.success_url, "https://app/reserva/b1?session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(p.expires_at, 1_000_000_000 + 30 * 60);
+});
+
+test("sesión con la sesión 100 % gratis solo cobra personas extra", () => {
+  const rule = { included_people: 5, extra_person_price_cents: 3000, max_people: 12 };
+  const quote = quoteBooking({ basePriceCents: 15000, discount: { type: "percent", value: 100, currency: "usd" }, partySize: 6, rule });
+  const p = bookingSessionParams({
+    target: { mode: "direct" }, bookingId: "b1", creatorId: "c1", locale: "en", customerEmail: "a@x.com", page,
+    whenWhere: "x", currency: "usd", quote, extras: [], orderIds: [], successUrl: "s", cancelUrl: "c",
+  });
+  assert.equal(p.line_items?.length, 1);
+  assert.equal(p.line_items?.[0].price_data?.unit_amount, 3000);
+  assert.equal("transfer_data" in (p.payment_intent_data ?? {}), false);
+  assert.equal("upsellOrderIds" in (p.metadata ?? {}), false);
+});
+
+test("sesión de extras y de factura llevan su tipo y destino", () => {
+  const target = bookingChargeTarget(connected)!;
+  const u = upsellSessionParams({
+    target, bookingId: "b1", creatorId: "c1", locale: "en", currency: "usd",
+    extras: [{ product, quantity: 2, amountCents: 9000 }], orderIds: ["o1"], successUrl: "s", cancelUrl: "c",
+  });
+  assert.equal(u.metadata?.kind, "booking_upsell");
+  assert.equal(u.payment_intent_data?.application_fee_amount, 450);
+  const inv = invoiceSessionParams({
+    target: { mode: "direct" },
+    invoice: {
+      id: "i1", creator_id: "c1", number: 42, title: "Boda", currency: "usd", locale: "es", client_email: "a@x.com", booking_id: null,
+      items: [{ description: "Cobertura", quantity: 1, unit_cents: 100000 }, { description: "Álbum", quantity: 2, unit_cents: 5000 }],
+      discount_cents: 10000, total_cents: 100000,
+    },
+    payUrl: "https://app/factura/t",
+  });
+  assert.equal(inv.metadata?.kind, "invoice");
+  assert.equal(inv.metadata?.invoiceId, "i1");
+  assert.equal(inv.line_items?.length, 1, "con descuento se cobra una línea por el total");
+  assert.equal(inv.line_items?.[0].price_data?.unit_amount, 100000);
+  assert.match(String(inv.line_items?.[0].price_data?.product_data?.name), /^Factura #0042 — Boda/);
+  assert.equal(inv.success_url, "https://app/factura/t?paid=1");
+});

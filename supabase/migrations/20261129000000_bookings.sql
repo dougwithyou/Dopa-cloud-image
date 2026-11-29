@@ -572,6 +572,75 @@ begin
 end;
 $$;
 
+-- Aparta un horario mientras el cliente paga (atómico: bloquea la fila del
+-- horario, así dos visitantes nunca se quedan con la misma hora). Solo lo llama
+-- el servidor. Errores: slot_unavailable, landing_page_not_found.
+create or replace function public.create_booking_hold(
+  p_slot_id         uuid,
+  p_landing_page_id uuid,
+  p_client_name     text,
+  p_client_email    text,
+  p_client_phone    text,
+  p_locale          text
+)
+returns public.holds
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_slot    public.availability_slots%rowtype;
+  v_minutes integer;
+  v_hold    public.holds%rowtype;
+begin
+  select * into v_slot from public.availability_slots where id = p_slot_id for update;
+  if not found or v_slot.is_blocked or v_slot.start_time <= now() then
+    raise exception 'slot_unavailable' using errcode = 'P0001';
+  end if;
+
+  if not exists (
+    select 1
+    from public.landing_pages lp
+    join public.landing_page_locations lpl
+      on lpl.landing_page_id = lp.id and lpl.location_id = v_slot.location_id
+    join public.locations l on l.id = v_slot.location_id and l.is_active
+    where lp.id = p_landing_page_id
+      and lp.creator_id = v_slot.creator_id
+      and lp.status = 'published'
+  ) then
+    raise exception 'landing_page_not_found' using errcode = 'P0001';
+  end if;
+
+  if not public.creator_bookings_open(v_slot.creator_id) or not public.slot_is_available(v_slot.id) then
+    raise exception 'slot_unavailable' using errcode = 'P0001';
+  end if;
+
+  select hold_duration_minutes into v_minutes from public.creators where id = v_slot.creator_id;
+
+  insert into public.holds (
+    creator_id, slot_id, landing_page_id, client_name, client_email, client_phone, locale, expires_at
+  ) values (
+    v_slot.creator_id, v_slot.id, p_landing_page_id, nullif(btrim(p_client_name), ''),
+    lower(btrim(p_client_email)), nullif(btrim(p_client_phone), ''),
+    case when p_locale in ('en', 'es') then p_locale end,
+    now() + make_interval(mins => coalesce(v_minutes, 15))
+  )
+  returning * into v_hold;
+
+  return v_hold;
+end;
+$$;
+
+-- Suma un uso al código de descuento (atómico).
+create or replace function public.increment_discount_use(p_discount_code_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.discount_codes set times_used = times_used + 1 where id = p_discount_code_id
+$$;
+
 -- =============================================================================
 -- Privilegios
 -- =============================================================================
@@ -631,12 +700,16 @@ revoke execute on function public.slot_is_available(uuid) from public, anon;
 revoke execute on function public.public_slot_availability(uuid, timestamptz, timestamptz) from public;
 revoke execute on function public.admin_booking_funnel(timestamptz) from public, anon;
 revoke execute on function public.next_invoice_number(uuid) from public, anon, authenticated;
+revoke execute on function public.create_booking_hold(uuid, uuid, text, text, text, text) from public, anon, authenticated;
+revoke execute on function public.increment_discount_use(uuid) from public, anon, authenticated;
 
 grant execute on function public.creator_bookings_open(uuid) to authenticated, service_role;
 grant execute on function public.slot_is_available(uuid) to authenticated, service_role;
 grant execute on function public.public_slot_availability(uuid, timestamptz, timestamptz) to anon, authenticated, service_role;
 grant execute on function public.admin_booking_funnel(timestamptz) to authenticated, service_role;
 grant execute on function public.next_invoice_number(uuid) to service_role;
+grant execute on function public.create_booking_hold(uuid, uuid, text, text, text, text) to service_role;
+grant execute on function public.increment_discount_use(uuid) to service_role;
 
 -- =============================================================================
 -- Row Level Security: cada creador, solo sus filas

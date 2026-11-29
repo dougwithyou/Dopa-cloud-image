@@ -7,6 +7,7 @@ import { sendPaymentFailed, sendTrialEnding } from "@/lib/email";
 import { requireEnv, portalGracePeriodDays } from "@/lib/env";
 import { PLANS, formatPrice } from "@/lib/plans";
 import { fulfillOrder, markOrderPaid } from "@/lib/print-fulfillment";
+import { bookingSessionKind, handleBookingSessionCompleted, handleBookingSessionExpired } from "@/lib/bookings/webhook";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,6 +67,12 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
   switch (event.type) {
     case "checkout.session.completed": {
       const session = event.data.object;
+      // Reservas, extras y facturas del módulo de Reservas.
+      const bookingKind = bookingSessionKind(session.metadata);
+      if (bookingKind) {
+        await handleBookingSessionCompleted(session, bookingKind);
+        return;
+      }
       if (session.metadata?.kind === "print_order") {
         // Pedido de impresiones: se marca pagado y se envía al laboratorio
         // después de responder a Stripe (armar el pedido tarda unos segundos).
@@ -80,8 +87,21 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       return;
     }
 
+    case "checkout.session.async_payment_succeeded": {
+      // Pago diferido (p. ej. transferencia bancaria) que se acreditó después.
+      const session = event.data.object;
+      const bookingKind = bookingSessionKind(session.metadata);
+      if (bookingKind) await handleBookingSessionCompleted(session, bookingKind);
+      return;
+    }
+
     case "checkout.session.expired": {
       const session = event.data.object;
+      const bookingKind = bookingSessionKind(session.metadata);
+      if (bookingKind) {
+        await handleBookingSessionExpired(session, bookingKind);
+        return;
+      }
       if (session.metadata?.kind === "print_order" && session.metadata.order_id) {
         await createAdminClient()
           .from("print_orders")

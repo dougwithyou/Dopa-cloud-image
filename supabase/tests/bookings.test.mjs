@@ -215,6 +215,50 @@ check("anon no lee clientes", /permission denied/.test(await fails(`select * fro
 }
 await db.exec(`reset role;`);
 
+// ---------- Hold atómico (servidor) ----------
+await db.exec(`insert into public.landing_page_locations (creator_id, landing_page_id, location_id) values ('${cA}','${pageA}','${locA}')`);
+{
+  const sFree = await slot(cA, locA, 120);
+  const h = await one(`select * from public.create_booking_hold('${sFree}','${pageA}','Ana','ANA@X.com',null,'es')`);
+  check("create_booking_hold aparta el horario", h.slot_id === sFree && h.client_email === "ana@x.com" && h.creator_id === cA);
+  const mins = (Date.parse(h.expires_at) - Date.now()) / 60000;
+  check("El hold dura lo configurado (15 min)", mins > 14 && mins <= 15.1, String(mins));
+  check(
+    "Un segundo hold sobre el mismo horario se rechaza",
+    /slot_unavailable/.test(await fails(`select public.create_booking_hold('${sFree}','${pageA}','Otro','o@x.com',null,'en')`)),
+  );
+  check(
+    "Hold sobre horario bloqueado rechazado",
+    /slot_unavailable/.test(await fails(`select public.create_booking_hold('${sA3}','${pageA}','x','x@x.com',null,'en')`)),
+  );
+  const sOther = await slot(cA, locA, 130);
+  check(
+    "Hold con la landing de otro creador rechazado",
+    /landing_page_not_found/.test(await fails(`select public.create_booking_hold('${sOther}','${pageB}','x','x@x.com',null,'en')`)),
+  );
+  const locA2 = (await one(`insert into public.locations (creator_id, name) values ('${cA}','Otra') returning id`)).id;
+  const sUnlinked = await slot(cA, locA2, 140);
+  check(
+    "Hold en una locación que la landing no ofrece rechazado",
+    /landing_page_not_found/.test(await fails(`select public.create_booking_hold('${sUnlinked}','${pageA}','x','x@x.com',null,'en')`)),
+  );
+  await as(U.a, async () => {
+    check(
+      "El creador no puede llamar create_booking_hold directamente",
+      /permission denied/.test(await fails(`select public.create_booking_hold('${sOther}','${pageA}','x','x@x.com',null,'en')`)),
+    );
+  });
+  await db.exec(`set role anon;`);
+  check(
+    "anon no puede llamar create_booking_hold",
+    /permission denied/.test(await fails(`select public.create_booking_hold('${sOther}','${pageA}','x','x@x.com',null,'en')`)),
+  );
+  await db.exec(`reset role;`);
+  const dc = (await one(`insert into public.discount_codes (creator_id, code, type, value) values ('${cA}','XMAS50','percent',50) returning id`)).id;
+  await db.exec(`select public.increment_discount_use('${dc}'); select public.increment_discount_use('${dc}');`);
+  check("increment_discount_use suma usos", (await one(`select times_used from public.discount_codes where id = '${dc}'`)).times_used === 2);
+}
+
 // ---------- Integridad al borrar ----------
 await db.exec(`delete from public.availability_slots where id = '${sA1}'`);
 {

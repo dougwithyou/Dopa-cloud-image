@@ -27,6 +27,20 @@ export type CreatorRow = {
   store_markup_percent: number;
   /** Idioma del fotógrafo (correos). */
   locale: "en" | "es";
+  /** Módulo de reservas: dirección pública /{booking_slug}/{landing}. */
+  booking_slug: string | null;
+  /** Zona horaria del estudio (IANA), p. ej. America/New_York. */
+  timezone: string;
+  booking_notification_email: string | null;
+  booking_reply_to_email: string | null;
+  meta_pixel_id: string | null;
+  hold_duration_minutes: number;
+  provider_signer_name: string | null;
+  provider_signature_url: string | null;
+  /** Solo servidor: comisión de la plataforma sobre cada reserva (%). */
+  booking_platform_fee_percent: number;
+  /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
+  booking_direct_charges: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -250,6 +264,285 @@ export type LabEventRow = {
   processed_at: string | null;
 }
 
+// -----------------------------------------------------------------------------
+// Módulo de Reservas (supabase/migrations/20261129000000_bookings.sql)
+// -----------------------------------------------------------------------------
+export type BookingLocale = "en" | "es";
+export type BookingStatus = "pending" | "confirmed" | "cancelled";
+export type PaymentMethod = "stripe" | "cash" | "other";
+export type LandingStatus = "draft" | "published" | "archived";
+
+export type LocationRow = {
+  id: string;
+  creator_id: string;
+  name: string;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type GalleryItem = { url: string; tag_en?: string; tag_es?: string; order?: number; focal_x?: number; focal_y?: number };
+export type Testimonial = { quote_en?: string; quote_es?: string; author?: string; order?: number };
+export type IncludedItem = { en?: string; es?: string };
+
+export type LandingPageRow = {
+  id: string;
+  creator_id: string;
+  slug: string;
+  template: string;
+  status: LandingStatus;
+  eyebrow_en: string | null;
+  eyebrow_es: string | null;
+  headline_en: string;
+  headline_es: string;
+  subheadline_en: string | null;
+  subheadline_es: string | null;
+  cta_primary_en: string | null;
+  cta_primary_es: string | null;
+  cta_secondary_en: string | null;
+  cta_secondary_es: string | null;
+  gallery_eyebrow_en: string | null;
+  gallery_eyebrow_es: string | null;
+  gallery_heading_en: string | null;
+  gallery_heading_es: string | null;
+  about_heading_en: string | null;
+  about_heading_es: string | null;
+  about_body_en: string | null;
+  about_body_es: string | null;
+  about_image_url: string | null;
+  closer_heading_en: string | null;
+  closer_heading_es: string | null;
+  closer_body_en: string | null;
+  closer_body_es: string | null;
+  hero_image_url: string | null;
+  hero_focal_x: number;
+  hero_focal_y: number;
+  gallery: GalleryItem[];
+  testimonials: Testimonial[];
+  included_items: IncludedItem[];
+  section_order: string[];
+  theme: Record<string, unknown>;
+  background_music_url: string | null;
+  base_price_cents: number | null;
+  currency: string;
+  show_price: boolean;
+  included_people: number;
+  extra_person_price_cents: number;
+  max_people: number;
+  meta_pixel_id: string | null;
+  discount_code_id: string | null;
+  catalog_position: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LandingPageLocationRow = { creator_id: string; landing_page_id: string; location_id: string };
+export type LandingPageProductRow = { creator_id: string; landing_page_id: string; product_id: string };
+
+export type AvailabilitySlotRow = {
+  id: string;
+  creator_id: string;
+  location_id: string;
+  start_time: string;
+  end_time: string;
+  is_blocked: boolean;
+  created_at: string;
+};
+
+export type HoldRow = {
+  id: string;
+  creator_id: string;
+  slot_id: string;
+  landing_page_id: string | null;
+  client_email: string | null;
+  client_name: string | null;
+  client_phone: string | null;
+  locale: string | null;
+  expires_at: string;
+  released: boolean;
+  abandoned_email_sent_at: string | null;
+  created_at: string;
+};
+
+/** Cliente de reservas (CRM). Separado de `clients` (clientes con portal). */
+export type CustomerRow = {
+  id: string;
+  creator_id: string;
+  client_id: string | null;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DiscountCodeRow = {
+  id: string;
+  creator_id: string;
+  code: string;
+  type: "percent" | "fixed";
+  value: number;
+  currency: string;
+  expires_at: string | null;
+  landing_page_id: string | null;
+  promo_param: string | null;
+  max_uses: number | null;
+  times_used: number;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type BookingProductRow = {
+  id: string;
+  creator_id: string;
+  name: string;
+  name_es: string | null;
+  description: string | null;
+  description_es: string | null;
+  price_cents: number;
+  currency: string;
+  images: string[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BookingRow = {
+  id: string;
+  creator_id: string;
+  landing_page_id: string | null;
+  location_id: string | null;
+  slot_id: string | null;
+  customer_id: string | null;
+  invoice_id: string | null;
+  discount_code_id: string | null;
+  status: BookingStatus;
+  amount_cents: number;
+  currency: string;
+  party_size: number | null;
+  extra_people_cents: number;
+  payment_method: PaymentMethod;
+  stripe_payment_intent_id: string | null;
+  stripe_checkout_session_id: string | null;
+  stripe_account_id: string | null;
+  application_fee_cents: number;
+  paid_at: string | null;
+  source_promo_param: string | null;
+  admin_note: string | null;
+  created_by_admin: boolean;
+  cancelled_at: string | null;
+  refunded_at: string | null;
+  refund_amount_cents: number | null;
+  stripe_refund_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type UpsellOrderRow = {
+  id: string;
+  creator_id: string;
+  booking_id: string;
+  product_id: string;
+  quantity: number;
+  amount_cents: number;
+  currency: string;
+  stripe_payment_intent_id: string | null;
+  stripe_checkout_session_id: string | null;
+  status: "pending" | "paid" | "cancelled";
+  fulfilled_at: string | null;
+  refunded_at: string | null;
+  created_at: string;
+};
+
+export type PageViewRow = {
+  id: string;
+  creator_id: string;
+  landing_page_id: string;
+  event: "view" | "book_click";
+  visitor_id: string | null;
+  promo_param: string | null;
+  locale: string | null;
+  created_at: string;
+};
+
+export type InvoiceItem = { description: string; quantity: number; unit_cents: number };
+
+export type InvoiceRow = {
+  id: string;
+  creator_id: string;
+  number: number;
+  token: string;
+  customer_id: string | null;
+  client_name: string | null;
+  client_email: string;
+  client_phone: string | null;
+  booking_id: string | null;
+  location_id: string | null;
+  slot_id: string | null;
+  title: string;
+  notes: string | null;
+  items: InvoiceItem[];
+  discount_cents: number;
+  total_cents: number;
+  currency: string;
+  status: "draft" | "sent" | "paid" | "void";
+  due_date: string | null;
+  locale: BookingLocale;
+  stripe_checkout_session_id: string | null;
+  stripe_payment_intent_id: string | null;
+  stripe_account_id: string | null;
+  sent_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ContractRow = {
+  id: string;
+  creator_id: string;
+  customer_id: string | null;
+  booking_id: string | null;
+  status: "draft" | "sent" | "signed" | "void";
+  public_token: string;
+  title: string;
+  content: string;
+  pdf_url: string | null;
+  signer_name: string | null;
+  signer_email: string | null;
+  signer_id_number: string | null;
+  signature_data: string | null;
+  signer_ip: string | null;
+  signed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SessionRequestRow = {
+  id: string;
+  creator_id: string;
+  customer_id: string | null;
+  session_type: string;
+  preferred_date: string | null;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  locale: BookingLocale;
+  status: "new" | "contacted" | "closed";
+  created_at: string;
+};
+
+type SimpleTable<Row, OptionalKeys extends keyof Row> = {
+  Row: Row;
+  Insert: Optional<Row, OptionalKeys>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -270,6 +563,16 @@ export type Database = {
           | "connect_payouts_enabled"
           | "store_markup_percent"
           | "locale"
+          | "booking_slug"
+          | "timezone"
+          | "booking_notification_email"
+          | "booking_reply_to_email"
+          | "meta_pixel_id"
+          | "hold_duration_minutes"
+          | "provider_signer_name"
+          | "provider_signature_url"
+          | "booking_platform_fee_percent"
+          | "booking_direct_charges"
           | "created_at"
           | "updated_at"
         >;
@@ -458,6 +761,39 @@ export type Database = {
         Update: Partial<LabEventRow>;
         Relationships: [];
       };
+      locations: SimpleTable<LocationRow, "id" | "address" | "city" | "state" | "is_active" | "created_at" | "updated_at">;
+      landing_pages: SimpleTable<
+        LandingPageRow,
+        Exclude<keyof LandingPageRow, "creator_id" | "slug">
+      >;
+      landing_page_locations: SimpleTable<LandingPageLocationRow, never>;
+      landing_page_products: SimpleTable<LandingPageProductRow, never>;
+      availability_slots: SimpleTable<AvailabilitySlotRow, "id" | "is_blocked" | "created_at">;
+      holds: SimpleTable<
+        HoldRow,
+        "id" | "landing_page_id" | "client_email" | "client_name" | "client_phone" | "locale" | "released" | "abandoned_email_sent_at" | "created_at"
+      >;
+      customers: SimpleTable<CustomerRow, "id" | "client_id" | "name" | "phone" | "notes" | "created_at" | "updated_at">;
+      discount_codes: SimpleTable<
+        DiscountCodeRow,
+        "id" | "currency" | "expires_at" | "landing_page_id" | "promo_param" | "max_uses" | "times_used" | "is_active" | "created_at"
+      >;
+      booking_products: SimpleTable<
+        BookingProductRow,
+        "id" | "name_es" | "description" | "description_es" | "currency" | "images" | "is_active" | "created_at" | "updated_at"
+      >;
+      bookings: SimpleTable<BookingRow, Exclude<keyof BookingRow, "creator_id">>;
+      upsell_orders: SimpleTable<
+        UpsellOrderRow,
+        "id" | "quantity" | "currency" | "stripe_payment_intent_id" | "stripe_checkout_session_id" | "status" | "fulfilled_at" | "refunded_at" | "created_at"
+      >;
+      page_views: SimpleTable<PageViewRow, "id" | "event" | "visitor_id" | "promo_param" | "locale" | "created_at">;
+      invoices: SimpleTable<InvoiceRow, Exclude<keyof InvoiceRow, "creator_id" | "number" | "client_email" | "title" | "total_cents">>;
+      contracts: SimpleTable<ContractRow, Exclude<keyof ContractRow, "creator_id">>;
+      session_requests: SimpleTable<
+        SessionRequestRow,
+        "id" | "customer_id" | "preferred_date" | "phone" | "locale" | "status" | "created_at"
+      >;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -473,6 +809,37 @@ export type Database = {
         Args: { p_token: string; p_first_name: string; p_last_name: string; p_email: string; p_consent: boolean };
         Returns: { lead_id: string; project_id: string }[];
       };
+      slot_is_available: { Args: { p_slot_id: string }; Returns: boolean };
+      creator_bookings_open: { Args: { p_creator_id: string }; Returns: boolean };
+      public_slot_availability: {
+        Args: { p_location_id: string; p_from: string; p_to: string };
+        Returns: { id: string; location_id: string; start_time: string; end_time: string; available: boolean }[];
+      };
+      admin_booking_funnel: {
+        Args: { p_since: string };
+        Returns: {
+          landing_page_id: string;
+          views: number;
+          unique_visitors: number;
+          book_clicks: number;
+          unique_clickers: number;
+          checkouts_started: number;
+          bookings: number;
+        }[];
+      };
+      next_invoice_number: { Args: { p_creator_id: string }; Returns: number };
+      create_booking_hold: {
+        Args: {
+          p_slot_id: string;
+          p_landing_page_id: string;
+          p_client_name: string;
+          p_client_email: string;
+          p_client_phone: string | null;
+          p_locale: string | null;
+        };
+        Returns: HoldRow;
+      };
+      increment_discount_use: { Args: { p_discount_code_id: string }; Returns: undefined };
       reserve_asset_upload: {
         Args: {
           p_asset_id: string;

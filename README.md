@@ -17,9 +17,10 @@ SaaS multi-tenant para que fotógrafos, videógrafos y agencias pequeñas entreg
 7. [Resend (correo)](#4-resend-correo)
 8. [Despliegue en Vercel](#5-despliegue-en-vercel)
 9. [Tienda de impresiones (WHCC)](#6-tienda-de-impresiones-whcc)
-10. [Paso a producción (modo live)](#paso-a-producción-modo-live)
-11. [Seguridad](#seguridad)
-12. [Decisiones de diseño](#decisiones-de-diseño)
+10. [Reservas (sesiones de fotos)](#7-reservas-sesiones-de-fotos)
+11. [Paso a producción (modo live)](#paso-a-producción-modo-live)
+12. [Seguridad](#seguridad)
+13. [Decisiones de diseño](#decisiones-de-diseño)
 
 ---
 
@@ -303,6 +304,20 @@ de la galería crea el producto con las fotos de la galería en la bandeja
 `/tienda/{galería}/editor-listo` (token de un solo uso), donde se comprueba con
 `calculate` que esté terminado antes de pasar al carrito. Al pagar se recotiza
 con WHCC (páginas, cantidad y envío por pieza).
+
+## 7. Reservas (sesiones de fotos)
+
+Módulo traído de Dopa Booking: cada fotógrafo publica landings de sesiones, define locaciones y horarios, y sus clientes reservan y pagan en línea. Incluye extras, códigos de descuento, número de personas, facturas, contratos y solicitudes de sesión.
+
+- **Base de datos:** `supabase/migrations/20261129000000_bookings.sql`. Todas las tablas llevan `creator_id`, RLS y FKs compuestas. Los clientes de reservas van en `customers` (no consumen el límite de clientes del plan). Pruebas: `supabase/tests/bookings.test.mjs`.
+- **Horario apartado:** `create_booking_hold()` bloquea la fila del horario, así dos visitantes nunca se quedan con la misma hora. Además, un índice único impide dos reservas activas en el mismo horario.
+- **Cobro** (`src/lib/bookings/charge.ts`): las sesiones de Checkout se crean en la cuenta de la plataforma.
+  - **Fotógrafo con Stripe conectado:** cargo con destino a su cuenta Express (`transfer_data.destination`), con comisión opcional `creators.booking_platform_fee_percent`. Esa comisión la fija solo el servidor.
+  - **Estudio dueño de la plataforma:** `creators.booking_direct_charges = true` cobra con la cuenta de la plataforma, sin Connect. Se activa solo desde el servidor (SQL Editor).
+  - **Reembolsos:** revierten la transferencia y la comisión.
+- **Webhook:** el mismo `/api/stripe/webhook`. Reconoce las sesiones de reservas por `metadata.app = "hi-dopa-cloud"` y `metadata.kind` (`booking`, `booking_upsell` o `invoice`). Ignora sesiones de otras apps que compartan la cuenta de Stripe. Agrega al webhook los eventos `checkout.session.expired` y `checkout.session.async_payment_succeeded`.
+- **Zona horaria:** cada estudio tiene `creators.timezone`. Los horarios se muestran siempre en la hora del estudio (`src/lib/bookings/time.ts`).
+- **Correos** (`src/lib/bookings/email`): salen de `EMAIL_FROM` con el nombre del estudio y su `booking_reply_to_email`. Los avisos internos van a `booking_notification_email` o, si no hay, al correo de la cuenta.
 
 ## Paso a producción (modo live)
 
