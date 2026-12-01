@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCreatorContext } from "@/lib/auth";
-import { aiConfigured, generateLandingCopy, MAX_BRIEF_LENGTH } from "@/lib/landing/ai";
+import { AiError, aiConfigured, generateLandingCopy, MAX_BRIEF_LENGTH } from "@/lib/landing/ai";
 import { getTemplate } from "@/lib/landing/templates";
 import { jsonError, readJson } from "@/lib/bookings/http";
 
@@ -29,7 +29,8 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ copy });
   } catch (err) {
-    console.error("[landings/generate] falló la generación", err);
+    if (err instanceof AiError && err.code === "rate_limited") return jsonError(429, "rate_limited");
+    console.error("[landings/generate] falló la generación", err instanceof Error ? err.message : err);
     return jsonError(502, "generation_failed");
   }
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import type { LandingCopy } from "@/lib/landing/ai";
+import type { LandingCopy } from "@/lib/landing/ai-shared";
 
 const MAX_BRIEF_LENGTH = 3000;
 
@@ -37,7 +37,10 @@ export function AiCopyCard({
       });
       const data = (await res.json().catch(() => ({}))) as { copy?: LandingCopy; error?: string };
       if (!res.ok || !data.copy) {
-        setResult({ ok: false, text: data.error === "ai_not_configured" ? a.notConfigured : a.failed });
+        setResult({
+          ok: false,
+          text: data.error === "ai_not_configured" ? a.notConfigured : data.error === "rate_limited" ? a.rateLimited : a.failed,
+        });
         return;
       }
       onApply(data.copy);

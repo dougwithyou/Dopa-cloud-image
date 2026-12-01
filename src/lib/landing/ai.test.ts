@@ -1,0 +1,65 @@
+// npm run test:unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { LANDING_COPY_FIELDS, pickAiProvider } from "./ai-shared.ts";
+import { AiError, DEFAULT_GEMINI_MODEL, generateWithGemini, geminiEndpoint, geminiRequestBody, parseGeminiResponse } from "./gemini.ts";
+
+const params = { brief: "Mini sesiones de Navidad", studioName: "Dopa Studio", templateLabel: "Christmas" };
+const fullCopy = Object.fromEntries(LANDING_COPY_FIELDS.map((f) => [f, `texto ${f}`]));
+const okResponse = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(fullCopy) }] } }] };
+
+test("proveedor: Gemini por defecto, Claude si se elige o es el único", () => {
+  assert.equal(pickAiProvider({}), null);
+  assert.equal(pickAiProvider({ GEMINI_API_KEY: "g" }), "gemini");
+  assert.equal(pickAiProvider({ ANTHROPIC_API_KEY: "a" }), "claude");
+  assert.equal(pickAiProvider({ GEMINI_API_KEY: "g", ANTHROPIC_API_KEY: "a" }), "gemini");
+  assert.equal(pickAiProvider({ GEMINI_API_KEY: "g", ANTHROPIC_API_KEY: "a", LANDING_AI_PROVIDER: "claude" }), "claude");
+  // Si se elige Claude pero no tiene clave, se usa la que haya.
+  assert.equal(pickAiProvider({ GEMINI_API_KEY: "g", LANDING_AI_PROVIDER: "claude" }), "gemini");
+});
+
+test("petición a Gemini: instrucciones, brief y JSON con los 22 campos obligatorios", () => {
+  assert.equal(LANDING_COPY_FIELDS.length, 22);
+  const body = geminiRequestBody(params);
+  assert.match(body.systemInstruction.parts[0].text, /bilingual/);
+  assert.match(body.contents[0].parts[0].text, /Dopa Studio[\s\S]*Mini sesiones de Navidad/);
+  assert.equal(body.generationConfig.responseMimeType, "application/json");
+  assert.deepEqual(body.generationConfig.responseSchema.required, LANDING_COPY_FIELDS);
+  assert.equal(body.generationConfig.responseSchema.properties.headline_es.type, "STRING");
+  assert.equal(geminiEndpoint(DEFAULT_GEMINI_MODEL), "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent");
+});
+
+test("respuesta de Gemini: lee el JSON y lo valida", () => {
+  assert.equal(parseGeminiResponse(okResponse).headline_es, "texto headline_es");
+  assert.throws(() => parseGeminiResponse({ promptFeedback: { blockReason: "SAFETY" } }), AiError);
+  assert.throws(() => parseGeminiResponse({ candidates: [{ finishReason: "SAFETY" }] }), AiError);
+  assert.throws(() => parseGeminiResponse({ candidates: [{ content: { parts: [{ text: "no es json" }] } }] }), AiError);
+  const missing = { ...fullCopy } as Record<string, string>;
+  delete missing.closer_body_es;
+  assert.throws(() => parseGeminiResponse({ candidates: [{ content: { parts: [{ text: JSON.stringify(missing) }] } }] }), AiError);
+});
+
+test("llamada a Gemini: la clave va en el header, nunca en la URL; 429 = límite del plan gratis", async () => {
+  let seenUrl = "";
+  let seenHeaders: Record<string, string> = {};
+  const fakeOk = (async (url: string, init: RequestInit) => {
+    seenUrl = url;
+    seenHeaders = init.headers as Record<string, string>;
+    return new Response(JSON.stringify(okResponse), { status: 200 });
+  }) as unknown as typeof fetch;
+  const copy = await generateWithGemini(params, { apiKey: "secreta", fetchImpl: fakeOk });
+  assert.equal(copy.eyebrow_en, "texto eyebrow_en");
+  assert.equal(seenHeaders["x-goog-api-key"], "secreta");
+  assert.equal(seenUrl.includes("secreta"), false);
+
+  const fake429 = (async () => new Response("{}", { status: 429 })) as unknown as typeof fetch;
+  await assert.rejects(generateWithGemini(params, { apiKey: "k", fetchImpl: fake429 }), (e: unknown) => e instanceof AiError && e.code === "rate_limited");
+  const fake500 = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+  await assert.rejects(generateWithGemini(params, { apiKey: "k", fetchImpl: fake500 }), (e: unknown) => e instanceof AiError && e.code === "generation_failed");
+  const custom = (async (url: string) => {
+    seenUrl = url;
+    return new Response(JSON.stringify(okResponse), { status: 200 });
+  }) as unknown as typeof fetch;
+  await generateWithGemini(params, { apiKey: "k", model: "gemini-otro", fetchImpl: custom });
+  assert.match(seenUrl, /models\/gemini-otro:generateContent$/);
+});

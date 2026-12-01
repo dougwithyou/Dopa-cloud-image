@@ -319,6 +319,19 @@ Módulo traído de Dopa Booking: cada fotógrafo publica landings de sesiones, d
 - **Zona horaria:** cada estudio tiene `creators.timezone`. Los horarios se muestran siempre en la hora del estudio (`src/lib/bookings/time.ts`).
 - **Correos** (`src/lib/bookings/email`): salen de `EMAIL_FROM` con el nombre del estudio y su `booking_reply_to_email`. Los avisos internos van a `booking_notification_email` o, si no hay, al correo de la cuenta.
 
+### IA de textos ("Rellenar con IA")
+
+El editor de landings redacta todos los textos (inglés y español) a partir de un brief (`src/lib/landing/ai.ts`).
+
+- **Google Gemini, gratis (por defecto).**
+  1. Crea una clave gratuita en [Google AI Studio](https://aistudio.google.com/apikey).
+  2. Ponla en Vercel como `GEMINI_API_KEY`.
+  - Opcional: `GEMINI_MODEL`. Por defecto es `gemini-flash-latest`, el alias del Flash estable más reciente.
+  - El plan gratis tiene límite de usos por minuto y por día. Al pasarlo, el editor pide esperar un minuto.
+  - En el plan gratis, Google puede usar los textos enviados para mejorar sus productos.
+- **Claude (opcional).** Pon `ANTHROPIC_API_KEY`. Si existen las dos claves se usa Gemini; para usar Claude, pon `LANDING_AI_PROVIDER=claude`.
+- **Sin ninguna clave**, el botón avisa que la IA no está configurada.
+
 ## Paso a producción (modo live)
 
 **No se crea nada en Stripe live sin tu confirmación.** Cuando decidas lanzar:

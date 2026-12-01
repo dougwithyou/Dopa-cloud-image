@@ -11,7 +11,7 @@ import type {
   LandingPageRow,
   LocationRow,
 } from "@/types/database";
-import type { LandingCopy } from "@/lib/landing/ai";
+import type { LandingCopy } from "@/lib/landing/ai-shared";
 import { resolveSectionOrder, type LandingPageSectionKey } from "@/lib/landing/sections";
 import { DEFAULT_THEME_COLORS, THEME_PRESETS, type LandingPageTheme, type ThemeColorKey } from "@/lib/landing/theme";
 import { getTemplate } from "@/lib/landing/templates";
