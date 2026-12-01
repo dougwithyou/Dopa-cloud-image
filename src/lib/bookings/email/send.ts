@@ -24,6 +24,7 @@ import {
   buildBookingCancellationEmail,
   buildBookingConfirmationEmail,
   buildBookingRescheduledEmail,
+  buildContractSignedNotificationEmail,
   buildInvoiceEmail,
   buildInvoicePaidEmail,
   buildSessionRequestAckEmail,
@@ -189,3 +190,16 @@ export async function sendSessionRequestEmails(params: {
   await sendSafe(studio, rest.email, () => buildSessionRequestAckEmail({ ...rest, locale: resolveLocale(rest.locale) }));
 }
 
+
+/** Aviso al estudio cuando un cliente firma un contrato. */
+export async function sendContractSignedEmail(params: {
+  studio: Studio;
+  contractTitle: string;
+  signerName: string;
+  clientEmail: string | null;
+  signedAtIso: string;
+  pdfUrl: string | null;
+}): Promise<void> {
+  const { studio, ...rest } = params;
+  await sendSafe(studio, await studioInbox(studio), () => buildContractSignedNotificationEmail(rest));
+}

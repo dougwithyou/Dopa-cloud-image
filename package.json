@@ -11,7 +11,7 @@
     "stripe:setup": "node --experimental-strip-types scripts/stripe-setup.ts",
     "whcc:subscribe": "node --experimental-strip-types scripts/whcc-subscribe.ts",
     "test:db": "node supabase/tests/rls.test.mjs supabase/migrations/*.sql && node supabase/tests/bookings.test.mjs supabase/migrations/*.sql",
-    "test:unit": "node --experimental-strip-types --test src/lib/bookings/bookings.test.ts src/lib/landing/landing.test.ts src/lib/landing/ai.test.ts src/lib/print-pricing.test.ts src/lib/labs/whcc-selections.test.ts src/lib/print-offerings.test.ts src/i18n/config.test.ts"
+    "test:unit": "node --experimental-strip-types --test src/lib/bookings/bookings.test.ts src/lib/landing/landing.test.ts src/lib/landing/ai.test.ts src/lib/contracts/contracts.test.ts src/lib/print-pricing.test.ts src/lib/labs/whcc-selections.test.ts src/lib/print-offerings.test.ts src/i18n/config.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
@@ -20,6 +20,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "client-zip": "^2.5.1",

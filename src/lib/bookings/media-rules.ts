@@ -2,7 +2,7 @@
 // Compartidas por el navegador y el servidor.
 
 export const MEDIA_BUCKET = "booking-media";
-export const MEDIA_FOLDERS = ["hero", "gallery", "about", "music", "products"] as const;
+export const MEDIA_FOLDERS = ["hero", "gallery", "about", "music", "products", "signature"] as const;
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
 export const IMAGE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
@@ -23,4 +23,15 @@ export const MAX_MUSIC_BYTES = 8 * 1024 * 1024;
 export function mediaContentType(folder: MediaFolder, ext: string): string | null {
   const e = ext.toLowerCase();
   return folder === "music" ? MUSIC_TYPES[e] ?? null : IMAGE_TYPES[e] ?? null;
+}
+
+/**
+ * ¿La URL es un archivo público del propio estudio en `booking-media`?
+ * Se usa antes de que el servidor descargue una imagen (la firma del estudio
+ * en el PDF), para que no pueda apuntar a otro sitio ni a otro estudio.
+ */
+export function isOwnMediaUrl(url: string | null | undefined, creatorId: string, supabaseUrl: string | undefined): boolean {
+  if (!url || !supabaseUrl) return false;
+  const base = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${MEDIA_BUCKET}/${creatorId}/`;
+  return url.startsWith(base) && /^[\w/-]+\.\w+$/.test(url.slice(base.length)) && !url.includes("..");
 }

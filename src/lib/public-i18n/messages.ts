@@ -190,6 +190,51 @@ export const publicMessages = {
       "title": "Página no encontrada",
       "body": "Esta sesión pudo haber terminado, o el enlace no es correcto. Consulta con tu fotógrafo para obtener el enlace de reserva más reciente.",
       "backHome": "Volver al inicio"
+    },
+    "contracts": {
+      "loading": "Cargando contrato…",
+      "intake": {
+        "subtitle": "Antes de ver el contrato, cuéntanos quién eres.",
+        "continue": "Continuar",
+        "edit": "Editar"
+      },
+      "notFound": {
+        "title": "Contrato no encontrado",
+        "body": "Este enlace puede ser incorrecto, o el contrato aún no está listo para verse. Consulta con tu fotógrafo el enlace vigente."
+      },
+      "void": {
+        "title": "Este contrato ya no es válido",
+        "body": "Contacta a tu fotógrafo si crees que esto es un error."
+      },
+      "signed": {
+        "title": "Firmado",
+        "body": "Este contrato fue firmado por {name} el {date}.",
+        "download": "Descargar PDF firmado"
+      },
+      "form": {
+        "heading": "Revisa y firma",
+        "nameLabel": "Nombre legal completo",
+        "namePlaceholder": "Jane Doe",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "jane@example.com",
+        "emailRequired": "Por favor escribe un correo electrónico válido.",
+        "idLabel": "Número de identificación (opcional)",
+        "idPlaceholder": "Licencia o pasaporte #",
+        "signatureLabel": "Firma",
+        "signatureClear": "Borrar",
+        "signatureRequired": "Por favor firma arriba antes de continuar.",
+        "nameRequired": "Por favor escribe tu nombre legal completo.",
+        "submit": "Firmar contrato",
+        "submitting": "Enviando…",
+        "errorGeneric": "Algo salió mal al enviar tu firma. Intenta de nuevo.",
+        "errorAlreadySigned": "Este contrato ya fue firmado.",
+        "disclaimer": "Al firmar arriba, aceptas los términos de este contrato. Tu nombre, firma, dirección IP y la fecha/hora quedarán registrados como prueba del acuerdo.",
+        "signHere": "Firma aquí"
+      },
+      "confirmationTitle": "¡Contrato firmado!",
+      "confirmationBody": "Gracias — se envió una copia al estudio. Puedes descargar tu copia firmada abajo.",
+      "download": "Descargar PDF firmado",
+      "providerSignedBy": "Firmado por {name} en representación de {studio}"
     }
   },
   "en": {
@@ -377,6 +422,51 @@ export const publicMessages = {
       "title": "Page not found",
       "body": "This session may have wrapped up, or the link is off. Check back with your photographer for the latest booking link.",
       "backHome": "Back home"
+    },
+    "contracts": {
+      "loading": "Loading contract…",
+      "intake": {
+        "subtitle": "Before you view the contract, let us know who you are.",
+        "continue": "Continue",
+        "edit": "Edit"
+      },
+      "notFound": {
+        "title": "Contract not found",
+        "body": "This link may be incorrect, or the contract isn't ready to view yet. Check with your photographer for the current link."
+      },
+      "void": {
+        "title": "This contract is no longer valid",
+        "body": "Reach out to your photographer if you believe this is a mistake."
+      },
+      "signed": {
+        "title": "Signed",
+        "body": "This contract was signed by {name} on {date}.",
+        "download": "Download signed PDF"
+      },
+      "form": {
+        "heading": "Review & sign",
+        "nameLabel": "Full legal name",
+        "namePlaceholder": "Jane Doe",
+        "emailLabel": "Email address",
+        "emailPlaceholder": "jane@example.com",
+        "emailRequired": "Please enter a valid email address.",
+        "idLabel": "ID number (optional)",
+        "idPlaceholder": "Driver's license or passport #",
+        "signatureLabel": "Signature",
+        "signatureClear": "Clear",
+        "signatureRequired": "Please sign above before submitting.",
+        "nameRequired": "Please enter your full legal name.",
+        "submit": "Sign contract",
+        "submitting": "Submitting…",
+        "errorGeneric": "Something went wrong submitting your signature. Please try again.",
+        "errorAlreadySigned": "This contract has already been signed.",
+        "disclaimer": "By signing above, you agree to the terms of this contract. Your name, signature, IP address, and the date/time will be recorded as proof of agreement.",
+        "signHere": "Sign here"
+      },
+      "confirmationTitle": "Contract signed!",
+      "confirmationBody": "Thank you — a copy has been sent to the studio. You can download your signed copy below.",
+      "download": "Download signed PDF",
+      "providerSignedBy": "Signed by {name} on behalf of {studio}"
     }
   }
 } as const;

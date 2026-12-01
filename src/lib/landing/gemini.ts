@@ -87,3 +87,33 @@ export async function generateWithGemini(
   if (!res.ok) throw new AiError("generation_failed", `Gemini respondió ${res.status}`);
   return parseGeminiResponse(await res.json().catch(() => null));
 }
+
+/** Texto libre (sin esquema): para borradores como los contratos. */
+export async function generateTextWithGemini(
+  params: { system: string; user: string },
+  opts: { apiKey: string; model?: string; fetchImpl?: typeof fetch },
+): Promise<string> {
+  const doFetch = opts.fetchImpl ?? fetch;
+  let res: Response;
+  try {
+    res = await doFetch(geminiEndpoint(opts.model || DEFAULT_GEMINI_MODEL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": opts.apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: params.system }] },
+        contents: [{ role: "user", parts: [{ text: params.user }] }],
+        generationConfig: { temperature: 0.6 },
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new AiError("generation_failed", `Sin respuesta de Gemini: ${(err as Error).name}`);
+  }
+  if (res.status === 429) throw new AiError("rate_limited", "Límite del plan gratis de Gemini");
+  if (!res.ok) throw new AiError("generation_failed", `Gemini respondió ${res.status}`);
+  const json = (await res.json().catch(() => null)) as GeminiResponse | null;
+  if (json?.promptFeedback?.blockReason) throw new AiError("generation_failed", `Bloqueado: ${json.promptFeedback.blockReason}`);
+  const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim() ?? "";
+  if (!text) throw new AiError("generation_failed", "Sin texto");
+  return text;
+}

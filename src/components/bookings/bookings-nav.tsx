@@ -8,6 +8,7 @@ const TABS = [
   { href: "/dashboard/bookings", key: "calendar" },
   { href: "/dashboard/bookings/customers", key: "customers" },
   { href: "/dashboard/bookings/invoices", key: "invoices" },
+  { href: "/dashboard/bookings/contracts", key: "contracts" },
   { href: "/dashboard/bookings/requests", key: "requests" },
   { href: "/dashboard/bookings/landings", key: "landings" },
   { href: "/dashboard/bookings/extras", key: "extras" },

@@ -5,6 +5,7 @@ import { refreshConnectStatus } from "@/lib/connect";
 import { safeTimeZone } from "@/lib/bookings/time";
 import { BookingSettingsForm } from "@/components/bookings/settings-form";
 import { CheckIcon } from "@/components/icons";
+import { ProviderSignatureCard } from "@/components/bookings/provider-signature-card";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -54,6 +55,10 @@ export default async function BookingSettingsPage({ searchParams }: { searchPara
           holdMinutes: creator.hold_duration_minutes,
           pixel: creator.meta_pixel_id ?? "",
         }}
+      />
+
+      <ProviderSignatureCard
+        initial={{ name: creator.provider_signer_name ?? "", signatureUrl: creator.provider_signature_url ?? null }}
       />
     </div>
   );
