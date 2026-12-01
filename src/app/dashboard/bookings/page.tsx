@@ -38,10 +38,13 @@ export default async function BookingsCalendarPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="dash-title">
-        {c.title}
-        {items.length ? <sup>({items.length})</sup> : null}
-      </h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="dash-title">
+          {c.title}
+          {items.length ? <sup>({items.length})</sup> : null}
+        </h1>
+        <Link href="/dashboard/bookings/new" className="btn-primary">+ {t.bookings.manual.add}</Link>
+      </div>
 
       {pending.length > 0 ? (
         <section className="rounded-[26px] bg-dash-yellow-soft p-5">

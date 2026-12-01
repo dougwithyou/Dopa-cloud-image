@@ -51,3 +51,53 @@ export async function loadAgenda(supabase: ServerSupabase, opts: { sinceIso?: st
     .filter((b) => !opts.sinceIso || !b.startTime || b.startTime >= opts.sinceIso)
     .sort((a, b) => (a.startTime ?? "").localeCompare(b.startTime ?? ""));
 }
+
+export type SlotOption = { id: string; locationId: string; label: string; startTime: string };
+
+/**
+ * Horarios libres (futuros, sin bloquear, sin reserva activa ni hold vigente)
+ * de todas las locaciones activas del creador, para elegir en facturas,
+ * reservas manuales y reprogramaciones. `label` va en la hora del estudio.
+ */
+export async function loadFreeSlots(
+  supabase: ServerSupabase,
+  opts: { timeZone: string; locale: string; days?: number },
+): Promise<{ locations: { id: string; name: string }[]; slots: SlotOption[] }> {
+  const now = new Date();
+  const until = new Date(now.getTime() + (opts.days ?? 180) * 86_400_000);
+  const [{ data: locations }, { data: slots }] = await Promise.all([
+    supabase.from("locations").select("id, name").eq("is_active", true).order("created_at"),
+    supabase
+      .from("availability_slots")
+      .select("id, location_id, start_time, end_time")
+      .eq("is_blocked", false)
+      .gt("start_time", now.toISOString())
+      .lt("start_time", until.toISOString())
+      .order("start_time")
+      .limit(1000),
+  ]);
+  const ids = (slots ?? []).map((s) => s.id);
+  const taken = new Set<string>();
+  if (ids.length) {
+    const [{ data: bookings }, { data: holds }] = await Promise.all([
+      supabase.from("bookings").select("slot_id").in("slot_id", ids).in("status", ["pending", "confirmed"]),
+      supabase.from("holds").select("slot_id").in("slot_id", ids).eq("released", false).gt("expires_at", now.toISOString()),
+    ]);
+    for (const b of bookings ?? []) if (b.slot_id) taken.add(b.slot_id);
+    for (const h of holds ?? []) taken.add(h.slot_id);
+  }
+  const fmt = new Intl.DateTimeFormat(opts.locale === "es" ? "es-US" : "en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: opts.timeZone,
+  });
+  return {
+    locations: locations ?? [],
+    slots: (slots ?? [])
+      .filter((s) => !taken.has(s.id))
+      .map((s) => ({ id: s.id, locationId: s.location_id, startTime: s.start_time, label: fmt.format(new Date(s.start_time)) })),
+  };
+}

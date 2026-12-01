@@ -219,3 +219,40 @@ test("horarios en lote: no crea uno que no cabe y rechaza rangos inválidos", ()
   assert.equal(generateSlots({ ...base, dayStart: "12:00", dayEnd: "10:00", durationMinutes: 60 }).length, 0);
   assert.equal(generateSlots({ ...base, dayStart: "10:00", dayEnd: "12:00", durationMinutes: 0 }).length, 0);
 });
+
+// ---------------------------------------------------------------------------
+// Carritos abandonados
+// ---------------------------------------------------------------------------
+import { abandonedCarts } from "./abandoned.ts";
+
+test("carritos abandonados: ventana de 45 min a 48 h, vencidos, uno por estudio y correo", () => {
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  const ago = (min: number) => new Date(now - min * 60_000).toISOString();
+  const hold = (id: string, creator: string, email: string | null, createdMin: number, extra: Partial<{ expires: string; sent: string }> = {}) => ({
+    id,
+    creator_id: creator,
+    client_email: email,
+    created_at: ago(createdMin),
+    expires_at: extra.expires ?? ago(createdMin - 15),
+    abandoned_email_sent_at: extra.sent ?? null,
+  });
+  const carts = abandonedCarts(
+    [
+      hold("a1", "A", "Ana@x.com", 120),
+      hold("a2", "A", "ana@x.com", 60),
+      hold("b1", "B", "ana@x.com", 90),
+      hold("young", "A", "z@x.com", 30),
+      hold("old", "A", "o@x.com", 49 * 60),
+      hold("live", "A", "l@x.com", 60, { expires: new Date(now + 60_000).toISOString() }),
+      hold("done", "A", "d@x.com", 60, { sent: ago(10) }),
+      hold("noemail", "A", null, 60),
+    ],
+    now,
+  );
+  assert.equal(carts.length, 2, "Ana en el estudio A (2 holds) y en el B");
+  const a = carts.find((c) => c.creatorId === "A")!;
+  assert.equal(a.email, "ana@x.com");
+  assert.equal(a.latest.id, "a2");
+  assert.equal(a.earliest.id, "a1");
+  assert.equal(a.holds.length, 2);
+});

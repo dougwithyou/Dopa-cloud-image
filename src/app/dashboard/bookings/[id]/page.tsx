@@ -5,6 +5,9 @@ import { formatSlotDateTime, safeTimeZone } from "@/lib/bookings/time";
 import { productCopy } from "@/lib/bookings/pricing";
 import { BackLink } from "@/components/back-home";
 import { CancelBookingCard } from "@/components/bookings/cancel-card";
+import { RescheduleCard } from "@/components/bookings/reschedule-card";
+import { loadFreeSlots } from "@/lib/bookings/dashboard";
+import { studioDateKey } from "@/lib/bookings/time";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -43,6 +46,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
     booking.slot_id ? supabase.from("availability_slots").select("start_time").eq("id", booking.slot_id).maybeSingle() : null,
     supabase.from("upsell_orders").select("id, product_id, quantity, amount_cents, status").eq("booking_id", booking.id),
   ]);
+  const free = booking.status === "cancelled" ? { locations: [], slots: [] } : await loadFreeSlots(supabase, { timeZone, locale });
   const productIds = [...new Set((orders.data ?? []).map((o) => o.product_id))];
   const { data: products } = productIds.length
     ? await supabase.from("booking_products").select("id, name, name_es, description, description_es").in("id", productIds)
@@ -117,6 +121,15 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         </section>
       ) : null}
 
+      {booking.status !== "cancelled" ? (
+        <RescheduleCard
+          bookingId={booking.id}
+          locations={free.locations}
+          slots={free.slots}
+          defaultLocationId={booking.location_id}
+          minDate={studioDateKey(new Date(), timeZone)}
+        />
+      ) : null}
       {booking.status !== "cancelled" ? <CancelBookingCard bookingId={booking.id} canRefund={canRefund} currency={booking.currency} /> : null}
     </div>
   );
