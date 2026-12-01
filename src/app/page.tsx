@@ -15,10 +15,10 @@ import {
   GradientRibbon,
   InvoiceMini,
   LandingMini,
-  PhotoFan,
   SlotsMini,
 } from "@/components/landing/home-visuals";
 import { MobileMenu } from "@/components/landing/mobile-menu";
+import { PhotoFan } from "@/components/landing/photo-fan";
 import { HowSteps } from "@/components/landing/how-steps";
 import { MilestoneList } from "@/components/landing/milestone-list";
 import { Reveal } from "@/components/public/landing/Reveal";
@@ -248,16 +248,16 @@ export default async function Home() {
 
           <div className="relative mx-auto mt-12 h-[290px] max-w-4xl sm:mt-16 sm:h-[470px]">
             <PhotoFan className="h-full" />
-            <FloatingChip className="absolute top-[6%] left-0 z-20 text-neutral-950 sm:left-[6%]">
+            <FloatingChip className="home-float absolute top-[6%] left-0 z-20 text-neutral-950 sm:left-[6%]">
               <ChipIcon kind="check" /> {L.hero.chips.booked}
             </FloatingChip>
-            <FloatingChip tone="dark" className="absolute top-[40%] right-0 z-20 ring-1 ring-white/15 sm:right-[6%]">
+            <FloatingChip tone="dark" className="home-float home-float-2 absolute top-[40%] right-0 z-20 ring-1 ring-white/15 sm:right-[6%]">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-dash-blue text-white">
                 <SignatureIcon className="h-4 w-4" />
               </span>
               {L.hero.chips.signed}
             </FloatingChip>
-            <FloatingChip className="absolute bottom-[22%] left-[8%] z-20 text-neutral-950 sm:left-[22%]">
+            <FloatingChip className="home-float home-float-3 absolute bottom-[22%] left-[8%] z-20 text-neutral-950 sm:left-[22%]">
               <ChipIcon kind="download" /> {L.hero.chips.delivered}
             </FloatingChip>
           </div>

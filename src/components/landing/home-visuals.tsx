@@ -29,37 +29,6 @@ export function GradientRibbon({ className = "", id = "ribbon" }: { className?: 
   );
 }
 
-const FAN = [
-  { n: 1, off: -3 },
-  { n: 5, off: -2 },
-  { n: 0, off: -1 },
-  { n: 4, off: 0 },
-  { n: 3, off: 1 },
-  { n: 6, off: 2 },
-  { n: 2, off: 3 },
-];
-
-/** Abanico de fotos inclinadas, en arco (como una entrega recién publicada). */
-export function PhotoFan({ className = "" }: { className?: string }) {
-  return (
-    <div className={`relative ${className}`} aria-hidden>
-      {FAN.map(({ n, off }) => (
-        <span
-          key={off}
-          className="absolute top-0 block w-[30%] max-w-[210px] rounded-[20px] bg-white p-1.5 shadow-[0_30px_60px_-25px_rgb(0_0_0/0.6)] sm:p-2"
-          style={{
-            left: `calc(50% + ${off * 15.5}%)`,
-            transform: `translateX(-50%) translateY(${off * off * 9}%) rotate(${off * 7}deg)`,
-            zIndex: 10 - Math.abs(off),
-          }}
-        >
-          <Shot n={n} className="aspect-[4/5] rounded-[15px]" />
-        </span>
-      ))}
-    </div>
-  );
-}
-
 type MockText = {
   session: string;
   location: string;
