@@ -20,7 +20,7 @@ import {
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { PhotoFan } from "@/components/landing/photo-fan";
 import { HowSteps } from "@/components/landing/how-steps";
-import { MilestoneList } from "@/components/landing/milestone-list";
+import { ProcessWave } from "@/components/landing/process-wave";
 import { Reveal } from "@/components/public/landing/Reveal";
 import {
   ArrowRightIcon,
@@ -329,11 +329,11 @@ export default async function Home() {
           />
         </section>
 
-        {/* Reservas */}
+        {/* Reservas: encabezado, teléfono y el recorrido en onda */}
         <section id="reservas" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-white px-5 py-12 sm:px-10 sm:py-16">
           <Accent className="top-6 right-6 bg-dash-blue" />
-          <div className="relative grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
-            <div>
+          <div className="relative grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-x-12">
+            <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
               <span className="home-grad inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase">
                 <CreditCardIcon className="h-3.5 w-3.5" /> {L.bookings.tag}
               </span>
@@ -343,21 +343,25 @@ export default async function Home() {
                 <span className="font-semibold">{L.bookings.titleB}</span>
               </h2>
               <p className="mt-5 max-w-md text-neutral-600">{L.bookings.lead}</p>
-              <MilestoneList
-                items={L.bookings.points.map((text, i) => {
+            </div>
+            <div className="lg:col-span-2 lg:row-start-3 lg:mt-6">
+              <ProcessWave
+                steps={L.bookings.points.map((point, i) => {
                   const Icon = [CalendarIcon, CreditCardIcon, BagIcon, MailIcon, ChartIcon][i % 5];
                   return {
-                    text,
-                    icon: <Icon className="h-[18px] w-[18px]" />,
+                    ...point,
+                    icon: <Icon className="h-[17px] w-[17px]" />,
                     tone: ["bg-dash-yellow text-neutral-950", "bg-dash-blue text-neutral-950", "bg-neutral-950 text-white"][i % 3],
                   };
                 })}
               />
-              <Link href="/signup" className="btn-primary mt-8 py-3.5">
+            </div>
+            <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
+              <Link href="/signup" className="btn-primary py-3.5">
                 {L.bookings.cta} <ArrowRightIcon className="h-4 w-4" />
               </Link>
             </div>
-            <Reveal className="relative mx-auto h-[540px] w-full max-w-[440px] overflow-hidden rounded-[30px] bg-dash-bg sm:h-[580px]">
+            <Reveal className="relative mx-auto h-[540px] w-full max-w-[440px] overflow-hidden rounded-[30px] bg-dash-bg sm:h-[580px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <SquiggleLine className="absolute -top-10 -right-40 w-[520px] text-white" />
               <BookingPhone text={L.mock} className="absolute top-8 left-1/2 w-[64%] min-w-[220px] max-w-[270px] -translate-x-1/2 rotate-2" />
               <InvoiceMini title={L.mock.invoice} lines={L.mock.invoiceLines} paid={L.mock.paid} className="absolute top-[30%] right-2 w-[50%] max-w-[210px] rotate-3" />

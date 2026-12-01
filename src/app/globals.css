@@ -420,8 +420,7 @@ html:has(.bk-public) {
   }
 }
 
-/* Recorrido de la sección Reservas: cada punto entra desde la derecha y la
-   línea hacia el siguiente se dibuja hacia abajo. */
+/* Hitos de la sección Reservas: el texto entra desde la derecha. */
 .milestone {
   opacity: 0;
   transform: translateX(56px);
@@ -433,17 +432,8 @@ html:has(.bk-public) {
   opacity: 1;
   transform: none;
 }
-.milestone-line {
-  transform: scaleY(0);
-  transform-origin: top center;
-  transition: transform 0.6s ease 0.35s;
-}
-.milestone.in .milestone-line {
-  transform: scaleY(1);
-}
 @media (prefers-reduced-motion: reduce) {
-  .milestone,
-  .milestone-line {
+  .milestone {
     opacity: 1;
     transform: none;
     transition: none;
