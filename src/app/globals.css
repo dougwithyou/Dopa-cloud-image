@@ -396,3 +396,26 @@ html:has(.bk-public) {
     animation: none;
   }
 }
+
+/* Línea que tacha las frases de "Lo que ya no necesitas": se dibuja al aparecer. */
+.home-strike {
+  position: absolute;
+  top: 54%;
+  right: -3px;
+  left: -3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-neutral-400, #a1a1a1);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.reveal.in .home-strike {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-strike {
+    transform: scaleX(1);
+    transition: none;
+  }
+}

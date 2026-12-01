@@ -158,7 +158,21 @@ export default async function Home() {
   const half = Math.ceil(L.pills.length / 2);
   const rowA = L.pills.slice(0, half).flatMap((label, i) => [pill(label, i), ...(i % 2 === 1 ? [photo(i, `a${i}`, "-rotate-6")] : [])]);
   const rowB = L.pills.slice(half).flatMap((label, i) => [pill(label, i + 1), ...(i % 2 === 0 ? [photo(i + 3, `b${i}`, "rotate-6")] : [])]);
-  const notNeededRows = [L.notNeeded.items.slice(0, 3), L.notNeeded.items.slice(3, 6), L.notNeeded.items.slice(6)];
+  // Cada fila lleva todas las frases (empezando en otro punto) para que el bucle llene la pantalla.
+  const notNeededRow = (row: number) => {
+    const items = L.notNeeded.items;
+    return items.map((_, i) => {
+      const item = items[(i + row * 3) % items.length];
+      return (
+        <span key={`${row}-${item}`} className="rounded-full border border-black/10 px-5 py-3 text-lg whitespace-nowrap text-neutral-400 sm:px-7 sm:py-4 sm:text-2xl">
+          <span className="relative">
+            {item}
+            <span className="home-strike" style={{ transitionDelay: `${0.25 + row * 0.2 + (i % 3) * 0.08}s` }} />
+          </span>
+        </span>
+      );
+    });
+  };
 
   return (
     <div className={`dash ${dashFont.variable} min-h-dvh overflow-x-clip`}>
@@ -389,35 +403,22 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Lo que ya no necesitas */}
-        <section className="overflow-hidden rounded-[36px] bg-white py-14 sm:py-20">
-          <div className="home-fade-x space-y-3" aria-hidden>
-            {notNeededRows.slice(0, 2).map((row, r) => (
-              <div key={r} className={`flex justify-center gap-3 whitespace-nowrap ${r % 2 ? "translate-x-16" : "-translate-x-10"}`}>
-                {row.map((item) => (
-                  <span key={item} className="rounded-full border border-black/10 px-5 py-3 text-lg text-neutral-400 line-through decoration-neutral-300 sm:px-7 sm:py-4 sm:text-2xl">
-                    {item}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-          <h2 className="my-8 px-5 text-center text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">{L.notNeeded.title}</h2>
+        {/* Lo que ya no necesitas: filas que se deslizan y frases que se tachan al aparecer */}
+        <Reveal className="overflow-hidden rounded-[36px] bg-white py-14 sm:py-20">
           <ul className="sr-only">
             {L.notNeeded.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <div className="home-fade-x" aria-hidden>
-            <div className="flex -translate-x-6 justify-center gap-3 whitespace-nowrap">
-              {notNeededRows[2].map((item) => (
-                <span key={item} className="rounded-full border border-black/10 px-5 py-3 text-lg text-neutral-400 line-through decoration-neutral-300 sm:px-7 sm:py-4 sm:text-2xl">
-                  {item}
-                </span>
-              ))}
-            </div>
+          <div className="home-fade-x space-y-3" aria-hidden>
+            <MarqueeRow items={notNeededRow(0)} duration="55s" />
+            <MarqueeRow items={notNeededRow(1)} duration="65s" reverse />
           </div>
-        </section>
+          <h2 className="my-8 px-5 text-center text-4xl font-semibold tracking-[-0.04em] sm:my-10 sm:text-6xl">{L.notNeeded.title}</h2>
+          <div className="home-fade-x" aria-hidden>
+            <MarqueeRow items={notNeededRow(2)} duration="60s" />
+          </div>
+        </Reveal>
 
         {/* Tienda de impresiones (galerías de fotos) */}
         <section id="impresiones" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-white px-5 py-10 sm:px-10 sm:py-14">
