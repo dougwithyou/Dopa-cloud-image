@@ -20,15 +20,18 @@ import {
 } from "@/components/landing/home-visuals";
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { HowSteps } from "@/components/landing/how-steps";
+import { MilestoneList } from "@/components/landing/milestone-list";
 import { Reveal } from "@/components/public/landing/Reveal";
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   BagIcon,
+  CalendarIcon,
   ChartIcon,
   CheckIcon,
   CreditCardIcon,
   LinkIcon,
+  MailIcon,
   ReceiptIcon,
   SignatureIcon,
   SparklesIcon,
@@ -340,16 +343,16 @@ export default async function Home() {
                 <span className="font-semibold">{L.bookings.titleB}</span>
               </h2>
               <p className="mt-5 max-w-md text-neutral-600">{L.bookings.lead}</p>
-              <ul className="mt-6 space-y-3">
-                {L.bookings.points.map((point, i) => (
-                  <li key={point} className="flex items-start gap-3 text-sm">
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${["bg-dash-yellow", "bg-dash-blue text-white", "bg-neutral-950 text-white"][i % 3]}`}>
-                      <CheckIcon className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="pt-0.5 text-neutral-700">{point}</span>
-                  </li>
-                ))}
-              </ul>
+              <MilestoneList
+                items={L.bookings.points.map((text, i) => {
+                  const Icon = [CalendarIcon, CreditCardIcon, BagIcon, MailIcon, ChartIcon][i % 5];
+                  return {
+                    text,
+                    icon: <Icon className="h-[18px] w-[18px]" />,
+                    tone: ["bg-dash-yellow text-neutral-950", "bg-dash-blue text-neutral-950", "bg-neutral-950 text-white"][i % 3],
+                  };
+                })}
+              />
               <Link href="/signup" className="btn-primary mt-8 py-3.5">
                 {L.bookings.cta} <ArrowRightIcon className="h-4 w-4" />
               </Link>
