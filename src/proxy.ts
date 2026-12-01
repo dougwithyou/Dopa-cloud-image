@@ -33,6 +33,18 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname, search } = request.nextUrl;
+
+  // Id anónimo de visitante (sin datos personales) para contar visitantes
+  // únicos en el embudo de las landings de Reservas.
+  if (!request.cookies.get("hd_vid")) {
+    response.cookies.set("hd_vid", crypto.randomUUID(), {
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      httpOnly: true,
+      path: "/",
+    });
+  }
   if (!user && PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

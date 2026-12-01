@@ -1,0 +1,247 @@
+import type { ReactNode } from 'react';
+import { getTranslations } from '@/lib/public-i18n/server';
+import type { DiscountCode, LandingPage, LandingPageSectionKey, Locale } from '@/components/public/types';
+import { pickOptional, pickText } from '@/lib/landing/copy';
+import { applyDiscount, formatDiscountValue, isDiscountUsable } from '@/lib/bookings/pricing';
+import { resolveSectionOrder } from '@/lib/landing/sections';
+import { themeToStyle } from '@/lib/landing/theme';
+import { getTemplate } from '@/lib/landing/templates';
+import { Snowfall } from './Snowfall';
+import { BackgroundMusic } from './BackgroundMusic';
+import { renderDuo } from './Duo';
+import { TopMark } from './TopMark';
+import { PromoBanner, PROMO_BANNER_HEIGHT } from './PromoBanner';
+import { LocaleSwitch } from './LocaleSwitch';
+import { Hero } from './Hero';
+import type { HeroSlide } from './HeroSlideshow';
+import { GalleryLightbox } from './GalleryLightbox';
+import { Testimonials } from './Testimonials';
+import { About } from './About';
+import { Closer, type CloserPrice } from './Closer';
+import { Extras, type ExtraShowcaseItem } from './Extras';
+import { Footer } from './Footer';
+import { MetaPixel } from './MetaPixel';
+
+const GALLERY_ID = 'gallery';
+const CLOSER_ID = 'book';
+
+/**
+ * Composition root for a published landing page. Server component: reads
+ * bilingual copy off the `landing_pages` row (falling back to the other
+ * locale, then to chrome strings from messages/*.json for anything that
+ * isn't admin-editable per the schema — section eyebrows other than the
+ * hero's, and the testimonials section heading).
+ */
+export async function LandingPageView({
+  page,
+  locale,
+  studioName,
+  metaPixelId,
+  discount,
+  bookHref,
+  extras = [],
+}: {
+  page: LandingPage;
+  locale: Locale;
+  studioName: string;
+  metaPixelId: string | null;
+  discount: DiscountCode | null;
+  bookHref: string;
+  /** Upsell products shown (without prices) in the extras showcase. */
+  extras?: ExtraShowcaseItem[];
+}) {
+  const t = await getTranslations({ locale, namespace: 'landing' });
+
+  const eyebrow = pickOptional(locale, page.eyebrow_en, page.eyebrow_es);
+  const headline = pickText(locale, page.headline_en, page.headline_es) || t('hero.headlineFallback');
+  const subheadline = pickOptional(locale, page.subheadline_en, page.subheadline_es);
+  const ctaPrimary = pickText(locale, page.cta_primary_en, page.cta_primary_es) || t('hero.ctaPrimaryDefault');
+  const ctaSecondary =
+    pickText(locale, page.cta_secondary_en, page.cta_secondary_es) || t('hero.ctaSecondaryDefault');
+
+  const galleryEyebrow =
+    pickText(locale, page.gallery_eyebrow_en, page.gallery_eyebrow_es) || t('gallery.eyebrow');
+  const galleryHeading =
+    pickText(locale, page.gallery_heading_en, page.gallery_heading_es) || t('gallery.headingDefault');
+  const aboutHeading = pickOptional(locale, page.about_heading_en, page.about_heading_es);
+  const aboutBody = pickText(locale, page.about_body_en, page.about_body_es);
+  const closerHeading =
+    pickText(locale, page.closer_heading_en, page.closer_heading_es) || t('closer.headingDefault');
+  const closerBody = pickOptional(locale, page.closer_body_en, page.closer_body_es);
+
+  const photos = [...page.gallery]
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((g) => ({
+      url: g.url || null,
+      tag: pickText(locale, g.tag_en, g.tag_es),
+      focal: g.focal_x != null && g.focal_y != null ? { x: g.focal_x, y: g.focal_y } : null,
+    }));
+  const heroFocal = { x: Number(page.hero_focal_x ?? 50), y: Number(page.hero_focal_y ?? 50) };
+
+  // Hero slideshow: the hero photo first, then the gallery (deduped by URL).
+  const heroSlides: HeroSlide[] = [];
+  for (const slide of [
+    ...(page.hero_image_url ? [{ url: page.hero_image_url, focal: heroFocal }] : []),
+    ...photos.flatMap((p) => (p.url ? [{ url: p.url, focal: p.focal }] : [])),
+  ]) {
+    if (!heroSlides.some((s) => s.url === slide.url)) heroSlides.push(slide);
+  }
+
+  const testimonials = [...page.testimonials]
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((item) => ({ quote: pickText(locale, item.quote_en, item.quote_es), author: item.author ?? '' }));
+
+  // Only a code the checkout would actually accept right now (active, not
+  // expired, not used up) drives the ticket and the discounted price.
+  const activeDiscount = discount && isDiscountUsable(discount) ? discount : null;
+
+  const ticket =
+    activeDiscount
+      ? {
+          code: activeDiscount.code,
+          label: t('closer.ticketLabel', { value: formatDiscountValue(activeDiscount) }),
+          expiresAt: activeDiscount.expires_at,
+          useCodeLabel: t('closer.useCode'),
+          hoursLabel: t('closer.hours'),
+          minutesLabel: t('closer.minutes'),
+          secondsLabel: t('closer.seconds'),
+        }
+      : null;
+
+  // Session price on the closer ticket, priced exactly like the checkout
+  // (same discount math); whole-dollar amounts drop the cents.
+  const money = (cents: number) =>
+    new Intl.NumberFormat(locale === 'es' ? 'es-US' : 'en-US', {
+      style: 'currency',
+      currency: (page.currency || 'usd').toUpperCase(),
+      minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    }).format(cents / 100);
+  const basePrice = page.base_price_cents ?? 0;
+  const discountedPrice = applyDiscount(basePrice, activeDiscount);
+  const price: CloserPrice | null =
+    page.show_price && basePrice > 0
+      ? {
+          original: discountedPrice < basePrice ? money(basePrice) : null,
+          current: money(discountedPrice),
+          peopleLine: t('closer.priceUpTo', { count: page.included_people }),
+          extraLine:
+            page.extra_person_price_cents > 0
+              ? t('closer.priceExtraPerson', { price: money(page.extra_person_price_cents) })
+              : null,
+        }
+      : null;
+
+  const sections: Record<LandingPageSectionKey, ReactNode> = {
+    gallery: (
+      <GalleryLightbox
+        key="gallery"
+        sectionId={GALLERY_ID}
+        eyebrow={galleryEyebrow}
+        heading={renderDuo(galleryHeading)}
+        photos={photos}
+        closeLabel={t('gallery.close')}
+        prevLabel={t('gallery.prev')}
+        nextLabel={t('gallery.next')}
+      />
+    ),
+    testimonials: (
+      <Testimonials
+        key="testimonials"
+        eyebrow={t('testimonials.eyebrow')}
+        heading={renderDuo(t('testimonials.heading'))}
+        items={testimonials}
+      />
+    ),
+    about: aboutHeading ? (
+      <About
+        key="about"
+        eyebrow={t('about.eyebrow')}
+        heading={aboutHeading}
+        body={aboutBody
+          .split(/\n+/)
+          .map((p) => p.trim())
+          .filter(Boolean)}
+        signature={t('about.signature', { studio: studioName })}
+        imageUrl={page.about_image_url ?? photos[1]?.url ?? page.hero_image_url}
+      />
+    ) : null,
+    extras: (
+      <Extras
+        key="extras"
+        eyebrow={t('extras.eyebrow')}
+        heading={renderDuo(t('extras.heading'))}
+        note={t('extras.note')}
+        items={extras}
+      />
+    ),
+    closer: (
+      <Closer
+        key="closer"
+        sectionId={CLOSER_ID}
+        eyebrow={t('closer.eyebrow')}
+        heading={renderDuo(closerHeading)}
+        body={closerBody}
+        ticket={ticket}
+        price={price}
+        included={{
+          title: t('closer.includedTitle'),
+          items: (page.included_items ?? [])
+            .map((item) => pickText(locale, item.en, item.es))
+            .filter((text) => text.trim() !== ''),
+        }}
+        ctaHref={bookHref}
+        ctaLabel={t('closer.cta')}
+      />
+    ),
+  };
+
+  return (
+    <div style={themeToStyle(page.theme)} className={`tpl-${page.template}`}>
+      {getTemplate(page.template)?.decoration === 'snow' && <Snowfall />}
+      {page.background_music_url && (
+        <BackgroundMusic
+          src={page.background_music_url}
+          playLabel={t('music.play')}
+          muteLabel={t('music.mute')}
+          hintLabel={t('music.hint')}
+        />
+      )}
+      <MetaPixel pixelId={metaPixelId} />
+      {ticket && (
+        <PromoBanner
+          offLabel={t('banner.off', { value: formatDiscountValue(activeDiscount!) })}
+          codeLabel={t('banner.code')}
+          code={ticket.code}
+          endsInLabel={t('banner.endsIn')}
+          expiresAt={ticket.expiresAt}
+          ctaHref={bookHref}
+          ctaLabel={t('banner.cta')}
+        />
+      )}
+      <TopMark
+        studioName={studioName}
+        region={t('topmark.region')}
+        right={<LocaleSwitch />}
+        offsetTop={ticket ? PROMO_BANNER_HEIGHT : 0}
+      />
+
+      <Hero
+        eyebrow={eyebrow}
+        headline={renderDuo(headline)}
+        subheadline={subheadline}
+        ctaPrimaryHref={`#${CLOSER_ID}`}
+        ctaPrimaryLabel={ctaPrimary}
+        ctaSecondaryHref={`#${GALLERY_ID}`}
+        ctaSecondaryLabel={ctaSecondary}
+        imageUrl={page.hero_image_url}
+        imageFocal={heroFocal}
+        slides={heroSlides}
+        scrollCueLabel={t('hero.scrollCue')}
+      />
+
+      {resolveSectionOrder(page.section_order).map((key) => sections[key])}
+
+      <Footer studioName={studioName} tagline={t('footer.tagline')} />
+    </div>
+  );
+}

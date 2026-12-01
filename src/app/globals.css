@@ -17,8 +17,30 @@
   --color-dash-gray: #d9d9df;
 }
 
+/* Landings públicas de Reservas (traídas de Dopa Booking). Los colores
+   salen de variables que cada landing sobrescribe con su paleta. */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-parchment: var(--parchment);
+  --color-parchment-dim: var(--parchment-dim);
+  --color-clay: var(--clay);
+  --color-moss: var(--moss);
+  --color-gold: var(--gold);
+  --color-wine: var(--wine);
+  --font-display: var(--font-poppins), sans-serif;
+  --font-body: var(--font-montserrat), sans-serif;
+}
+
 :root {
   color-scheme: light;
+  --ink: #221c17;
+  --parchment: #f3ece0;
+  --parchment-dim: #e9e0d0;
+  --clay: #9c4a2c;
+  --moss: #5b6b4d;
+  --gold: #b8873b;
+  --wine: #4a2226;
+  --line: rgba(34, 28, 23, 0.14);
 }
 
 body {
@@ -142,4 +164,181 @@ body {
     background-size: 11px 11px;
     background-position: -3px -3px;
   }
+}
+
+
+/* =============================================================================
+   Landings públicas de Reservas (traído de Dopa Booking, globals.css)
+   ============================================================================= */
+html:has(.bk-public) {
+  scroll-behavior: smooth;
+}
+.bk-public {
+  background: var(--parchment);
+  color: var(--ink);
+}
+
+/* "duo" split solid/outline text effect — signature Dopa treatment for
+   emphasized words, echoing the logo's duotone wordmark. Usage:
+   <span class="duo" data-text="otoño">otoño</span> */
+.duo {
+  position: relative;
+  display: inline-block;
+  color: transparent;
+  -webkit-text-stroke: 1.4px currentColor;
+  text-stroke: 1.4px currentColor;
+  /* --duo-color is set per word by HeroDuoContrast in the hero when the
+     accent wouldn't be legible over the photo behind it. */
+  -webkit-text-stroke-color: var(--duo-color, var(--clay));
+  transition: -webkit-text-stroke-color 0.6s ease;
+}
+.duo::before {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 52%;
+  overflow: hidden;
+  color: var(--duo-color, var(--clay));
+  transition: color 0.6s ease;
+  -webkit-text-stroke: 0;
+  white-space: nowrap;
+}
+.testimonials .duo,
+.closer .duo {
+  -webkit-text-stroke-color: var(--gold);
+}
+.testimonials .duo::before,
+.closer .duo::before {
+  color: var(--gold);
+}
+
+.fall-tone {
+  filter: sepia(0.28) saturate(1.35) hue-rotate(-8deg) contrast(1.04) brightness(0.96);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes slidein {
+  from {
+    opacity: 0.2;
+    transform: translateX(var(--sdir, 20px)) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Christmas template: a light snow layer, and a cleaner photo grade than
+   the default warm fall-tone so reds and greens stay true. */
+.snowflake {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 3px rgba(31, 77, 58, 0.35);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes snow-fall {
+  to {
+    transform: translate3d(var(--drift, 0), 105vh, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}
+.tpl-christmas .fall-tone {
+  filter: saturate(1.08) contrast(1.03);
+}
+
+/* Hero slideshow "film" motion: slow zoom + drift, alternating direction
+   per slide. Duration covers the slide's time on screen plus its fade-out. */
+@keyframes kenburns-in {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+}
+@keyframes kenburns-out {
+  from {
+    transform: scale(1.12) translate3d(1.5%, 1%, 0);
+  }
+  to {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+.kenburns-in {
+  animation: kenburns-in 7.6s ease-out forwards;
+}
+.kenburns-out {
+  animation: kenburns-out 7.6s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kenburns-in,
+  .kenburns-out {
+    animation: none;
+  }
+}
+
+/* Scroll-driven hero text (HeroScrollReveal sets --hero-p from 0 to 1 as
+   the visitor scrolls through the pinned hero). Each line has its own
+   staggered window of that progress, rising 60px while fading in. */
+.hero-reveal {
+  --hero-p: 0;
+}
+.hero-reveal-1,
+.hero-reveal-2,
+.hero-reveal-3,
+.hero-reveal-4 {
+  opacity: var(--e);
+  transform: translate3d(0, calc((1 - var(--e)) * 60px), 0);
+  will-change: opacity, transform;
+}
+.hero-reveal-1 {
+  --e: clamp(0, calc(var(--hero-p) / 0.45), 1);
+}
+.hero-reveal-2 {
+  --e: clamp(0, calc((var(--hero-p) - 0.12) / 0.45), 1);
+}
+.hero-reveal-3 {
+  --e: clamp(0, calc((var(--hero-p) - 0.3) / 0.45), 1);
+}
+.hero-reveal-4 {
+  --e: clamp(0, calc((var(--hero-p) - 0.45) / 0.55), 1);
+}
+/* Buttons only become clickable once they've mostly arrived. */
+.hero-reveal-4 a {
+  pointer-events: none;
+}
+.hero-revealed .hero-reveal-4 a {
+  pointer-events: auto;
+}
+.hero-scroll-cue {
+  opacity: calc(0.75 * (1 - var(--hero-p)));
 }

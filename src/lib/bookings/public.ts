@@ -1,0 +1,201 @@
+import "server-only";
+import { cookies } from "next/headers";
+import type { BookingProductRow, CreatorRow, DiscountCodeRow, LandingPageRow, LocationRow } from "@/types/database";
+import { applyDiscount, isDiscountUsable, productCopy } from "@/lib/bookings/pricing";
+import { bookingsDb, resolveAutoDiscount } from "@/lib/bookings/server";
+import { RESERVED_STUDIO_SLUGS } from "@/lib/bookings/reserved";
+
+// Lecturas de las páginas públicas de Reservas (landing, catálogo, reserva,
+// confirmación). anon no puede leer las tablas: todo pasa por el servidor con
+// service role y filtros explícitos por estudio y estado publicado.
+
+export const VISITOR_COOKIE = "hd_vid";
+
+export type PublicStudio = Pick<
+  CreatorRow,
+  "id" | "business_name" | "booking_slug" | "timezone" | "meta_pixel_id" | "locale"
+>;
+
+/** Estudio por su dirección pública, solo si puede recibir reservas. */
+export async function loadStudio(slug: string): Promise<PublicStudio | null> {
+  if (!/^[a-z0-9-]{3,40}$/.test(slug) || RESERVED_STUDIO_SLUGS.has(slug)) return null;
+  const db = bookingsDb();
+  const { data } = await db
+    .from("creators")
+    .select("id, business_name, booking_slug, timezone, meta_pixel_id, locale")
+    .eq("booking_slug", slug)
+    .maybeSingle();
+  if (!data) return null;
+  const { data: open } = await db.rpc("creator_bookings_open", { p_creator_id: data.id });
+  return open ? data : null;
+}
+
+export async function loadPublishedLanding(studioId: string, slug: string): Promise<LandingPageRow | null> {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+  const { data } = await bookingsDb()
+    .from("landing_pages")
+    .select("*")
+    .eq("creator_id", studioId)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+  return data;
+}
+
+/** Landings publicadas del estudio, en el orden del catálogo. */
+export async function loadCatalog(studioId: string): Promise<LandingPageRow[]> {
+  const { data } = await bookingsDb()
+    .from("landing_pages")
+    .select("*")
+    .eq("creator_id", studioId)
+    .eq("status", "published")
+    .order("catalog_position", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false });
+  return data ?? [];
+}
+
+/** Código que se aplica solo (por ?promo= o el de la landing), si se puede usar ahora. */
+export async function loadAutoDiscount(page: LandingPageRow, promo: string | null): Promise<DiscountCodeRow | null> {
+  try {
+    return await resolveAutoDiscount(bookingsDb(), { creatorId: page.creator_id, promoParam: promo, landingPage: page });
+  } catch (err) {
+    console.error("[bookings/public] no se pudo resolver el descuento", err);
+    return null;
+  }
+}
+
+/**
+ * Extras de la landing: los vinculados o, si no hay ninguno, todos los activos
+ * del estudio (misma regla en la vitrina, el checkout y la página de extras).
+ */
+export async function loadPageProducts(page: Pick<LandingPageRow, "id" | "creator_id"> | null, studioId: string): Promise<BookingProductRow[]> {
+  const db = bookingsDb();
+  let ids: string[] = [];
+  if (page) {
+    const { data: linked } = await db.from("landing_page_products").select("product_id").eq("landing_page_id", page.id);
+    ids = (linked ?? []).map((r) => r.product_id);
+  }
+  let query = db
+    .from("booking_products")
+    .select("*")
+    .eq("creator_id", studioId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true });
+  if (ids.length) query = query.in("id", ids);
+  const { data } = await query;
+  return data ?? [];
+}
+
+export function showcaseItems(products: BookingProductRow[], locale: string) {
+  return products.map((p) => {
+    const copy = productCopy(p, locale);
+    return { id: p.id, name: copy.name, description: copy.description, imageUrl: p.images?.[0]?.url ?? null };
+  });
+}
+
+export async function loadPageLocations(page: LandingPageRow): Promise<LocationRow[]> {
+  const db = bookingsDb();
+  const { data: rels } = await db.from("landing_page_locations").select("location_id").eq("landing_page_id", page.id);
+  const ids = (rels ?? []).map((r) => r.location_id);
+  if (!ids.length) return [];
+  const { data } = await db.from("locations").select("*").eq("creator_id", page.creator_id).eq("is_active", true).in("id", ids);
+  return data ?? [];
+}
+
+/** Visita o clic en "reservar" para el embudo. Nunca falla la página. */
+export async function recordPageEvent(page: Pick<LandingPageRow, "id" | "creator_id">, event: "view" | "book_click", promo: string | null, locale: string) {
+  try {
+    const visitor = (await cookies()).get(VISITOR_COOKIE)?.value ?? null;
+    await bookingsDb()
+      .from("page_views")
+      .insert({
+        creator_id: page.creator_id,
+        landing_page_id: page.id,
+        event,
+        visitor_id: visitor && /^[a-z0-9-]{8,64}$/i.test(visitor) ? visitor : null,
+        promo_param: promo ? promo.slice(0, 60) : null,
+        locale,
+      });
+  } catch {
+    // No crítico.
+  }
+}
+
+/** Lo que muestra el ticket del checkout: precio con el descuento automático y extras. */
+export async function loadCheckoutOffer(page: LandingPageRow, promo: string | null) {
+  const currency = (page.currency || "usd").toLowerCase();
+  const baseCents = page.base_price_cents ?? 0;
+  const code = await loadAutoDiscount(page, promo);
+  const usable = code && isDiscountUsable(code) ? code : null;
+  const products = (await loadPageProducts(page, page.creator_id)).filter(
+    (p) => p.price_cents > 0 && (p.currency || "usd").toLowerCase() === currency,
+  );
+  return {
+    baseCents,
+    sessionCents: applyDiscount(baseCents, usable),
+    currency,
+    products,
+    discount: usable ? { code: usable.code, type: usable.type, value: Number(usable.value), currency: usable.currency } : null,
+    people: {
+      included_people: page.included_people,
+      extra_person_price_cents: page.extra_person_price_cents,
+      max_people: page.max_people,
+    },
+  };
+}
+
+/**
+ * Datos no personales de una reserva para las páginas posteriores al pago:
+ * estudio, enlace a su landing, extras ofrecidos y el evento Purchase del píxel.
+ */
+export async function loadBookingForPublicPage(bookingId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return null;
+  const db = bookingsDb();
+  const { data: booking } = await db
+    .from("bookings")
+    .select("id, creator_id, status, amount_cents, currency, landing_page_id, stripe_checkout_session_id")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!booking || booking.status === "cancelled") return null;
+  const [{ data: studio }, { data: page }] = await Promise.all([
+    db.from("creators").select("id, business_name, booking_slug, timezone, meta_pixel_id, locale").eq("id", booking.creator_id).maybeSingle(),
+    booking.landing_page_id
+      ? db.from("landing_pages").select("id, creator_id, slug, meta_pixel_id, theme, template").eq("id", booking.landing_page_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  if (!studio) return null;
+
+  let extrasCents = 0;
+  if (booking.stripe_checkout_session_id) {
+    const { data: extras } = await db
+      .from("upsell_orders")
+      .select("amount_cents")
+      .eq("stripe_checkout_session_id", booking.stripe_checkout_session_id)
+      .neq("status", "cancelled");
+    extrasCents = (extras ?? []).reduce((sum, e) => sum + e.amount_cents, 0);
+  }
+  const pixelId = page?.meta_pixel_id || studio.meta_pixel_id || null;
+  return {
+    booking,
+    studio,
+    page,
+    pixel: pixelId
+      ? {
+          pixelId,
+          events: [
+            {
+              name: "Purchase",
+              params: {
+                value: Number(((booking.amount_cents + extrasCents) / 100).toFixed(2)),
+                currency: (booking.currency || "usd").toUpperCase(),
+                content_ids: [booking.id],
+                content_type: "product",
+              },
+              eventId: `purchase-${booking.id}`,
+              onceKey: `purchase-${booking.id}`,
+            },
+          ],
+        }
+      : null,
+  };
+}
