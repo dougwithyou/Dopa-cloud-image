@@ -285,3 +285,64 @@ export function ChevronLeftIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export function MenuIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Svg>
+  );
+}
+
+export function XIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </Svg>
+  );
+}
+
+export function ReceiptIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </Svg>
+  );
+}
+
+export function SparklesIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9Z" />
+      <path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8ZM5 2l.6 1.4L7 4l-1.4.6L5 6l-.6-1.4L3 4l1.4-.6Z" />
+    </Svg>
+  );
+}
+
+export function ChartIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M3 3v18h18" />
+      <path d="M7 15v2M11 11v6M15 7v10M19 12v5" />
+    </Svg>
+  );
+}
+
+export function SignatureIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M3 17c3-1 4-9 6-9s-1 10 2 10 3-6 5-6 1 4 3 4 2-1 2-1" />
+      <path d="M3 21h18" />
+    </Svg>
+  );
+}
+
+export function CreditCardIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20M6 15h4" />
+    </Svg>
+  );
+}

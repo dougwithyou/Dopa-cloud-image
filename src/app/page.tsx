@@ -9,21 +9,29 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ChipIcon, FloatingChip, PhoneMock, Shot, SquiggleLine } from "@/components/landing/visuals";
 import {
+  BookingPhone,
+  ContractMini,
+  GalleryMini,
+  GradientRibbon,
+  InvoiceMini,
+  LandingMini,
+  PhotoFan,
+  SlotsMini,
+} from "@/components/landing/home-visuals";
+import { MobileMenu } from "@/components/landing/mobile-menu";
+import { Reveal } from "@/components/public/landing/Reveal";
+import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   BagIcon,
+  ChartIcon,
   CheckIcon,
-  DownloadIcon,
-  GridIcon,
-  ImageIcon,
-  LayersIcon,
+  CreditCardIcon,
   LinkIcon,
-  LockIcon,
-  MailIcon,
-  MoveIcon,
-  PaletteIcon,
-  PhoneIcon,
-  TypeIcon,
+  ReceiptIcon,
+  SignatureIcon,
+  SparklesIcon,
+  UsersIcon,
 } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
 
@@ -33,39 +41,30 @@ export async function generateMetadata() {
 }
 
 const NAV = [
+  { href: "#funciones", key: "features" },
+  { href: "#reservas", key: "bookings" },
   { href: "#como-funciona", key: "how" },
-  { href: "#plantillas", key: "templates" },
-  { href: "#impresiones", key: "prints" },
   { href: "#precios", key: "pricing" },
   { href: "#preguntas", key: "faq" },
 ] as const;
 
-const TEMPLATES = [
-  { color: "bg-dash-yellow text-neutral-950", Icon: ImageIcon },
-  { color: "bg-dash-blue text-white", Icon: GridIcon },
-  { color: "bg-neutral-950 text-white", Icon: LinkIcon },
-];
+/** Colores de los pasos numerados y de los puntos de lista (marca). */
+const DOT = ["bg-dash-yellow text-neutral-950", "bg-dash-blue text-white", "bg-white text-neutral-950", "bg-dash-gray text-neutral-950"];
 
-const FOR_YOU = [
-  { Icon: LayersIcon, tone: "yellow" },
-  { Icon: MoveIcon, tone: "dark" },
-  { Icon: PaletteIcon, tone: "outline" },
-  { Icon: MailIcon, tone: "blue" },
+/** Píldoras de la franja: degradados de la marca. */
+const PILL_TONE = ["home-grad text-neutral-950", "bg-neutral-950 text-white", "home-grad-blue text-neutral-950", "home-grad-yellow text-neutral-950"];
+
+/** Tarjetas de "Todo lo que incluye": ícono, color y si es nuevo. */
+const FEATURE_CARDS = [
+  { Icon: null, tone: "bg-neutral-950 text-white", isNew: false },
+  { Icon: SignatureIcon, tone: "bg-dash-yellow text-neutral-950", isNew: true },
+  { Icon: ReceiptIcon, tone: "bg-dash-blue text-neutral-950", isNew: true },
+  { Icon: SparklesIcon, tone: "home-grad text-neutral-950", isNew: true },
+  { Icon: UsersIcon, tone: "bg-white text-neutral-950", isNew: true },
+  { Icon: BagIcon, tone: "bg-dash-yellow-soft text-neutral-950", isNew: true },
+  { Icon: LinkIcon, tone: "bg-dash-blue-soft text-neutral-950", isNew: false },
+  { Icon: ChartIcon, tone: "bg-white text-neutral-950", isNew: true },
 ] as const;
-
-const FOR_CLIENT = [
-  { Icon: LockIcon, tone: "blue" },
-  { Icon: LayersIcon, tone: "outline" },
-  { Icon: PhoneIcon, tone: "dark" },
-  { Icon: DownloadIcon, tone: "yellow" },
-] as const;
-
-const TILE_TONE = {
-  yellow: "bg-dash-yellow text-neutral-950",
-  blue: "bg-dash-blue text-white",
-  dark: "bg-neutral-950 text-white",
-  outline: "bg-white text-neutral-950 ring-1 ring-black/10",
-} as const;
 
 const AUDIENCE_SHOTS = [0, 1, 3];
 
@@ -125,6 +124,21 @@ function Accent({ className }: { className: string }) {
   return <span className={`absolute h-3.5 w-3.5 rounded-[4px] ${className}`} aria-hidden />;
 }
 
+/** Fila que se desliza sola: el contenido va dos veces para que el bucle no se note. */
+function MarqueeRow({ items, reverse = false, duration }: { items: React.ReactNode[]; reverse?: boolean; duration: string }) {
+  return (
+    <div className="overflow-hidden">
+      <div className={`home-marquee ${reverse ? "reverse" : ""}`} style={{ "--marquee-duration": duration } as React.CSSProperties}>
+        {[0, 1].map((copy) => (
+          <div key={copy} className="flex shrink-0 items-center gap-3 pr-3">
+            {items}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default async function Home() {
   const { supabase, user } = await getSession();
   if (user) redirect(await homePathFor(supabase, user));
@@ -133,15 +147,28 @@ export default async function Home() {
   const L = t.landing;
   const faqs = L.faqs(TRIAL_DAYS, graceDays);
 
+  const pill = (label: string, i: number) => (
+    <span key={`p${i}`} className={`rounded-full px-5 py-3 text-[15px] font-medium whitespace-nowrap sm:px-6 sm:text-lg ${PILL_TONE[i % PILL_TONE.length]}`}>
+      {label}
+    </span>
+  );
+  const photo = (n: number, key: string, rotate: string) => (
+    <Shot key={key} n={n} className={`h-14 w-14 shrink-0 rounded-2xl sm:h-16 sm:w-16 ${rotate}`} />
+  );
+  const half = Math.ceil(L.pills.length / 2);
+  const rowA = L.pills.slice(0, half).flatMap((label, i) => [pill(label, i), ...(i % 2 === 1 ? [photo(i, `a${i}`, "-rotate-6")] : [])]);
+  const rowB = L.pills.slice(half).flatMap((label, i) => [pill(label, i + 1), ...(i % 2 === 0 ? [photo(i + 3, `b${i}`, "rotate-6")] : [])]);
+  const notNeededRows = [L.notNeeded.items.slice(0, 3), L.notNeeded.items.slice(3, 6), L.notNeeded.items.slice(6)];
+
   return (
     <div className={`dash ${dashFont.variable} min-h-dvh overflow-x-clip`}>
-      {/* Navegación */}
-      <header className="sticky top-0 z-30 bg-dash-bg/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:py-4">
-          <Link href="/" aria-label={APP_NAME}>
-            <Logo />
+      {/* Navegación flotante */}
+      <header className="sticky top-0 z-30">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
+          <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-1 pr-4 pl-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
+            <Logo markClassName="h-9 w-9 bg-dash-bg" />
           </Link>
-          <nav className="hidden items-center gap-1 rounded-full bg-white p-1 md:flex" aria-label={L.navLabel}>
+          <nav className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] md:flex" aria-label={L.navLabel}>
             {NAV.map((n) => (
               <a key={n.href} href={n.href} className="rounded-full px-4 py-1.5 text-sm text-neutral-600 transition hover:bg-dash-bg hover:text-neutral-950">
                 {L.nav[n.key]}
@@ -149,158 +176,246 @@ export default async function Home() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <span className="mr-1 hidden text-neutral-600 sm:block">
+            <span className="mr-1 hidden rounded-full bg-white px-3 py-2.5 text-neutral-600 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] lg:block">
               <LanguageSwitch />
             </span>
-            <Link href="/login" className="btn-ghost px-3 whitespace-nowrap sm:px-4">
+            <Link href="/login" className="btn-secondary hidden px-4 whitespace-nowrap md:inline-flex">
               {L.signIn}
             </Link>
-            <Link href="/signup" className="btn-primary px-4 whitespace-nowrap sm:px-5">
+            <Link href="/signup" className="btn-primary h-11 px-4 whitespace-nowrap sm:px-5">
               {L.tryFree}
             </Link>
+            <MobileMenu
+              links={NAV.map((n) => ({ href: n.href, label: L.nav[n.key] }))}
+              signIn={L.signIn}
+              label={L.menu}
+              closeLabel={L.closeMenu}
+            />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-10 sm:space-y-6">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-5 sm:space-y-6">
         {/* Portada */}
-        <section className="relative overflow-hidden rounded-[36px] bg-white px-5 pt-10 pb-0 sm:px-10 sm:pt-14 lg:pb-14">
-          <SquiggleLine className="absolute -top-10 right-[-140px] w-[620px] text-dash-bg sm:right-[-60px] lg:right-[34%] lg:w-[520px]" />
-          <Accent className="top-6 right-6 bg-dash-yellow" />
-          <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-            <div>
-              <div className="flex flex-wrap gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase">
-                <span className="rounded-full bg-dash-yellow px-3 py-1">{L.hero.tags[0]}</span>
-                <span className="rounded-full bg-dash-blue px-3 py-1 text-white">{L.hero.tags[1]}</span>
-                <span className="rounded-full bg-neutral-950 px-3 py-1 text-white">{L.hero.tags[2]}</span>
-              </div>
-              <h1 className="mt-6 text-[2.75rem] leading-[1] font-normal tracking-[-0.035em] sm:text-7xl">
-                {L.hero.titleA}
-                <span className="font-semibold">{L.hero.titleB}</span>
-              </h1>
-              <p className="mt-6 max-w-lg text-lg text-neutral-600">
-                {L.hero.lead}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href="/signup" className="btn-primary py-3.5 text-base">
-                  {L.hero.cta(TRIAL_DAYS)} <ArrowRightIcon className="h-4 w-4" />
-                </Link>
-                <a href="#como-funciona" className="btn-secondary py-3.5 text-base">
-                  {L.hero.how}
-                </a>
-              </div>
-              <p className="mt-4 text-sm text-neutral-500">{L.hero.note}</p>
-            </div>
+        <section className="relative overflow-hidden rounded-[36px] bg-neutral-950 px-5 pt-12 text-white sm:px-10 sm:pt-20">
+          <GradientRibbon id="hero-ribbon" className="absolute top-[52%] -left-40 w-[720px] opacity-90 sm:top-[46%] sm:-left-24 sm:w-[1100px]" />
+          <div className="relative mx-auto max-w-3xl text-center">
+            <span className="home-grad-border inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold sm:text-sm">
+              <SparklesIcon className="h-4 w-4 text-dash-yellow" /> {L.hero.badge}
+            </span>
+            <h1 className="mt-6 text-[2.85rem] leading-[0.98] font-semibold tracking-[-0.045em] sm:text-7xl lg:text-[5.5rem]">
+              {L.hero.titleA}
+              <br />
+              <span className="home-grad-text">{L.hero.titleB}</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-lg text-white/70">{L.hero.lead}</p>
+            <form action="/signup" method="get" className="home-grad-border mx-auto mt-8 flex max-w-md items-center gap-2 rounded-full p-1.5">
+              <label htmlFor="hero-email" className="sr-only">
+                {L.hero.emailLabel}
+              </label>
+              <input
+                id="hero-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder={L.hero.emailPlaceholder}
+                className="min-w-0 flex-1 bg-transparent px-4 py-2.5 text-[16px] text-white placeholder:text-white/45 focus:outline-none"
+              />
+              <button type="submit" className="shrink-0 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-950 transition hover:bg-dash-yellow">
+                {L.hero.cta}
+              </button>
+            </form>
+            <p className="mt-4 text-sm text-white/50">{L.hero.note(TRIAL_DAYS)}</p>
+          </div>
 
-            <div className="relative mx-auto h-[460px] w-full max-w-[420px] sm:h-[540px]">
-              <Folder color="yellow" tab={<span className="rounded-full bg-white px-3 py-1 text-xs font-medium">{L.hero.published}</span>} className="absolute top-14 left-1 w-[58%] -rotate-6 sm:top-14 sm:w-[62%]">
-                <div className="px-5 pt-2 pb-6">
-                  <p className="text-lg leading-tight font-semibold">{L.hero.sampleTitle}</p>
-                  <p className="text-xs text-black/60">{L.hero.sampleMeta}</p>
-                  <div className="mt-4 grid grid-cols-3 gap-1.5">
-                    {[0, 4, 2].map((n) => (
-                      <Shot key={n} n={n} className="aspect-square rounded-lg" />
-                    ))}
-                  </div>
-                </div>
-              </Folder>
-              <PhoneMock caption={L.hero.phoneCaption} className="absolute top-0 right-0 w-[60%] min-w-[220px] rotate-3" />
-              <FloatingChip className="absolute bottom-24 left-2 sm:bottom-28">
-                <ChipIcon kind="check" /> {L.hero.savedToPhotos}
-              </FloatingChip>
-              <FloatingChip tone="dark" className="absolute right-4 bottom-10 sm:bottom-12">
-                <ChipIcon kind="download" /> {L.hero.downloadAll}
-              </FloatingChip>
-            </div>
+          <div className="relative mx-auto mt-12 h-[290px] max-w-4xl sm:mt-16 sm:h-[470px]">
+            <PhotoFan className="h-full" />
+            <FloatingChip className="absolute top-[6%] left-0 z-20 text-neutral-950 sm:left-[6%]">
+              <ChipIcon kind="check" /> {L.hero.chips.booked}
+            </FloatingChip>
+            <FloatingChip tone="dark" className="absolute top-[40%] right-0 z-20 ring-1 ring-white/15 sm:right-[6%]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-dash-blue text-white">
+                <SignatureIcon className="h-4 w-4" />
+              </span>
+              {L.hero.chips.signed}
+            </FloatingChip>
+            <FloatingChip className="absolute bottom-[22%] left-[8%] z-20 text-neutral-950 sm:left-[22%]">
+              <ChipIcon kind="download" /> {L.hero.chips.delivered}
+            </FloatingChip>
           </div>
         </section>
 
-        {/* Cómo funciona (índice) */}
-        <section id="como-funciona" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-white px-5 py-10 sm:px-10 sm:py-14">
-          <SquiggleLine className="absolute -right-24 -bottom-24 w-[420px] text-dash-bg" />
-          <div className="relative grid gap-10 lg:grid-cols-[1fr_1.6fr]">
-            <div>
-              <h2 className="text-5xl font-semibold tracking-[-0.04em] sm:text-6xl">{L.how.title}</h2>
-              <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase">
-                <span className="rounded-full bg-dash-yellow-soft px-3 py-1">{L.how.tags[0]}</span>
-                <span className="rounded-full bg-dash-blue-soft px-3 py-1">{L.how.tags[1]}</span>
-                <span className="rounded-full bg-dash-bg px-3 py-1">{L.how.tags[2]}</span>
-              </div>
-              <p className="mt-5 max-w-sm text-neutral-600">{L.how.lead}</p>
-            </div>
-            <ol className="divide-y divide-black/10 border-y border-black/10">
-              {L.steps.map((step, i) => (
-                <li key={step.title} className="grid gap-1 py-5 sm:grid-cols-[2.5rem_1fr_1.2fr] sm:items-center sm:gap-4">
-                  <span className="text-sm font-semibold text-neutral-400">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="flex items-center gap-2 text-lg font-medium">
-                    {step.title}
-                    <ArrowUpRightIcon className="h-4 w-4 text-neutral-400" />
+        {/* Franja de funciones y frase */}
+        <section className="overflow-hidden rounded-[36px] bg-white py-12 sm:py-16">
+          <ul className="sr-only">
+            {L.pills.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+          <div className="home-fade-x space-y-3" aria-hidden>
+            <MarqueeRow items={rowA} duration="46s" />
+            <MarqueeRow items={rowB} duration="52s" reverse />
+          </div>
+          <Reveal className="mx-auto mt-12 max-w-2xl px-5 text-center sm:mt-16">
+            <h2 className="text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-7xl">
+              {L.statement.titleA}
+              <br />
+              <span className="text-neutral-400">{L.statement.titleB}</span>
+            </h2>
+            <p className="mx-auto mt-5 max-w-md text-neutral-600">{L.statement.lead}</p>
+            <Link href="/signup" className="btn-primary mt-8 px-7 py-3.5 text-base">
+              {L.statement.cta} <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+          </Reveal>
+        </section>
+
+        {/* Cómo funciona: pasos numerados */}
+        <section id="como-funciona" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-neutral-950 px-5 py-12 text-white sm:px-10 sm:py-16">
+          <SquiggleLine className="absolute -right-32 -bottom-28 w-[560px] text-white/[0.06]" />
+          <div className="relative max-w-2xl">
+            <h2 className="text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-6xl">{L.how.title}</h2>
+            <p className="mt-4 max-w-md text-white/60">{L.how.lead}</p>
+          </div>
+          <div className="relative mt-10 grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
+            <ol className="rounded-[30px] bg-white/[0.06] p-2">
+              {L.how.steps.map((step, i) => (
+                <li key={step.title} className="flex items-start gap-4 rounded-[24px] p-4 transition hover:bg-white/[0.06] sm:p-5">
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${DOT[i]}`}>
+                    {String(i + 1).padStart(2, "0")}
                   </span>
-                  <span className="text-sm text-neutral-500">{step.text}</span>
+                  <span className="pt-1">
+                    <span className="block text-xl font-medium tracking-tight">{step.title}</span>
+                    <span className="mt-1 block text-sm text-white/60">{step.text}</span>
+                  </span>
                 </li>
               ))}
             </ol>
+            <Reveal className="grid grid-cols-2 gap-3 sm:gap-4">
+              <LandingMini title={L.mock.session} className="-rotate-2" />
+              <SlotsMini day={L.mock.day} times={L.mock.times} className="mt-6 rotate-2" />
+              <ContractMini title={L.mock.contract} signedBy={L.mock.signedBy} className="rotate-1" />
+              <GalleryMini title={L.mock.gallery} count={L.mock.photos} className="mt-6 -rotate-2" />
+            </Reveal>
           </div>
         </section>
 
-        {/* Plantillas (tarjetas con flecha en el recorte) */}
-        <section id="plantillas" className="relative scroll-mt-24 rounded-[36px] bg-white px-5 py-10 sm:px-10 sm:py-14">
-          <Accent className="top-6 left-6 bg-dash-blue" />
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-4xl tracking-[-0.03em] sm:text-5xl">{L.templatesSection.title}</h2>
-            <p className="mt-3 text-neutral-500">{L.templatesSection.lead}</p>
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {TEMPLATES.map(({ color, Icon }, i) => (
-              <div key={i} className={`relative min-h-[260px] rounded-[30px] p-6 pb-20 ${color}`}>
-                <Icon className="h-7 w-7" />
-                <h3 className="mt-8 text-2xl leading-tight tracking-tight">{L.templates[i].title}</h3>
-                <p className="mt-2 text-sm opacity-75">{L.templates[i].text}</p>
-                <span className="absolute -right-2.5 -bottom-2.5 flex h-[84px] w-[84px] items-center justify-center rounded-full bg-white" aria-hidden>
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full border-[1.5px] border-neutral-950 bg-white text-neutral-950">
-                    <ArrowUpRightIcon className="h-6 w-6" />
-                  </span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Beneficios para el cliente */}
-        <section className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-          <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[36px] bg-neutral-950 p-7 text-white sm:p-10">
-            <SquiggleLine className="absolute -right-28 -bottom-24 w-[520px] text-white/[0.07]" />
-            <Accent className="top-6 right-6 bg-dash-yellow" />
-            <div className="relative">
-              <h2 className="text-5xl leading-[1.02] tracking-[-0.035em] sm:text-6xl">
-                {L.downloads.titleA}
-                <br />
-                {L.downloads.titleB}
-              </h2>
-              <p className="mt-4 max-w-sm text-white/70">{L.downloads.lead}</p>
-            </div>
-            <Link href="/signup" className="relative mt-8 inline-flex w-fit items-center gap-3 rounded-full bg-white py-2 pr-2 pl-5 text-sm font-semibold text-neutral-950">
-              {L.downloads.cta}
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-950 text-white">
-                <ArrowRightIcon className="h-4 w-4" />
+        {/* Reservas */}
+        <section id="reservas" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-white px-5 py-12 sm:px-10 sm:py-16">
+          <Accent className="top-6 right-6 bg-dash-blue" />
+          <div className="relative grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+            <div>
+              <span className="home-grad inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase">
+                <CreditCardIcon className="h-3.5 w-3.5" /> {L.bookings.tag}
               </span>
-            </Link>
+              <h2 className="mt-5 text-5xl leading-[1] tracking-[-0.04em] sm:text-6xl">
+                {L.bookings.titleA}
+                <br />
+                <span className="font-semibold">{L.bookings.titleB}</span>
+              </h2>
+              <p className="mt-5 max-w-md text-neutral-600">{L.bookings.lead}</p>
+              <ul className="mt-6 space-y-3">
+                {L.bookings.points.map((point, i) => (
+                  <li key={point} className="flex items-start gap-3 text-sm">
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${["bg-dash-yellow", "bg-dash-blue text-white", "bg-neutral-950 text-white"][i % 3]}`}>
+                      <CheckIcon className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="pt-0.5 text-neutral-700">{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/signup" className="btn-primary mt-8 py-3.5">
+                {L.bookings.cta} <ArrowRightIcon className="h-4 w-4" />
+              </Link>
+            </div>
+            <Reveal className="relative mx-auto h-[540px] w-full max-w-[440px] overflow-hidden rounded-[30px] bg-dash-bg sm:h-[580px]">
+              <SquiggleLine className="absolute -top-10 -right-40 w-[520px] text-white" />
+              <BookingPhone text={L.mock} className="absolute top-8 left-1/2 w-[64%] min-w-[220px] max-w-[270px] -translate-x-1/2 rotate-2" />
+              <InvoiceMini title={L.mock.invoice} lines={L.mock.invoiceLines} paid={L.mock.paid} className="absolute top-[30%] right-2 w-[50%] max-w-[210px] rotate-3" />
+              <FloatingChip className="absolute bottom-5 left-3">
+                <ChipIcon kind="check" /> {L.hero.chips.booked}
+              </FloatingChip>
+            </Reveal>
           </div>
-          <div className="grid gap-4">
-            {[
-              { tone: "bg-dash-yellow text-neutral-950", Icon: DownloadIcon, ...L.downloads.tiles[0] },
-              { tone: "bg-dash-blue text-white", Icon: PhoneIcon, ...L.downloads.tiles[1] },
-              { tone: "bg-white text-neutral-950", Icon: TypeIcon, ...L.downloads.tiles[2] },
-            ].map(({ tone, Icon, big, small }) => (
-              <div key={big} className={`relative flex items-center gap-5 rounded-[28px] p-6 ${tone}`}>
-                <Icon className="h-10 w-10 shrink-0 opacity-90" />
-                <div>
-                  <p className="text-3xl tracking-tight">{big}</p>
-                  <p className="text-sm opacity-75">{small}</p>
+        </section>
+
+        {/* Todo lo que incluye */}
+        <section id="funciones" className="scroll-mt-24 rounded-[36px] bg-white px-5 py-12 sm:px-10 sm:py-16">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-6xl">{L.features.title}</h2>
+            <p className="mt-4 text-neutral-500">{L.features.lead}</p>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {L.features.cards.map((card, i) => {
+              const { Icon, tone, isNew } = FEATURE_CARDS[i];
+              if (i === 0) {
+                return (
+                  <div key={card.title} className={`relative flex min-h-[500px] flex-col overflow-hidden rounded-[30px] p-6 sm:col-span-2 sm:min-h-[420px] lg:row-span-2 ${tone}`}>
+                    <h3 className="text-3xl leading-tight font-semibold tracking-tight">{card.title}</h3>
+                    <p className="mt-2 max-w-sm text-sm text-white/70">{card.text}</p>
+                    <ul className="mt-4 space-y-2 text-sm">
+                      {card.points.map((p) => (
+                        <li key={p} className="flex items-center gap-2">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-dash-yellow text-neutral-950">
+                            <CheckIcon className="h-3 w-3" />
+                          </span>
+                          {p}
+                        </li>
+                      ))}
+                    </ul>
+                    <PhoneMock caption={L.mock.photos} className="absolute -right-6 -bottom-44 w-[52%] max-w-[250px] min-w-[180px] rotate-6 sm:-bottom-32" />
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={card.title}
+                  className={`flex min-h-[190px] flex-col justify-between rounded-[30px] p-6 sm:min-h-[230px] ${i === 7 ? "sm:col-span-2" : ""} ${
+                    tone === "bg-white text-neutral-950" ? "bg-dash-bg text-neutral-950" : tone
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    {Icon ? <Icon className="h-8 w-8" /> : null}
+                    {isNew ? (
+                      <span className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold tracking-[0.1em] text-neutral-950 uppercase">{L.features.new}</span>
+                    ) : null}
+                  </div>
+                  <div className="mt-6 sm:mt-8">
+                    <h3 className="text-xl leading-tight font-semibold tracking-tight">{card.title}</h3>
+                    <p className="mt-2 text-sm opacity-75">{card.text}</p>
+                  </div>
                 </div>
-                <ArrowUpRightIcon className="absolute top-5 right-5 h-6 w-6 opacity-80" />
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Lo que ya no necesitas */}
+        <section className="overflow-hidden rounded-[36px] bg-white py-14 sm:py-20">
+          <div className="home-fade-x space-y-3" aria-hidden>
+            {notNeededRows.slice(0, 2).map((row, r) => (
+              <div key={r} className={`flex justify-center gap-3 whitespace-nowrap ${r % 2 ? "translate-x-16" : "-translate-x-10"}`}>
+                {row.map((item) => (
+                  <span key={item} className="rounded-full border border-black/10 px-5 py-3 text-lg text-neutral-400 line-through decoration-neutral-300 sm:px-7 sm:py-4 sm:text-2xl">
+                    {item}
+                  </span>
+                ))}
               </div>
             ))}
+          </div>
+          <h2 className="my-8 px-5 text-center text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">{L.notNeeded.title}</h2>
+          <ul className="sr-only">
+            {L.notNeeded.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <div className="home-fade-x" aria-hidden>
+            <div className="flex -translate-x-6 justify-center gap-3 whitespace-nowrap">
+              {notNeededRows[2].map((item) => (
+                <span key={item} className="rounded-full border border-black/10 px-5 py-3 text-lg text-neutral-400 line-through decoration-neutral-300 sm:px-7 sm:py-4 sm:text-2xl">
+                  {item}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -356,29 +471,6 @@ export default async function Home() {
               ))}
             </div>
           </div>
-        </section>
-
-        {/* Funciones */}
-        <section className="rounded-[36px] bg-white px-5 py-10 sm:px-10 sm:py-14">
-          {[
-            { label: L.features.forYou, sub: L.features.forYouSub, items: FOR_YOU, texts: L.forYou, pill: "bg-dash-yellow-soft" },
-            { label: L.features.forClient, sub: L.features.forClientSub, items: FOR_CLIENT, texts: L.forClient, pill: "bg-dash-blue-soft" },
-          ].map((row, r) => (
-            <div key={row.label} className={`grid gap-5 lg:grid-cols-[220px_1fr] lg:items-center ${r > 0 ? "mt-10 lg:mt-6" : ""}`}>
-              <div>
-                <h2 className="text-3xl leading-tight tracking-tight sm:text-4xl">{row.label}</h2>
-                <span className={`mt-2 inline-block rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase ${row.pill}`}>{row.sub}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-                {row.items.map(({ Icon, tone }, i) => (
-                  <div key={i} className={`flex aspect-square flex-col justify-between rounded-[24px] p-4 sm:p-5 ${TILE_TONE[tone]}`}>
-                    <Icon className="h-7 w-7 sm:h-8 sm:w-8" />
-                    <p className="text-sm leading-snug font-medium sm:text-[15px]">{row.texts[i]}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
         </section>
 
         {/* Para quién */}
@@ -484,31 +576,66 @@ export default async function Home() {
         </section>
 
         {/* Llamado final */}
-        <section className="relative overflow-hidden rounded-[36px] bg-neutral-950 px-6 py-14 text-center text-white sm:py-20">
-          <SquiggleLine className="absolute -top-16 -left-24 w-[560px] text-white/[0.06]" />
-          <Accent className="right-6 bottom-6 bg-dash-yellow" />
-          <h2 className="relative mx-auto max-w-2xl text-5xl leading-[1.02] tracking-[-0.035em] sm:text-6xl">{L.final.title}</h2>
-          <p className="relative mx-auto mt-4 max-w-md text-white/65">
-            {L.final.lead(APP_NAME, TRIAL_DAYS)}
-          </p>
-          <Link href="/signup" className="btn-brand relative mt-8 py-3.5 text-base">
-            {L.final.cta} <ArrowRightIcon className="h-4 w-4" />
-          </Link>
+        <section className="relative overflow-hidden rounded-[36px] bg-neutral-950 px-6 pt-16 pb-44 text-center text-white sm:pt-24 sm:pb-56">
+          <GradientRibbon id="final-ribbon" className="absolute -bottom-[300px] left-1/2 w-[760px] -translate-x-1/2 opacity-90 sm:-bottom-[520px] sm:w-[1200px]" />
+          <div className="relative">
+            <h2 className="mx-auto max-w-2xl text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-7xl">{L.final.title}</h2>
+            <p className="mx-auto mt-5 max-w-md text-white/65">{L.final.lead(APP_NAME, TRIAL_DAYS)}</p>
+            <Link href="/signup" className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-semibold text-neutral-950 transition hover:bg-dash-yellow">
+              {L.final.cta} <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+          </div>
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 pb-10 text-sm text-neutral-500 sm:flex-row">
-        <Logo />
-        <div className="flex gap-5">
-          <Link href="/login" className="hover:text-neutral-950">
-            {L.footer.signIn}
-          </Link>
-          <Link href="/signup" className="hover:text-neutral-950">
-            {L.footer.signUp}
-          </Link>
-          <LanguageSwitch />
+      {/* Pie: enlaces y el nombre en grande */}
+      <footer className="overflow-hidden rounded-t-[36px] bg-neutral-950 px-5 pt-12 text-white sm:px-10">
+        <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <Logo markClassName="h-9 w-9 bg-white text-neutral-950" />
+            <p className="mt-4 max-w-xs text-sm text-white/60">{L.footer.tagline}</p>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">{L.footer.product}</p>
+            <ul className="mt-4 space-y-3 text-sm text-white/60">
+              {NAV.map((n) => (
+                <li key={n.href}>
+                  <a href={n.href} className="hover:text-white">
+                    {L.nav[n.key]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">{L.footer.account}</p>
+            <ul className="mt-4 space-y-3 text-sm text-white/60">
+              <li>
+                <Link href="/login" className="hover:text-white">
+                  {L.footer.signIn}
+                </Link>
+              </li>
+              <li>
+                <Link href="/signup" className="hover:text-white">
+                  {L.footer.signUp}
+                </Link>
+              </li>
+              <li className="flex items-center gap-3">
+                <span>{L.footer.language}</span>
+                <LanguageSwitch />
+              </li>
+            </ul>
+          </div>
         </div>
-        <p>© {new Date().getFullYear()} {APP_NAME}</p>
+        <p
+          className="home-wordmark mx-auto mt-14 max-w-6xl text-center text-[16vw] leading-[0.85] font-semibold tracking-[-0.06em] whitespace-nowrap text-dash-bg lg:text-[11.5rem]"
+          aria-hidden
+        >
+          {APP_NAME}
+        </p>
+        <p className="mx-auto max-w-6xl py-8 text-center text-sm text-white/45">
+          © {new Date().getFullYear()} {APP_NAME}
+        </p>
       </footer>
     </div>
   );

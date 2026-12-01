@@ -31,18 +31,27 @@ export function LoginForm({ next }: { next?: string }) {
   );
 }
 
-export function SignupForm() {
+export function SignupForm({ defaultEmail = "" }: { defaultEmail?: string }) {
   const a = useI18n().t.auth;
   const [state, action] = useActionState(signup, null);
   return (
     <form action={action} className="space-y-4">
       <div>
         <label className="label" htmlFor="email">{a.email}</label>
-        <input className="input" id="email" name="email" type="email" autoComplete="email" required />
+        <input className="input" id="email" name="email" type="email" autoComplete="email" defaultValue={defaultEmail} required />
       </div>
       <div>
         <label className="label" htmlFor="password">{a.password}</label>
-        <input className="input" id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
+        <input
+          className="input"
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          autoFocus={Boolean(defaultEmail)}
+          required
+        />
         <p className="mt-1 text-xs text-neutral-500">{a.minChars}</p>
       </div>
       <FormMessage state={state} />
