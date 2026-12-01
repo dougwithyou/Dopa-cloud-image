@@ -10,7 +10,12 @@ import type { CreatorRow } from "@/types/database";
  * Se piden "transfers" y "card_payments": Stripe no permite cuentas solo con
  * transfers sin una aprobación especial de la plataforma.
  */
-export async function connectOnboardingUrl(creator: CreatorRow, email: string | null): Promise<string> {
+export async function connectOnboardingUrl(
+  creator: CreatorRow,
+  email: string | null,
+  /** Pantalla a la que vuelve: la tienda (por defecto) o los ajustes de reservas. */
+  from: "store" | "bookings" = "store",
+): Promise<string> {
   let accountId = creator.stripe_connect_account_id;
   if (!accountId) {
     const account = await stripe().accounts.create(
@@ -33,8 +38,8 @@ export async function connectOnboardingUrl(creator: CreatorRow, email: string | 
   const link = await stripe().accountLinks.create({
     account: accountId,
     type: "account_onboarding",
-    refresh_url: appUrl("/api/store/connect"),
-    return_url: appUrl("/api/store/connect/return"),
+    refresh_url: appUrl(`/api/store/connect${from === "bookings" ? "?from=bookings" : ""}`),
+    return_url: appUrl(`/api/store/connect/return${from === "bookings" ? "?from=bookings" : ""}`),
   });
   return link.url;
 }

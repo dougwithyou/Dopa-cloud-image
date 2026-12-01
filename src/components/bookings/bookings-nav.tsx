@@ -1,0 +1,30 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useI18n } from "@/i18n/client";
+
+const TABS = [
+  { href: "/dashboard/bookings", key: "calendar" },
+  { href: "/dashboard/bookings/availability", key: "availability" },
+  { href: "/dashboard/bookings/locations", key: "locations" },
+  { href: "/dashboard/bookings/settings", key: "settings" },
+] as const;
+
+/** Pestañas del módulo de Reservas. */
+export function BookingsNav() {
+  const pathname = usePathname();
+  const n = useI18n().t.bookings.nav;
+  // El detalle de una reserva cuenta como Calendario.
+  const current =
+    TABS.find((tab) => tab.href !== "/dashboard/bookings" && pathname.startsWith(tab.href))?.href ?? "/dashboard/bookings";
+  return (
+    <nav className="seg" aria-label={n.calendar}>
+      {TABS.map((tab) => (
+        <Link key={tab.href} href={tab.href} aria-current={current === tab.href ? "page" : undefined}>
+          {n[tab.key]}
+        </Link>
+      ))}
+    </nav>
+  );
+}

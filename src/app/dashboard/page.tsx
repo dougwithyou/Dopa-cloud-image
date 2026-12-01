@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { loadProjectCovers } from "@/lib/project-covers";
 import { ProjectFolder } from "@/components/dashboard/folder";
-import { ArrowRightIcon, BagIcon, FolderPlusIcon, FoldersIcon, MailIcon, PlusIcon, UserPlusIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, CalendarIcon, FolderPlusIcon, FoldersIcon, MailIcon, PlusIcon, UserPlusIcon } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
 
 export async function generateMetadata() {
@@ -16,6 +16,7 @@ const ACTIONS = [
   { href: "/dashboard/projects", Icon: FoldersIcon },
   { href: "/dashboard/contacts", Icon: MailIcon },
   { href: "/dashboard/store", Icon: BagIcon },
+  { href: "/dashboard/bookings", Icon: CalendarIcon },
 ] as const;
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
@@ -84,7 +85,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <section className="rounded-[30px] bg-white p-3 sm:p-4">
         <h2 className="px-3 pt-2 pb-3 text-xl tracking-tight sm:text-2xl">{h.today}</h2>
-        <nav className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5" aria-label={h.mainActions}>
+        <nav className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label={h.mainActions}>
           {ACTIONS.map(({ href, Icon }, i) => (
             <Link
               key={href}

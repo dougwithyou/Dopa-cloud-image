@@ -34,6 +34,7 @@ export const dash = defineMessages(
         { title: "Proyectos anteriores", description: "Revisa, edita y publica tus proyectos." },
         { title: "Contactos", description: "Correos captados en tus galerías compartidas." },
         { title: "Tienda y ventas", description: "Impresiones y cuadros que tus clientes compran." },
+        { title: "Reservas", description: "Calendario, horarios y sesiones reservadas." },
       ],
     },
     projectsPage: {
@@ -85,6 +86,7 @@ export const dash = defineMessages(
         { title: "Past projects", description: "Review, edit and publish your projects." },
         { title: "Contacts", description: "Emails collected in your shared galleries." },
         { title: "Shop and sales", description: "Prints and wall art your clients buy." },
+        { title: "Bookings", description: "Calendar, time slots and booked sessions." },
       ],
     },
     projectsPage: {

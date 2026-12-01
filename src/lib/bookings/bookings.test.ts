@@ -187,3 +187,35 @@ test("sesión de extras y de factura llevan su tipo y destino", () => {
   assert.match(String(inv.line_items?.[0].price_data?.product_data?.name), /^Factura #0042 — Boda/);
   assert.equal(inv.success_url, "https://app/factura/t?paid=1");
 });
+
+// ---------------------------------------------------------------------------
+// Horarios en lote
+// ---------------------------------------------------------------------------
+import { generateSlots, weekdayOf } from "./slots.ts";
+
+test("horarios en lote: sábados de 10 a 13 cada hora, en la hora del estudio", () => {
+  const slots = generateSlots({
+    startDate: "2026-11-01", endDate: "2026-11-30", weekdays: [6],
+    dayStart: "10:00", dayEnd: "13:00", durationMinutes: 60, timeZone: "America/New_York",
+  });
+  assert.equal(slots.length, 4 * 3, "4 sábados × 3 horarios");
+  assert.equal(slots[0].start_time, "2026-11-07T15:00:00.000Z");
+  assert.equal(slots[0].end_time, "2026-11-07T16:00:00.000Z");
+  assert.equal(weekdayOf("2026-11-14"), 6);
+});
+
+test("horarios en lote: cruza el cambio de horario sin correrse", () => {
+  // 1 de noviembre de 2026 termina el horario de verano en EE. UU.
+  const slots = generateSlots({
+    startDate: "2026-10-31", endDate: "2026-11-01", weekdays: [0, 6],
+    dayStart: "10:00", dayEnd: "11:00", durationMinutes: 60, timeZone: "America/New_York",
+  });
+  assert.deepEqual(slots.map((s) => s.start_time), ["2026-10-31T14:00:00.000Z", "2026-11-01T15:00:00.000Z"]);
+});
+
+test("horarios en lote: no crea uno que no cabe y rechaza rangos inválidos", () => {
+  const base = { startDate: "2026-11-07", endDate: "2026-11-07", weekdays: [6], timeZone: "America/New_York" };
+  assert.equal(generateSlots({ ...base, dayStart: "10:00", dayEnd: "11:30", durationMinutes: 60 }).length, 1);
+  assert.equal(generateSlots({ ...base, dayStart: "12:00", dayEnd: "10:00", durationMinutes: 60 }).length, 0);
+  assert.equal(generateSlots({ ...base, dayStart: "10:00", dayEnd: "12:00", durationMinutes: 0 }).length, 0);
+});
