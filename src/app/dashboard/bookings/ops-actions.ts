@@ -11,6 +11,7 @@ import { markInvoicePaid, nextInvoiceNumber, reserveSlotForInvoice, sendInvoice,
 import { bookingsDb, fetchCustomer, fetchLocation, fetchSlot, slotIsAvailable, upsertCustomer } from "@/lib/bookings/server";
 import { sendBookingRescheduledEmail } from "@/lib/bookings/email/send";
 import { studioDateTimeToIso } from "@/lib/bookings/time";
+import { bookingStripeLocked, canDeleteBooking, manualPaymentUpdate } from "@/lib/bookings/booking-edit";
 
 // Acciones del panel de Reservas que tocan datos que solo fija el servidor
 // (números y estados de factura, reservas): usan service role, siempre
@@ -331,6 +332,86 @@ export async function createManualBooking(input: ManualInput): Promise<OpsState 
     console.error("[bookings] reserva manual", err);
     return { error: m.errors.generic };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Editar y borrar una reserva
+// ---------------------------------------------------------------------------
+
+const EditInput = z.object({
+  id: Id,
+  status: z.enum(["pending", "confirmed"]),
+  amountCents: z.number().int().min(0).max(100_000_000),
+  method: z.enum(["cash", "other"]),
+  paid: z.boolean(),
+  note: z.string().trim().max(1000),
+});
+export type EditBookingInput = z.input<typeof EditInput>;
+
+export async function updateBooking(input: EditBookingInput): Promise<OpsState> {
+  const { creator } = await ctxOrLogin();
+  const e = (await getI18n()).t.bookings.detail.edit;
+  const parsed = EditInput.safeParse(input);
+  if (!parsed.success) return { error: e.errors.invalid };
+  const p = parsed.data;
+  const db = bookingsDb();
+  const { data: booking } = await db.from("bookings").select("*").eq("id", p.id).eq("creator_id", creator.id).maybeSingle();
+  if (!booking) return { error: e.errors.generic };
+
+  // Con tarjeta o ya cancelada solo se cambia la nota: el pago y el estado
+  // los manejan Stripe y la tarjeta de cancelar.
+  const onlyNote = booking.status === "cancelled" || bookingStripeLocked(booking);
+  const update = onlyNote
+    ? { admin_note: p.note || null }
+    : {
+        ...manualPaymentUpdate(booking, p),
+        amount_cents: p.amountCents,
+        payment_method: p.method,
+        admin_note: p.note || null,
+      };
+  const { error } = await db.from("bookings").update(update).eq("id", booking.id).eq("creator_id", creator.id);
+  if (error) {
+    console.error("[bookings] editar", error);
+    return { error: e.errors.generic };
+  }
+  refresh();
+  return { message: e.saved };
+}
+
+export async function deleteBooking(formData: FormData): Promise<void> {
+  const { creator } = await ctxOrLogin();
+  const id = Id.safeParse(formData.get("id"));
+  if (!id.success) return;
+  const db = bookingsDb();
+  const [{ data: booking }, { data: orders }] = await Promise.all([
+    db.from("bookings").select("*").eq("id", id.data).eq("creator_id", creator.id).maybeSingle(),
+    db.from("upsell_orders").select("status").eq("booking_id", id.data).eq("creator_id", creator.id),
+  ]);
+  if (!booking || !canDeleteBooking(booking, (orders ?? []).map((o) => o.status))) return;
+  const { error } = await db.from("bookings").delete().eq("id", booking.id).eq("creator_id", creator.id);
+  if (error) {
+    console.error("[bookings] borrar", error);
+    return;
+  }
+  refresh();
+  redirect("/dashboard/bookings");
+}
+
+// ---------------------------------------------------------------------------
+// Pedidos (extras pagados)
+// ---------------------------------------------------------------------------
+
+export async function setOrderDelivered(formData: FormData): Promise<void> {
+  const { supabase } = await ctxOrLogin();
+  const id = Id.safeParse(formData.get("id"));
+  if (!id.success) return;
+  const delivered = formData.get("delivered") === "1";
+  await supabase
+    .from("upsell_orders")
+    .update({ fulfilled_at: delivered ? new Date().toISOString() : null })
+    .eq("id", id.data)
+    .eq("status", "paid");
+  refresh();
 }
 
 // ---------------------------------------------------------------------------

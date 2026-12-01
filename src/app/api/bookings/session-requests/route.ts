@@ -31,6 +31,9 @@ export async function POST(req: Request) {
   try {
     const { data: studio } = await db.from("creators").select("*").eq("booking_slug", p.studio).maybeSingle();
     if (!studio) return jsonError(404, "studio_not_found");
+    // Con la suscripción vencida el catálogo no se muestra: tampoco se aceptan solicitudes nuevas.
+    const { data: open } = await db.rpc("creator_bookings_open", { p_creator_id: studio.id });
+    if (!open) return jsonError(404, "studio_not_found");
     const email = p.email.toLowerCase();
     const preferredDate = p.preferredDate || null;
 

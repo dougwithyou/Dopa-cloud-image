@@ -51,6 +51,8 @@ src/
     api/assets/[id]/download       Descarga mediante redirección a una URL firmada de R2
     api/stripe/{checkout,portal,webhook}
     api/cron/cleanup-uploads       Limpieza diaria de subidas abandonadas
+    api/cron/print-store           Sincronización diaria del catálogo de impresiones (WHCC)
+    api/cron/abandoned-carts       Correo diario a quien apartó un horario y no pagó (Reservas)
 supabase/
   migrations/20261116000000_init.sql   Esquema, índices, funciones y políticas RLS
   tests/rls.test.mjs                   Pruebas de RLS sobre Postgres embebido (npm run test:db)
@@ -117,7 +119,7 @@ Para recibir webhooks en local:
 ```bash
 stripe login
 stripe listen --forward-to localhost:3000/api/stripe/webhook \
-  --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.payment_failed
+  --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.payment_failed
 # Copia el whsec_... que imprime a STRIPE_WEBHOOK_SECRET
 ```
 
@@ -184,7 +186,8 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook \
 
    Al terminar imprime `STRIPE_PRICE_*` y `STRIPE_PORTAL_CONFIGURATION_ID`. Cópialos a tu `.env`.
 3. **Webhook en producción:** *Developers → Webhooks → Add endpoint* → `https://tu-dominio/api/stripe/webhook` con estos eventos:
-   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_failed`.
+   `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_failed`.
+   (`expired` y `async_payment_succeeded` los usan la tienda de impresiones y el módulo de Reservas.)
    Copia el *Signing secret* a `STRIPE_WEBHOOK_SECRET`.
 4. *Settings → Billing → Subscriptions and emails*:
    - Activa **Retry failed payments** (Smart Retries).
@@ -239,7 +242,7 @@ Correos que envía la app:
    - R2: `AllowedOrigins` del CORS.
    - Stripe: endpoint del webhook.
    - `NEXT_PUBLIC_APP_URL`, y vuelve a desplegar.
-7. Los crons de `vercel.json` (`/api/cron/cleanup-uploads` y `/api/cron/print-store`, diarios) se activan solo en producción.
+7. Los crons de `vercel.json` (`/api/cron/cleanup-uploads`, `/api/cron/print-store` y `/api/cron/abandoned-carts`, diarios) se activan solo en producción.
 
 ### Checklist después del despliegue
 

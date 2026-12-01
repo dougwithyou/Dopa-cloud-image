@@ -1,6 +1,6 @@
 /** Direcciones que ya usa la app: un estudio no puede tomarlas como booking_slug. */
 export const RESERVED_STUDIO_SLUGS = new Set([
   "acceso", "api", "auth", "dashboard", "design", "enlace-caducado", "g", "onboarding", "pedido", "portal",
-  "preview", "tienda", "login", "signup", "forgot-password", "reset-password", "reserva", "factura",
+  "preview", "tienda", "login", "signup", "forgot-password", "reset-password", "reserva", "factura", "contrato",
   "admin", "app", "www", "static", "public", "favicon", "robots", "sitemap",
 ]);

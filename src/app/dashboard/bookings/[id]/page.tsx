@@ -8,6 +8,10 @@ import { CancelBookingCard } from "@/components/bookings/cancel-card";
 import { RescheduleCard } from "@/components/bookings/reschedule-card";
 import { loadFreeSlots } from "@/lib/bookings/dashboard";
 import { studioDateKey } from "@/lib/bookings/time";
+import { bookingStripeLocked, canDeleteBooking } from "@/lib/bookings/booking-edit";
+import { EditBookingCard } from "@/components/bookings/edit-booking-card";
+import { SubmitButton } from "@/components/submit-button";
+import { deleteBooking } from "../ops-actions";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -130,7 +134,33 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           minDate={studioDateKey(new Date(), timeZone)}
         />
       ) : null}
+      <EditBookingCard
+        onlyNote={booking.status === "cancelled" || bookingStripeLocked(booking)}
+        booking={{
+          id: booking.id,
+          status: booking.status,
+          amountCents: booking.amount_cents,
+          method: booking.payment_method,
+          paid: Boolean(booking.paid_at),
+          note: booking.admin_note ?? "",
+        }}
+      />
       {booking.status !== "cancelled" ? <CancelBookingCard bookingId={booking.id} canRefund={canRefund} currency={booking.currency} /> : null}
+
+      <section className="card space-y-3 p-5">
+        <h2 className="font-semibold">{d.edit.delete}</h2>
+        {canDeleteBooking(booking, (orders.data ?? []).map((o) => o.status)) ? (
+          <>
+            <p className="text-sm text-neutral-500">{d.edit.deleteHelp}</p>
+            <form action={deleteBooking}>
+              <input type="hidden" name="id" value={booking.id} />
+              <SubmitButton className="btn-ghost text-red-600" confirm={d.edit.confirmDelete}>{d.edit.delete}</SubmitButton>
+            </form>
+          </>
+        ) : (
+          <p className="text-sm text-neutral-500">{d.edit.deleteBlocked}</p>
+        )}
+      </section>
     </div>
   );
 }
