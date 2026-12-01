@@ -19,6 +19,7 @@ import {
   SlotsMini,
 } from "@/components/landing/home-visuals";
 import { MobileMenu } from "@/components/landing/mobile-menu";
+import { HowSteps } from "@/components/landing/how-steps";
 import { Reveal } from "@/components/public/landing/Reveal";
 import {
   ArrowRightIcon,
@@ -196,7 +197,7 @@ export default async function Home() {
             <Link href="/login" className="btn-secondary hidden px-4 whitespace-nowrap md:inline-flex">
               {L.signIn}
             </Link>
-            <Link href="/signup" className="btn-primary h-11 px-4 whitespace-nowrap sm:px-5">
+            <Link href="/signup" className="btn-primary h-11 px-4 whitespace-nowrap shadow-[0_0_0_1px_rgb(255_255_255/0.22)] sm:px-5">
               {L.tryFree}
             </Link>
             <MobileMenu
@@ -283,34 +284,46 @@ export default async function Home() {
           </Reveal>
         </section>
 
-        {/* Cómo funciona: pasos numerados */}
-        <section id="como-funciona" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-neutral-950 px-5 py-12 text-white sm:px-10 sm:py-16">
+        {/* Cómo funciona: al bajar se activa cada paso y cambia su ilustración */}
+        <section id="como-funciona" className="relative scroll-mt-24 overflow-clip rounded-[36px] bg-neutral-950 px-5 pt-12 pb-6 text-white sm:px-10 sm:pt-16">
           <SquiggleLine className="absolute -right-32 -bottom-28 w-[560px] text-white/[0.06]" />
           <div className="relative max-w-2xl">
             <h2 className="text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-6xl">{L.how.title}</h2>
             <p className="mt-4 max-w-md text-white/60">{L.how.lead}</p>
           </div>
-          <div className="relative mt-10 grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
-            <ol className="rounded-[30px] bg-white/[0.06] p-2">
-              {L.how.steps.map((step, i) => (
-                <li key={step.title} className="flex items-start gap-4 rounded-[24px] p-4 transition hover:bg-white/[0.06] sm:p-5">
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${DOT[i]}`}>
-                    {String(i + 1).padStart(2, "0")}
+          <HowSteps
+            steps={L.how.steps}
+            dots={DOT}
+            visuals={[
+              <div key="landing" className="relative w-[72%] max-w-[300px]">
+                <LandingMini title={L.mock.session} className="-rotate-2" />
+                <FloatingChip className="absolute -right-4 -bottom-5 text-neutral-950">
+                  <ChipIcon kind="check" /> {L.mock.published}
+                </FloatingChip>
+              </div>,
+              <div key="slots" className="relative w-[76%] max-w-[310px]">
+                <SlotsMini day={L.mock.day} times={L.mock.times} className="rotate-2" />
+                <FloatingChip className="absolute -bottom-6 -left-3 text-neutral-950">
+                  <ChipIcon kind="check" /> {L.hero.chips.booked}
+                </FloatingChip>
+              </div>,
+              <div key="contract" className="relative w-[66%] max-w-[270px]">
+                <ContractMini title={L.mock.contract} signedBy={L.mock.signedBy} className="-rotate-1" />
+                <FloatingChip tone="dark" className="absolute -top-9 -right-4 ring-1 ring-white/15">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-dash-blue text-white">
+                    <SignatureIcon className="h-4 w-4" />
                   </span>
-                  <span className="pt-1">
-                    <span className="block text-xl font-medium tracking-tight">{step.title}</span>
-                    <span className="mt-1 block text-sm text-white/60">{step.text}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <Reveal className="grid grid-cols-2 gap-3 sm:gap-4">
-              <LandingMini title={L.mock.session} className="-rotate-2" />
-              <SlotsMini day={L.mock.day} times={L.mock.times} className="mt-6 rotate-2" />
-              <ContractMini title={L.mock.contract} signedBy={L.mock.signedBy} className="rotate-1" />
-              <GalleryMini title={L.mock.gallery} count={L.mock.photos} className="mt-6 -rotate-2" />
-            </Reveal>
-          </div>
+                  {L.hero.chips.signed}
+                </FloatingChip>
+              </div>,
+              <div key="gallery" className="relative w-[66%] max-w-[270px]">
+                <GalleryMini title={L.mock.gallery} count={L.mock.photos} className="rotate-2" />
+                <FloatingChip className="absolute -bottom-8 -left-6 text-neutral-950">
+                  <ChipIcon kind="download" /> {L.hero.chips.delivered}
+                </FloatingChip>
+              </div>,
+            ]}
+          />
         </section>
 
         {/* Reservas */}

@@ -63,6 +63,7 @@ export const landing = defineMessages(
       invoiceLines: ["Sesión de Navidad", "Álbum 20×20"],
       paid: "Pagada",
       gallery: "Navidad · Familia Pérez",
+      published: "Publicada",
       photos: "48 fotos",
     },
     bookings: {
@@ -292,6 +293,7 @@ export const landing = defineMessages(
       invoiceLines: ["Christmas session", "8×8 album"],
       paid: "Paid",
       gallery: "Christmas · Perez family",
+      published: "Published",
       photos: "48 photos",
     },
     bookings: {
