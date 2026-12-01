@@ -324,7 +324,7 @@ export type LandingPageRow = {
   testimonials: Testimonial[];
   included_items: IncludedItem[];
   section_order: string[];
-  theme: Record<string, unknown>;
+  theme: Partial<Record<"ink" | "parchment" | "parchment_dim" | "clay" | "moss" | "gold" | "wine", string>>;
   background_music_url: string | null;
   base_price_cents: number | null;
   currency: string;
@@ -405,7 +405,7 @@ export type BookingProductRow = {
   description_es: string | null;
   price_cents: number;
   currency: string;
-  images: string[];
+  images: { url: string }[];
   is_active: boolean;
   created_at: string;
   updated_at: string;

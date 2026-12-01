@@ -7,6 +7,9 @@ import { useI18n } from "@/i18n/client";
 const TABS = [
   { href: "/dashboard/bookings", key: "calendar" },
   { href: "/dashboard/bookings/availability", key: "availability" },
+  { href: "/dashboard/bookings/landings", key: "landings" },
+  { href: "/dashboard/bookings/extras", key: "extras" },
+  { href: "/dashboard/bookings/discounts", key: "discounts" },
   { href: "/dashboard/bookings/locations", key: "locations" },
   { href: "/dashboard/bookings/settings", key: "settings" },
 ] as const;

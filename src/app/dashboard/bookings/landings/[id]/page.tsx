@@ -1,0 +1,49 @@
+import { z } from "zod";
+import { requireCreator } from "@/lib/auth";
+import { getI18n } from "@/i18n/server";
+import { appUrl } from "@/lib/env";
+import { BackLink } from "@/components/back-home";
+import { LandingEditor } from "@/components/bookings/editor/landing-editor";
+
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t.bookings.editor.meta };
+}
+
+export default async function LandingEditorPage({ params }: { params: Promise<{ id: string }> }) {
+  const { supabase, creator } = await requireCreator();
+  const { t } = await getI18n();
+  const { id } = await params;
+  const { data: page } = z.uuid().safeParse(id).success
+    ? await supabase.from("landing_pages").select("*").eq("id", id).maybeSingle()
+    : { data: null };
+  if (!page) {
+    return (
+      <div className="space-y-4">
+        <BackLink href="/dashboard/bookings/landings">{t.bookings.editor.back}</BackLink>
+        <p className="text-neutral-500">{t.bookings.detail.notFound}</p>
+      </div>
+    );
+  }
+  const [{ data: locations }, { data: products }, { data: codes }, { data: pageLocs }, { data: pageProds }] = await Promise.all([
+    supabase.from("locations").select("id, name, is_active").order("created_at"),
+    supabase.from("booking_products").select("id, name, name_es, price_cents, currency, is_active, images").order("created_at"),
+    supabase.from("discount_codes").select("id, code").eq("is_active", true).order("code"),
+    supabase.from("landing_page_locations").select("location_id").eq("landing_page_id", page.id),
+    supabase.from("landing_page_products").select("product_id").eq("landing_page_id", page.id),
+  ]);
+  return (
+    <div className="space-y-6">
+      <BackLink href="/dashboard/bookings/landings">{t.bookings.editor.back}</BackLink>
+      <LandingEditor
+        page={page}
+        locations={locations ?? []}
+        products={products ?? []}
+        discountCodes={codes ?? []}
+        initialLocationIds={(pageLocs ?? []).map((l) => l.location_id)}
+        initialProductIds={(pageProds ?? []).map((p) => p.product_id)}
+        publicLink={creator.booking_slug ? appUrl(`/${creator.booking_slug}`).replace(/^https?:\/\//, "") : null}
+      />
+    </div>
+  );
+}
