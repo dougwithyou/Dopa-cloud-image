@@ -183,8 +183,8 @@ export default async function Home() {
       {/* Navegación flotante */}
       <header className="sticky top-0 z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
-          <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-1 pr-4 pl-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
-            <Logo markClassName="h-9 w-9" />
+          <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-2.5 pr-4 pl-3.5 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
+            <Logo markClassName="h-6 w-6" bare />
           </Link>
           <nav className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] md:flex" aria-label={L.navLabel}>
             {NAV.map((n) => (
