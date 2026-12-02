@@ -184,7 +184,7 @@ export default async function Home() {
       <header className="sticky top-0 z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
           <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-1 pr-4 pl-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
-            <Logo markClassName="h-9 w-9 bg-dash-bg" />
+            <Logo markClassName="h-9 w-9" />
           </Link>
           <nav className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] md:flex" aria-label={L.navLabel}>
             {NAV.map((n) => (
@@ -499,7 +499,7 @@ export default async function Home() {
           <Accent className="bottom-6 left-6 bg-dash-yellow" />
           <div className="grid gap-8 lg:grid-cols-[1fr_2.2fr] lg:items-center">
             <div>
-              <Logo markClassName="h-9 w-9 bg-dash-bg" />
+              <Logo markClassName="h-9 w-9" />
               <h2 className="mt-8 text-4xl leading-[1.05] tracking-[-0.03em] sm:text-5xl">{L.audience.title}</h2>
               <p className="mt-4 text-neutral-500">{L.audience.lead}</p>
             </div>
@@ -613,7 +613,7 @@ export default async function Home() {
       <footer className="overflow-hidden rounded-t-[36px] bg-neutral-950 px-5 pt-12 text-white sm:px-10">
         <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <Logo markClassName="h-9 w-9 bg-white text-neutral-950" />
+            <Logo markClassName="h-9 w-9" inverted />
             <p className="mt-4 max-w-xs text-sm text-white/60">{L.footer.tagline}</p>
           </div>
           <div>
