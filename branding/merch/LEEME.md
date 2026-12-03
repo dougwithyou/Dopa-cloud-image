@@ -1,16 +1,17 @@
-# Hi Dopa · merch (franela y vaso Yeti)
+# Hi Dopa Studio · merch (franela y vaso Yeti)
 
-Archivos listos para la imprenta en `archivos/`, en SVG (vector, sin fuentes) y PNG transparente
-(300 dpi; los del Yeti a 600 dpi). Se regeneran con `python3 branding/merch/generar.py`
-(requiere `pip install fonttools cairosvg`).
+Logo oficial reconstruido en vector (sello DP + "Hi Dopa Studio" + "PHOTO & VIDEO") y las piezas
+de franela y vaso, en `archivos/`: SVG (vector, sin fuentes) y PNG transparente (300 dpi; Yeti a
+600 dpi). Se regeneran con `python3 -B branding/merch/generar.py` (`pip install fonttools cairosvg`).
+`-negro` es para telas claras y `-blanco` para oscuras; todo va a una sola tinta.
 
-| Pieza | Archivo | Tamaño | Tinta |
+| Pieza | Archivo | Tamaño | Ubicación |
 |---|---|---|---|
-| Franela · pecho izquierdo | `franela-pecho-negro` / `-blanco` | 3.5 × 3.5 in | 1 tinta |
-| Franela · espalda (marca madre) | `franela-espalda-todas-negro` / `-blanco` | 10 × 8.1 in | 1 tinta |
-| Franela · espalda por línea | `franela-espalda-{studio,lab,cloud}-negro` / `-blanco` | 10 × 8.1 in | 1 tinta |
-| Yeti 20 oz · frente | `yeti-frente-grabado` | 2.4 × 2.3 in | láser (negro = grabar) |
-| Yeti 20 oz · reverso | `yeti-reverso-todas-grabado` (o `-studio`, `-lab`, `-cloud`) | 1.4 × 1 in | láser |
-
-Negro sobre telas claras, blanco sobre oscuras. El sello es una sola pieza con las letras caladas.
-Franela: pecho y espalda a 3 in del cuello. Yeti: frente opuesto al asa.
+| Logo apilado / horizontal | `logo-apilado-*`, `logo-horizontal-*` | a escala | — |
+| A · Visor, frente | `A-visor-frente-*` | 10 × 7.6 in | centrado, a 3 in del cuello |
+| A · Visor, nuca | `A-visor-nuca-*` | 3 × 0.76 in | a 1.5 in del cuello |
+| B · Sello XL, pecho | `B-sello-pecho-*` | 4 × 1 in | pecho izquierdo |
+| B · Sello XL, manga | `B-sello-manga-*` | 3.2 × 0.19 in | manga derecha, paralela al ruedo |
+| B · Sello XL, espalda | `B-sello-espalda-*` | 11 × 8.5 in | centrado, a 3 in del cuello |
+| Yeti 20 oz, frente | `yeti-frente-grabado` | 2.6 × 2 in | opuesto al asa (negro = se graba) |
+| Yeti 20 oz, reverso | `yeti-reverso-grabado` | 2.3 × 0.58 in | lado del asa |
