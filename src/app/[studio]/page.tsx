@@ -37,6 +37,7 @@ export default async function SessionCatalogPage({ params }: Params) {
   if (!studio) notFound();
   const loc = await getLocale();
   const t = await getTranslations({ locale: loc, namespace: 'home' });
+  const tl = await getTranslations({ locale: loc, namespace: 'landing' });
   const pages = await loadCatalog(studio.id);
 
   // Auto-applied discounts (discount codes aren't publicly readable).
@@ -164,8 +165,16 @@ export default async function SessionCatalogPage({ params }: Params) {
         </div>
       </section>
 
-      <footer className="border-t border-ink/10 px-[6vw] py-8 font-body text-[10px] uppercase tracking-[0.12em] text-[#7a7168]">
-        {studio.business_name}
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-[6vw] py-8 font-body text-[10px] uppercase tracking-[0.12em] text-[#7a7168]">
+        <span>{studio.business_name}</span>
+        <span className="flex gap-4">
+          <Link href="/terminos" className="hover:text-ink">
+            {tl('footer.terms')}
+          </Link>
+          <Link href="/privacidad" className="hover:text-ink">
+            {tl('footer.privacy')}
+          </Link>
+        </span>
       </footer>
     </main>
   );

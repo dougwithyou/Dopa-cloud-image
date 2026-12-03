@@ -2,5 +2,6 @@
 export const RESERVED_STUDIO_SLUGS = new Set([
   "acceso", "api", "auth", "dashboard", "design", "enlace-caducado", "g", "onboarding", "pedido", "portal",
   "preview", "tienda", "login", "signup", "forgot-password", "reset-password", "reserva", "factura", "contrato",
+  "terminos", "privacidad", "terms", "privacy", "legal",
   "admin", "app", "www", "static", "public", "favicon", "robots", "sitemap",
 ]);

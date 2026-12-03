@@ -8,6 +8,7 @@ export const auth = defineMessages(
     signingIn: "Entrando…",
     signIn: "Entrar",
     minChars: "Mínimo 8 caracteres.",
+    accept: { before: "Acepto los", terms: "Términos y condiciones", and: "y la", privacy: "Política de privacidad" },
     creatingAccount: "Creando cuenta…",
     createAccount: "Crear cuenta",
     sending: "Enviando…",
@@ -43,6 +44,7 @@ export const auth = defineMessages(
     },
     errors: {
       invalidEmail: "Correo inválido",
+      acceptTerms: "Para crear tu cuenta, acepta los Términos y la Política de privacidad.",
       shortPassword: "La contraseña debe tener al menos 8 caracteres",
       enterPassword: "Ingresa tu contraseña",
       wrongCredentials: "Correo o contraseña incorrectos",
@@ -111,6 +113,7 @@ export const auth = defineMessages(
     signingIn: "Signing in…",
     signIn: "Sign in",
     minChars: "At least 8 characters.",
+    accept: { before: "I accept the", terms: "Terms and conditions", and: "and the", privacy: "Privacy policy" },
     creatingAccount: "Creating account…",
     createAccount: "Create account",
     sending: "Sending…",
@@ -146,6 +149,7 @@ export const auth = defineMessages(
     },
     errors: {
       invalidEmail: "Invalid email",
+      acceptTerms: "To create your account, accept the Terms and the Privacy policy.",
       shortPassword: "Password must be at least 8 characters",
       enterPassword: "Enter your password",
       wrongCredentials: "Incorrect email or password",

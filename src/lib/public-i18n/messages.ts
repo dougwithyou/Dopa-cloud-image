@@ -72,7 +72,9 @@ export const publicMessages = {
         "includedTitle": "Qué incluye"
       },
       "footer": {
-        "tagline": ""
+        "tagline": "",
+        "terms": "Términos",
+        "privacy": "Privacidad"
       },
       "music": {
         "play": "Activar música",
@@ -304,7 +306,9 @@ export const publicMessages = {
         "includedTitle": "What's included"
       },
       "footer": {
-        "tagline": ""
+        "tagline": "",
+        "terms": "Terms",
+        "privacy": "Privacy"
       },
       "music": {
         "play": "Play music",

@@ -802,9 +802,19 @@ export default async function Home() {
         >
           {APP_NAME}
         </p>
-        <p className="mx-auto max-w-6xl py-8 text-center text-sm text-white/45">
-          © {new Date().getFullYear()} {APP_NAME}
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 py-8 text-sm text-white/45 sm:flex-row sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {APP_NAME}
+          </p>
+          <p className="flex gap-5">
+            <Link href="/terminos" className="hover:text-white">
+              {t.legal.termsShort}
+            </Link>
+            <Link href="/privacidad" className="hover:text-white">
+              {t.legal.privacyShort}
+            </Link>
+          </p>
+        </div>
       </footer>
     </div>
   );

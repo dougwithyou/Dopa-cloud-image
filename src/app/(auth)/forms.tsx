@@ -54,6 +54,20 @@ export function SignupForm({ defaultEmail = "" }: { defaultEmail?: string }) {
         />
         <p className="mt-1 text-xs text-neutral-500">{a.minChars}</p>
       </div>
+      <label className="flex items-start gap-3 text-sm leading-snug text-neutral-600">
+        <input type="checkbox" name="accept_terms" required className="mt-0.5 h-4 w-4 shrink-0 accent-neutral-900" />
+        <span>
+          {a.accept.before}{" "}
+          <Link href="/terminos" target="_blank" className="font-semibold text-neutral-900 underline underline-offset-2">
+            {a.accept.terms}
+          </Link>{" "}
+          {a.accept.and}{" "}
+          <Link href="/privacidad" target="_blank" className="font-semibold text-neutral-900 underline underline-offset-2">
+            {a.accept.privacy}
+          </Link>
+          .
+        </span>
+      </label>
       <FormMessage state={state} />
       <SubmitButton pendingLabel={a.creatingAccount}>{a.createAccount}</SubmitButton>
     </form>

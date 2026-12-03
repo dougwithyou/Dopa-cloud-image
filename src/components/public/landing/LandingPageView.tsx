@@ -241,7 +241,7 @@ export async function LandingPageView({
 
       {resolveSectionOrder(page.section_order).map((key) => sections[key])}
 
-      <Footer studioName={studioName} tagline={t('footer.tagline')} />
+      <Footer studioName={studioName} tagline={t('footer.tagline')} legal={{ terms: t('footer.terms'), privacy: t('footer.privacy') }} />
     </div>
   );
 }

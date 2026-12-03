@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { homePathFor } from "@/lib/auth";
 import { appUrl, safeNextPath } from "@/lib/env";
 import { getI18n } from "@/i18n/server";
+import { LEGAL_VERSION } from "@/lib/legal";
 
 export type FormState = { error?: string; message?: string } | null;
 
@@ -41,11 +42,16 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
     .object({ email: Email, password: Password })
     .safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  if (formData.get("accept_terms") !== "on") return { error: e.acceptTerms };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
-    options: { emailRedirectTo: appUrl("/auth/confirm?next=/onboarding") },
+    options: {
+      emailRedirectTo: appUrl("/auth/confirm?next=/onboarding"),
+      // Constancia de que aceptó los Términos y la Privacidad (y qué versión).
+      data: { terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() },
+    },
   });
   if (error) return { error: error.message };
 

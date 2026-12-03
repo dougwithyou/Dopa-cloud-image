@@ -32,8 +32,10 @@ import { bookings } from "./bookings";
 
 import { admin } from "./admin";
 
+import { legal } from "./legal";
+
 // Cada área define sus textos en español e inglés (ver src/i18n/define.ts).
-const areas = { admin, bookings, api, errors, shop, forms, design, editor, project, account, dash, store, portal, gallery, common, labels, landing, auth };
+const areas = { legal, admin, bookings, api, errors, shop, forms, design, editor, project, account, dash, store, portal, gallery, common, labels, landing, auth };
 
 type Areas = typeof areas;
 export type Messages = { [K in keyof Areas]: Areas[K]["es"] };
