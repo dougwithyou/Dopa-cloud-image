@@ -51,6 +51,7 @@ export const admin = defineMessages(
       stripeMissing: "Sin conectar",
       trialEnds: (date: string) => `Prueba hasta el ${date}`,
       empty: "Todavía no hay fotógrafos registrados.",
+      adminBadge: "Admin",
     },
   },
   {
@@ -102,6 +103,7 @@ export const admin = defineMessages(
       stripeMissing: "Not connected",
       trialEnds: (date: string) => `Trial until ${date}`,
       empty: "No photographers have signed up yet.",
+      adminBadge: "Admin",
     },
   },
 );

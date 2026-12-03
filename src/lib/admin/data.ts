@@ -22,7 +22,9 @@ export interface AdminCreatorRow {
   trialEndsAt: string | null;
   stripeReady: boolean;
   aiUsed: number;
-  aiLimit: number;
+  /** null = sin límite (administrador). */
+  aiLimit: number | null;
+  isAdmin: boolean;
 }
 
 export interface AdminDashboard {
@@ -71,6 +73,8 @@ export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboa
     db.from("ai_usage").select("creator_id, created_at").gte("created_at", sinceIso),
     db.auth.admin.listUsers({ perPage: 1000 }),
   ]);
+  const { data: adminRows } = await db.from("platform_admins").select("user_id");
+  const admins = new Set((adminRows ?? []).map((a) => a.user_id));
   for (const r of [creatorsRes, bookingsRes, invoicesRes, upsellsRes, printRes, aiRes]) if (r.error) throw r.error;
   const creators = creatorsRes.data ?? [];
   const emails = new Map((usersRes.data?.users ?? []).map((u) => [u.id, u.email ?? null]));
@@ -150,7 +154,8 @@ export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboa
         trialEndsAt: c.trial_ends_at,
         stripeReady: c.booking_direct_charges || (Boolean(c.stripe_connect_account_id) && c.connect_payouts_enabled),
         aiUsed: used,
-        aiLimit: window.limit,
+        aiLimit: admins.has(c.user_id) ? null : window.limit,
+        isAdmin: admins.has(c.user_id),
       };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));

@@ -12,25 +12,34 @@ export interface AiCredits {
   /** Cuándo vuelven a estar completos (ISO), o null. */
   resetsAt: string | null;
   trial: boolean;
+  /** Cuenta de administrador: sin tope. */
+  unlimited: boolean;
 }
 
 type CreditCreator = Pick<CreatorRow, "id" | "user_id" | "plan" | "subscription_status" | "created_at" | "trial_ends_at">;
 
-/** Créditos de los administradores de la plataforma (para probar sin tope). */
-const ADMIN_AI_CREDITS = 1000;
+/** Tope técnico de la cuenta de administrador (en la práctica, sin límite). */
+const ADMIN_AI_CREDITS = 1_000_000;
 
-async function windowFor(creator: CreditCreator): Promise<AiCreditWindow> {
+async function windowFor(creator: CreditCreator): Promise<AiCreditWindow & { unlimited: boolean }> {
   const w = aiCreditWindow(creator);
-  return (await isPlatformAdmin(creator.user_id)) ? { ...w, limit: ADMIN_AI_CREDITS } : w;
+  return (await isPlatformAdmin(creator.user_id))
+    ? { ...w, limit: ADMIN_AI_CREDITS, resetsAt: null, unlimited: true }
+    : { ...w, unlimited: false };
 }
 
-function credits(creator: CreditCreator, limit: number, used: number, resetsAt: string | null): AiCredits {
+function credits(
+  creator: CreditCreator,
+  w: { limit: number; resetsAt: string | null; unlimited: boolean },
+  used: number,
+): AiCredits {
   return {
-    limit,
-    used: Math.min(used, limit),
-    remaining: Math.max(0, limit - used),
-    resetsAt,
-    trial: creator.subscription_status === "trialing",
+    limit: w.limit,
+    used: Math.min(used, w.limit),
+    remaining: Math.max(0, w.limit - used),
+    resetsAt: w.resetsAt,
+    trial: !w.unlimited && creator.subscription_status === "trialing",
+    unlimited: w.unlimited,
   };
 }
 
@@ -42,7 +51,7 @@ export async function getAiCredits(creator: CreditCreator): Promise<AiCredits> {
     .eq("creator_id", creator.id)
     .gte("created_at", w.since);
   if (error) throw error;
-  return credits(creator, w.limit, count ?? 0, w.resetsAt);
+  return credits(creator, w, count ?? 0);
 }
 
 /**
@@ -63,7 +72,7 @@ export async function consumeAiCredit(
   if (error) throw error;
   const row = data?.[0];
   const used = row?.used ?? w.limit;
-  const balance = credits(creator, w.limit, used, w.resetsAt);
+  const balance = credits(creator, w, used);
   return row?.usage_id ? { ok: true, usageId: row.usage_id, credits: balance } : { ok: false, credits: balance };
 }
 

@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { appUrl, portalGracePeriodDays } from "@/lib/env";
 import { PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
 import type { CreatorRow, SubscriptionStatus } from "@/types/database";
+import { isPlatformAdmin } from "@/lib/admin/data";
 
 // ---------------------------------------------------------------------------
 // Checkout y portal
@@ -151,6 +152,13 @@ export async function syncSubscription(
   const creator = await findCreatorForSubscription(sub, creatorIdHint);
   if (!creator) {
     console.warn(`[stripe] Sin creador para la suscripción ${sub.id}`);
+    return null;
+  }
+
+  // La cuenta de administrador de la plataforma no depende de Stripe: no se
+  // le cambian plan, estado ni límites, y no recibe correos de cobro.
+  if (await isPlatformAdmin(creator.user_id)) {
+    console.info(`[stripe] Cuenta de administrador: se ignora la suscripción ${sub.id}`);
     return null;
   }
 

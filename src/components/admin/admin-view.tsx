@@ -220,7 +220,10 @@ export async function AdminView({ dashboard }: { dashboard: AdminDashboard }) {
                   return (
                     <tr key={c.id} className="align-top">
                       <td className="py-2.5">
-                        <p className="font-medium">{c.businessName}</p>
+                        <p className="font-medium">
+                          {c.businessName}
+                          {c.isAdmin ? <span className="ml-1.5 rounded-full bg-dash-yellow px-1.5 py-0.5 text-[10px] font-semibold">{a.creators.adminBadge}</span> : null}
+                        </p>
                         {c.email ? <p className="text-xs text-neutral-500">{c.email}</p> : null}
                       </td>
                       <td className="py-2.5">{t.labels.planName[c.plan]}</td>
@@ -235,7 +238,7 @@ export async function AdminView({ dashboard }: { dashboard: AdminDashboard }) {
                       <td className="py-2.5 text-right tabular-nums">{money(money12.sales12m)}</td>
                       <td className="py-2.5 text-right tabular-nums">{money(money12.revenue12m)}</td>
                       <td className="py-2.5 text-right tabular-nums">
-                        {c.aiUsed}/{c.aiLimit}
+                        {c.aiUsed}/{c.aiLimit ?? "∞"}
                       </td>
                     </tr>
                   );

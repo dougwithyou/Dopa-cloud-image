@@ -83,7 +83,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </ul>
 
         <div className="rounded-xl bg-dash-blue-soft px-4 py-3 text-sm">
-          <p className="font-semibold">✦ {t.bookings.editor.ai.credits(ai.remaining, ai.limit)}</p>
+          <p className="font-semibold">
+            ✦ {ai.unlimited ? t.bookings.editor.ai.unlimited : t.bookings.editor.ai.credits(ai.remaining, ai.limit)}
+          </p>
           <p className="text-xs text-neutral-600">
             {ai.trial
               ? t.bookings.editor.ai.trialNote

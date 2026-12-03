@@ -13,6 +13,9 @@ export function AiCreditsNote({ credits }: { credits: AiCredits }) {
     ? new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(credits.resetsAt))
     : null;
   const empty = credits.remaining <= 0;
+  if (credits.unlimited) {
+    return <p className="px-3 py-2 text-xs font-semibold text-neutral-900">{a.unlimited}</p>;
+  }
   return (
     <div className={`rounded-xl px-3 py-2 text-xs ${empty ? "bg-white text-neutral-900" : "text-neutral-600"}`}>
       <p className="font-semibold text-neutral-900">
