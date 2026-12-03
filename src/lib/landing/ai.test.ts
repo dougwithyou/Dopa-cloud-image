@@ -5,7 +5,10 @@ import { LANDING_COPY_FIELDS, pickAiProvider } from "./ai-shared.ts";
 import { AiError, DEFAULT_GEMINI_MODEL, FALLBACK_GEMINI_MODEL, generateWithGemini, geminiEndpoint, geminiRequestBody, parseGeminiResponse } from "./gemini.ts";
 
 const params = { brief: "Mini sesiones de Navidad", studioName: "Dopa Studio", templateLabel: "Christmas" };
-const fullCopy = Object.fromEntries(LANDING_COPY_FIELDS.map((f) => [f, `texto ${f}`]));
+const fullCopy = {
+  ...Object.fromEntries(LANDING_COPY_FIELDS.map((f) => [f, `texto ${f}`])),
+  included_items: [{ en: "20-minute session", es: "Sesión de 20 minutos" }],
+};
 const okResponse = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(fullCopy) }] } }] };
 
 test("proveedor: Gemini por defecto, Claude si se elige o es el único", () => {
@@ -24,8 +27,11 @@ test("petición a Gemini: instrucciones, brief y JSON con los 22 campos obligato
   assert.match(body.systemInstruction.parts[0].text, /bilingual/);
   assert.match(body.contents[0].parts[0].text, /Dopa Studio[\s\S]*Mini sesiones de Navidad/);
   assert.equal(body.generationConfig.responseMimeType, "application/json");
-  assert.deepEqual(body.generationConfig.responseSchema.required, LANDING_COPY_FIELDS);
-  assert.equal(body.generationConfig.responseSchema.properties.headline_es.type, "STRING");
+  assert.deepEqual(body.generationConfig.responseSchema.required, [...LANDING_COPY_FIELDS, "included_items"]);
+  assert.equal(body.generationConfig.responseSchema.properties.included_items.type, "ARRAY");
+  assert.deepEqual(body.generationConfig.responseSchema.properties.included_items.items.required, ["en", "es"]);
+  assert.match(body.systemInstruction.parts[0].text, /included_items/);
+  assert.equal((body.generationConfig.responseSchema.properties as Record<string, { type: string }>).headline_es.type, "STRING");
   assert.equal(geminiEndpoint(DEFAULT_GEMINI_MODEL), "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent");
 });
 
@@ -34,7 +40,11 @@ test("respuesta de Gemini: lee el JSON y lo valida", () => {
   assert.throws(() => parseGeminiResponse({ promptFeedback: { blockReason: "SAFETY" } }), AiError);
   assert.throws(() => parseGeminiResponse({ candidates: [{ finishReason: "SAFETY" }] }), AiError);
   assert.throws(() => parseGeminiResponse({ candidates: [{ content: { parts: [{ text: "no es json" }] } }] }), AiError);
-  const missing = { ...fullCopy } as Record<string, string>;
+  assert.deepEqual(parseGeminiResponse(okResponse).included_items, [{ en: "20-minute session", es: "Sesión de 20 minutos" }]);
+  // Más de 8 puntos: se quedan los primeros 8.
+  const many = { ...fullCopy, included_items: Array.from({ length: 11 }, (_, i) => ({ en: `item ${i}`, es: `punto ${i}` })) };
+  assert.equal(parseGeminiResponse({ candidates: [{ content: { parts: [{ text: JSON.stringify(many) }] } }] }).included_items.length, 8);
+  const missing = { ...fullCopy } as Record<string, unknown>;
   delete missing.closer_body_es;
   assert.throws(() => parseGeminiResponse({ candidates: [{ content: { parts: [{ text: JSON.stringify(missing) }] } }] }), AiError);
 });

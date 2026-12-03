@@ -3,6 +3,7 @@
 import {
   LANDING_COPY_FIELDS,
   LANDING_SYSTEM_PROMPT,
+  MAX_INCLUDED_ITEMS,
   LandingCopySchema,
   landingUserMessage,
   type LandingCopy,
@@ -30,7 +31,7 @@ export function geminiEndpoint(model: string): string {
   return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 }
 
-/** Cuerpo de generateContent: instrucciones de sistema, brief y JSON con los 22 campos. */
+/** Cuerpo de generateContent: instrucciones de sistema, brief y JSON con los 22 textos y "Qué incluye". */
 export function geminiRequestBody(params: { brief: string; studioName: string; templateLabel: string }) {
   return {
     systemInstruction: { parts: [{ text: LANDING_SYSTEM_PROMPT }] },
@@ -40,9 +41,20 @@ export function geminiRequestBody(params: { brief: string; studioName: string; t
       responseMimeType: "application/json",
       responseSchema: {
         type: "OBJECT",
-        properties: Object.fromEntries(LANDING_COPY_FIELDS.map((f) => [f, { type: "STRING" }])),
-        required: LANDING_COPY_FIELDS,
-        propertyOrdering: LANDING_COPY_FIELDS,
+        properties: {
+          ...Object.fromEntries(LANDING_COPY_FIELDS.map((f) => [f, { type: "STRING" }])),
+          included_items: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: { en: { type: "STRING" }, es: { type: "STRING" } },
+              required: ["en", "es"],
+              propertyOrdering: ["en", "es"],
+            },
+          },
+        },
+        required: [...LANDING_COPY_FIELDS, "included_items"],
+        propertyOrdering: [...LANDING_COPY_FIELDS, "included_items"],
       },
     },
   };
@@ -65,6 +77,11 @@ export function parseGeminiResponse(json: unknown): LandingCopy {
     data = JSON.parse(text);
   } catch {
     throw new AiError("generation_failed", "JSON inválido");
+  }
+  // Si un modelo devuelve más puntos de la cuenta, se quedan los primeros.
+  if (data && typeof data === "object" && Array.isArray((data as { included_items?: unknown }).included_items)) {
+    const d = data as { included_items: unknown[] };
+    d.included_items = d.included_items.slice(0, MAX_INCLUDED_ITEMS);
   }
   const parsed = LandingCopySchema.safeParse(data);
   if (!parsed.success) throw new AiError("generation_failed", "Faltan campos en la respuesta");

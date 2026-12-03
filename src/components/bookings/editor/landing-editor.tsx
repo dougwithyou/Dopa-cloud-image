@@ -240,8 +240,14 @@ export function LandingEditor({
     <div className="max-w-4xl space-y-6 pb-28">
       <AiCopyCard
         template={state.template}
-        hasExistingCopy={COPY_KEYS.some((k) => state.copy[k].trim() !== "")}
-        onApply={(copy) => update((s) => ({ copy: { ...s.copy, ...copy } }))}
+        hasExistingCopy={COPY_KEYS.some((k) => state.copy[k].trim() !== "") || state.included_items.some((i) => i.en.trim() || i.es.trim())}
+        onApply={({ included_items, ...texts }) =>
+          // "Qué incluye" solo se reemplaza si la IA escribió algo (si el brief no lo decía, se deja como estaba).
+          update((s) => ({
+            copy: { ...s.copy, ...texts },
+            ...(included_items.length ? { included_items: included_items.map((i) => ({ en: i.en.trim(), es: i.es.trim() })) } : {}),
+          }))
+        }
         credits={aiCredits}
       />
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 export const MAX_BRIEF_LENGTH = 3000;
 
-export const LandingCopySchema = z.object({
+export const LandingTextSchema = z.object({
   eyebrow_en: z.string(),
   eyebrow_es: z.string(),
   headline_en: z.string(),
@@ -29,10 +29,18 @@ export const LandingCopySchema = z.object({
   closer_body_es: z.string(),
 });
 
+/** Máximo de puntos en "Qué incluye" que escribe la IA. */
+export const MAX_INCLUDED_ITEMS = 8;
+
+/** Textos de la página más la lista de "Qué incluye" (en inglés y español). */
+export const LandingCopySchema = LandingTextSchema.extend({
+  included_items: z.array(z.object({ en: z.string(), es: z.string() })).max(MAX_INCLUDED_ITEMS),
+});
+
 export type LandingCopy = z.infer<typeof LandingCopySchema>;
 
-/** Los 22 campos, en el orden de la página. */
-export const LANDING_COPY_FIELDS = Object.keys(LandingCopySchema.shape) as (keyof LandingCopy)[];
+/** Los 22 campos de texto, en el orden de la página. */
+export const LANDING_COPY_FIELDS = Object.keys(LandingTextSchema.shape) as (keyof z.infer<typeof LandingTextSchema>)[];
 
 export const LANDING_SYSTEM_PROMPT = `You write the copy for a photography studio's bilingual (English/Spanish) booking landing page. The studio gives you a short brief about the session being promoted; you return every text field of the page. The studio reviews and edits everything before publishing.
 
@@ -46,6 +54,7 @@ export const LANDING_SYSTEM_PROMPT = `You write the copy for a photography studi
 - gallery_heading: heading above the photo gallery (3-7 words).
 - about_heading and about_body: a short section about the studio and its approach to this kind of session. about_body is 2 short paragraphs separated by a blank line, written in the studio's warm first-person-plural voice.
 - closer_heading and closer_body: the final section right above the booking button - a gentle nudge to book now (closer_body: 1-2 sentences).
+- included_items: the "What's included" checklist shown next to the price. Each item has "en" and "es" versions; each is a short phrase of 2-8 words with no trailing period (e.g. "20-minute session" / "Sesión de 20 minutos"). Turn every concrete detail of the brief about what the client gets into one item: session length, number of edited photos, delivery (online gallery, prints, date), people or pets allowed, set or props, outfit changes, location, extras. Up to ${MAX_INCLUDED_ITEMS} items, most important first. If the brief says nothing concrete about what's included, return an empty list.
 
 ## House conventions
 - In headline, gallery_heading and closer_heading, wrap exactly one emphasized word in double asterisks, e.g. "Este año, guarda la **magia**." The page renders that word in the studio's signature outlined style. Use no other markdown anywhere.
@@ -53,7 +62,7 @@ export const LANDING_SYSTEM_PROMPT = `You write the copy for a photography studi
 - Warm, personal, a little poetic; never salesy, no exclamation-mark spam, no emoji.
 
 ## Stay truthful
-Only state facts the brief gives you. Do not invent prices, discounts, dates, deadlines, locations, session lengths, number of photos, awards, years in business, or client counts - if the brief doesn't mention something, write around it. Never write testimonials or quotes attributed to clients.`;
+Only state facts the brief gives you - this applies to included_items too. Do not invent prices, discounts, dates, deadlines, locations, session lengths, number of photos, awards, years in business, or client counts - if the brief doesn't mention something, write around it. Never write testimonials or quotes attributed to clients.`;
 
 export function landingUserMessage(params: { brief: string; studioName: string; templateLabel: string }): string {
   return `Studio name: ${params.studioName}\nTemplate / session type: ${params.templateLabel}\n\nStudio's brief:\n${params.brief}`;
