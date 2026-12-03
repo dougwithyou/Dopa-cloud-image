@@ -18,9 +18,10 @@ SaaS multi-tenant para que fotógrafos, videógrafos y agencias pequeñas entreg
 8. [Despliegue en Vercel](#5-despliegue-en-vercel)
 9. [Tienda de impresiones (WHCC)](#6-tienda-de-impresiones-whcc)
 10. [Reservas (sesiones de fotos)](#7-reservas-sesiones-de-fotos)
-11. [Paso a producción (modo live)](#paso-a-producción-modo-live)
-12. [Seguridad](#seguridad)
-13. [Decisiones de diseño](#decisiones-de-diseño)
+11. [Respaldo de la base de datos](#8-respaldo-de-la-base-de-datos)
+12. [Paso a producción (modo live)](#paso-a-producción-modo-live)
+13. [Seguridad](#seguridad)
+14. [Decisiones de diseño](#decisiones-de-diseño)
 
 ---
 
@@ -334,6 +335,49 @@ El editor de landings redacta todos los textos (inglés y español) a partir de 
   - En el plan gratis, Google puede usar los textos enviados para mejorar sus productos.
 - **Claude (opcional).** Pon `ANTHROPIC_API_KEY`. Si existen las dos claves se usa Gemini; para usar Claude, pon `LANDING_AI_PROVIDER=claude`.
 - **Sin ninguna clave**, el botón avisa que la IA no está configurada.
+
+## 8. Respaldo de la base de datos
+
+El plan gratis de Supabase no guarda copias. `.github/workflows/db-backup.yml`
+corre `scripts/db-backup.sh` **cada domingo** (y a mano desde *Actions → Respaldo
+semanal de la base de datos → Run workflow*):
+
+1. `supabase db dump`: roles, estructura y datos (incluye usuarios de `auth`).
+2. Lo comprime y lo **cifra con AES-256** (`gpg`) usando `BACKUP_PASSPHRASE`.
+3. Lo sube a un bucket **privado** de R2 (`db/<fecha>/…tar.gz.gpg`) y conserva los
+   últimos 12 (unos 3 meses).
+
+El repositorio es público: el respaldo nunca se guarda en GitHub y el script no
+imprime datos. Los archivos del almacenamiento de Supabase (fotos de las páginas
+de reserva, PDF de contratos) no entran; los datos de los contratos y la firma sí,
+porque están en la base.
+
+**Configuración (una vez):**
+
+1. Cloudflare → R2 → *Create bucket* `hidopa-backups` (privado, sin dominio público).
+2. R2 → *Manage API tokens* → *Create API token*: permiso **Object Read & Write**,
+   solo para `hidopa-backups`.
+3. Supabase → *Connect* → cadena **Session pooler** (GitHub no tiene IPv6, la
+   conexión directa no funciona), con la contraseña de la base.
+4. GitHub → *Settings → Secrets and variables → Actions → New repository secret*:
+   `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE`, `R2_ACCOUNT_ID`, `R2_BACKUP_BUCKET`,
+   `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`.
+5. Guarda `BACKUP_PASSPHRASE` también en tu gestor de contraseñas: **sin ella los
+   respaldos no se pueden abrir.**
+
+GitHub manda un correo si una corrida falla. En repositorios públicos, GitHub
+desactiva las tareas programadas tras 60 días sin actividad (avisa antes).
+
+**Restaurar** (en un proyecto de Supabase nuevo o de prueba):
+
+```bash
+gpg -d hidopa-db-<fecha>.tar.gz.gpg | tar -xz
+cd hidopa-db-<fecha>
+psql --single-transaction -v ON_ERROR_STOP=1 \
+  --file roles.sql --file schema.sql \
+  --command 'SET session_replication_role = replica' --file data.sql \
+  --dbname "<cadena de conexión del proyecto nuevo>"
+```
 
 ## Paso a producción (modo live)
 
