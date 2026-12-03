@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LANDING_COPY_FIELDS, pickAiProvider } from "./ai-shared.ts";
-import { AiError, DEFAULT_GEMINI_MODEL, generateWithGemini, geminiEndpoint, geminiRequestBody, parseGeminiResponse } from "./gemini.ts";
+import { AiError, DEFAULT_GEMINI_MODEL, FALLBACK_GEMINI_MODEL, generateWithGemini, geminiEndpoint, geminiRequestBody, parseGeminiResponse } from "./gemini.ts";
 
 const params = { brief: "Mini sesiones de Navidad", studioName: "Dopa Studio", templateLabel: "Christmas" };
 const fullCopy = Object.fromEntries(LANDING_COPY_FIELDS.map((f) => [f, `texto ${f}`]));
@@ -54,12 +54,58 @@ test("llamada a Gemini: la clave va en el header, nunca en la URL; 429 = límite
 
   const fake429 = (async () => new Response("{}", { status: 429 })) as unknown as typeof fetch;
   await assert.rejects(generateWithGemini(params, { apiKey: "k", fetchImpl: fake429 }), (e: unknown) => e instanceof AiError && e.code === "rate_limited");
-  const fake500 = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
-  await assert.rejects(generateWithGemini(params, { apiKey: "k", fetchImpl: fake500 }), (e: unknown) => e instanceof AiError && e.code === "generation_failed");
+  const fake400 = (async () => new Response("{}", { status: 400 })) as unknown as typeof fetch;
+  await assert.rejects(generateWithGemini(params, { apiKey: "k", fetchImpl: fake400 }), (e: unknown) => e instanceof AiError && e.code === "generation_failed");
   const custom = (async (url: string) => {
     seenUrl = url;
     return new Response(JSON.stringify(okResponse), { status: 200 });
   }) as unknown as typeof fetch;
   await generateWithGemini(params, { apiKey: "k", model: "gemini-otro", fetchImpl: custom });
   assert.match(seenUrl, /models\/gemini-otro:generateContent$/);
+});
+
+test("Gemini saturado (503): reintenta, pasa al modelo de respaldo y, si todo falla, pide esperar", async () => {
+  const noSleep = async () => {};
+  const urls: string[] = [];
+  // El principal responde 503 dos veces y luego funciona.
+  let calls = 0;
+  const flaky = (async (url: string) => {
+    urls.push(url);
+    calls++;
+    return calls <= 2 ? new Response("overloaded", { status: 503 }) : new Response(JSON.stringify(okResponse), { status: 200 });
+  }) as unknown as typeof fetch;
+  const copy = await generateWithGemini(params, { apiKey: "k", fetchImpl: flaky, sleep: noSleep });
+  assert.equal(copy.eyebrow_en, "texto eyebrow_en");
+  assert.equal(urls.length, 3);
+  assert.ok(urls.every((u) => u.includes(DEFAULT_GEMINI_MODEL)));
+
+  // El principal siempre saturado: responde el de respaldo.
+  urls.length = 0;
+  const primaryDown = (async (url: string) => {
+    urls.push(url);
+    return url.includes(`/${FALLBACK_GEMINI_MODEL}:`)
+      ? new Response(JSON.stringify(okResponse), { status: 200 })
+      : new Response("overloaded", { status: 503 });
+  }) as unknown as typeof fetch;
+  await generateWithGemini(params, { apiKey: "k", fetchImpl: primaryDown, sleep: noSleep });
+  assert.equal(urls.filter((u) => u.includes(`/${DEFAULT_GEMINI_MODEL}:`)).length, 3);
+  assert.ok(urls.at(-1)?.includes(`/${FALLBACK_GEMINI_MODEL}:`));
+
+  // Sin cupo (429) en el principal: pasa directo al respaldo, sin reintentar.
+  urls.length = 0;
+  const noQuota = (async (url: string) => {
+    urls.push(url);
+    return url.includes(`/${FALLBACK_GEMINI_MODEL}:`)
+      ? new Response(JSON.stringify(okResponse), { status: 200 })
+      : new Response("{}", { status: 429 });
+  }) as unknown as typeof fetch;
+  await generateWithGemini(params, { apiKey: "k", fetchImpl: noQuota, sleep: noSleep });
+  assert.equal(urls.length, 2);
+
+  // Todo saturado: "intenta en un minuto" (no un error genérico).
+  const allDown = (async () => new Response("overloaded", { status: 503 })) as unknown as typeof fetch;
+  await assert.rejects(
+    generateWithGemini(params, { apiKey: "k", fetchImpl: allDown, sleep: noSleep }),
+    (e: unknown) => e instanceof AiError && e.code === "rate_limited",
+  );
 });
