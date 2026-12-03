@@ -114,6 +114,39 @@ def horizontal_ancho(S):
     return S * 1.269 + max(marca_ancho(0.309 * S), PHOTO.ancho(0.103 * S))
 
 
+# --- Instagram ---------------------------------------------------------------
+INSTAGRAM = "@hidopastudio"
+
+
+def _rrect(x, y, w, r):
+    return (f"M{x + r:.2f} {y:.2f}H{x + w - r:.2f}A{r:.2f} {r:.2f} 0 0 1 {x + w:.2f} {y + r:.2f}"
+            f"V{y + w - r:.2f}A{r:.2f} {r:.2f} 0 0 1 {x + w - r:.2f} {y + w:.2f}H{x + r:.2f}"
+            f"A{r:.2f} {r:.2f} 0 0 1 {x:.2f} {y + w - r:.2f}V{y + r:.2f}A{r:.2f} {r:.2f} 0 0 1 {x + r:.2f} {y:.2f}Z")
+
+
+def _circ(cx, cy, r):
+    return f"M{cx - r:.2f} {cy:.2f}A{r:.2f} {r:.2f} 0 1 0 {cx + r:.2f} {cy:.2f}A{r:.2f} {r:.2f} 0 1 0 {cx - r:.2f} {cy:.2f}Z"
+
+
+def icono_instagram(x, y, lado, color):
+    """Cámara de Instagram genérica (contornos, un solo color)."""
+    g = lado * 0.09
+    d = (_rrect(x, y, lado, lado * 0.28) + _rrect(x + g, y + g, lado - 2 * g, lado * 0.28 - g)
+         + _circ(x + lado / 2, y + lado / 2, lado * 0.24) + _circ(x + lado / 2, y + lado / 2, lado * 0.24 - g))
+    return (f'<path fill="{color}" fill-rule="evenodd" d="{d}"/>'
+            f'<path fill="{color}" d="{_circ(x + lado * 0.76, y + lado * 0.24, lado * 0.065)}"/>')
+
+
+def instagram(cx, y_cap, cap, color):
+    """Ícono + @hidopastudio, centrado en cx. Devuelve (svg, alto)."""
+    t = chico(INSTAGRAM, "Medium", 0.02)
+    lado, sep = cap * 1.25, cap * 0.55
+    w = lado + sep + t.ancho(cap)
+    x = cx - w / 2
+    top = y_cap - (lado - cap) / 2
+    return icono_instagram(x, top, lado, color) + t.svg(x + lado + sep, y_cap, cap, color), lado
+
+
 # --- Concepto A · Visor de cámara ----------------------------------------------
 def visor(color, W=1000, H=760):
     """El frente como el visor de una cámara: esquinas, marcas de centro, REC y
@@ -172,13 +205,16 @@ def piezas():
         S = 300 / horizontal_ancho(1)
         cuerpo, w, h = horizontal(0, 0, S, c)
         p[f"A-visor-nuca-{suf}"] = (svg(w, h, cuerpo), 300)
-        # B · Sello XL: pecho (el mismo logo apilado de la espalda, a 4 in), manga 3.2 in, espalda 11 in
-        cuerpo, alto = apilado(200, 0, 400, c)
-        p[f"B-sello-pecho-{suf}"] = (svg(400, alto, cuerpo), 300)
+        # B · Sello XL: pecho izquierdo (logo apilado de 3.5 in), manga 3.2 in,
+        # espalda 11 in con el Instagram debajo
+        cuerpo, alto = apilado(175, 0, 350, c)
+        p[f"B-sello-pecho-{suf}"] = (svg(350, alto, cuerpo), 300)
         c2 = 320 / PHOTO.ancho(1)
         p[f"B-sello-manga-{suf}"] = (svg(320, c2, PHOTO.svg(0, 0, c2, c)), 300)
         cuerpo, alto = apilado(550, 0, 1100, c)
-        p[f"B-sello-espalda-{suf}"] = (svg(1100, alto, cuerpo), 300)
+        ig, ig_alto = instagram(550, alto + 95 + (40 * 1.25 - 40) / 2, 40, c)
+        alto += 95 + ig_alto + 12  # margen para la p de @hidopastudio
+        p[f"B-sello-espalda-{suf}"] = (svg(1100, alto, cuerpo + ig), 300)
     # Yeti 20 oz, grabado láser (negro = se graba)
     cuerpo, alto = apilado(130, 0, 260, "#000000")
     p["yeti-frente-grabado"] = (svg(260, alto, cuerpo), 600)
