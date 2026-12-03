@@ -21,6 +21,7 @@ import { MobileMenu } from "@/components/landing/mobile-menu";
 import { PhotoFan } from "@/components/landing/photo-fan";
 import { HowSteps } from "@/components/landing/how-steps";
 import { ProcessWave } from "@/components/landing/process-wave";
+import { ContractDraftDemo, PromptBuildDemo } from "@/components/landing/ai-demo";
 import { Reveal } from "@/components/public/landing/Reveal";
 import {
   ArrowRightIcon,
@@ -47,6 +48,7 @@ export async function generateMetadata() {
 const NAV = [
   { href: "#funciones", key: "features" },
   { href: "#reservas", key: "bookings" },
+  { href: "#ia", key: "ai" },
   { href: "#como-funciona", key: "how" },
   { href: "#precios", key: "pricing" },
   { href: "#preguntas", key: "faq" },
@@ -183,18 +185,18 @@ export default async function Home() {
       {/* Navegación flotante */}
       <header className="sticky top-0 z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
-          <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-2.5 pr-4 pl-3.5 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
+          <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-2.5 pr-4 pl-3.5 whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
             <Logo markClassName="h-6 w-6" bare />
           </Link>
-          <nav className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] md:flex" aria-label={L.navLabel}>
+          <nav className="hidden items-center gap-0.5 rounded-full bg-white p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] lg:flex" aria-label={L.navLabel}>
             {NAV.map((n) => (
-              <a key={n.href} href={n.href} className="rounded-full px-4 py-1.5 text-sm text-neutral-600 transition hover:bg-dash-bg hover:text-neutral-950">
+              <a key={n.href} href={n.href} className="rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-neutral-600 transition hover:bg-dash-bg hover:text-neutral-950 xl:px-4">
                 {L.nav[n.key]}
               </a>
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <span className="mr-1 hidden rounded-full bg-white px-3 py-2.5 text-neutral-600 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] lg:block">
+            <span className="mr-1 hidden rounded-full bg-white px-3 py-2.5 text-neutral-600 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] xl:block">
               <LanguageSwitch />
             </span>
             <Link href="/login" className="btn-secondary hidden px-4 whitespace-nowrap md:inline-flex">
@@ -369,6 +371,63 @@ export default async function Home() {
                 <ChipIcon kind="check" /> {L.hero.chips.booked}
               </FloatingChip>
             </Reveal>
+          </div>
+        </section>
+
+        {/* IA: la página de reserva y el contrato, escritos a partir de un prompt */}
+        <section id="ia" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-neutral-950 px-5 py-12 text-white sm:px-10 sm:py-16">
+          <SquiggleLine className="absolute -top-24 -left-40 w-[560px] text-white/[0.06]" />
+          <GradientRibbon id="ai-ribbon" className="absolute -right-[360px] -bottom-[260px] w-[760px] opacity-20" />
+          <p className="sr-only">{L.ai.srSummary}</p>
+          <div className="relative max-w-2xl">
+            <span className="home-grad inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-neutral-950 uppercase">
+              <SparklesIcon className="h-3.5 w-3.5" /> {L.ai.tag}
+            </span>
+            <h2 className="mt-5 text-5xl leading-[1] tracking-[-0.04em] sm:text-6xl">
+              {L.ai.titleA}
+              <br />
+              <span className="font-semibold">{L.ai.titleB}</span>
+            </h2>
+            <p className="mt-5 max-w-lg text-white/60">{L.ai.lead}</p>
+          </div>
+
+          {[
+            { block: L.ai.landing, dot: "bg-dash-yellow text-neutral-950", demo: <PromptBuildDemo text={L.ai.demo} /> },
+            {
+              block: L.ai.contract,
+              dot: "bg-dash-blue text-neutral-950",
+              demo: <ContractDraftDemo text={{ ...L.ai.demo, promptLabel: L.ai.demo.contractLabel }} />,
+            },
+          ].map(({ block, dot, demo }, i) => (
+            <div key={block.title} className="relative mt-12 grid items-center gap-8 sm:mt-16 lg:grid-cols-2 lg:gap-14">
+              <Reveal className={i === 1 ? "lg:order-2" : ""}>
+                <h3 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{block.title}</h3>
+                <p className="mt-3 max-w-md text-white/60">{block.text}</p>
+                <ul className="mt-6 space-y-3 text-[15px]">
+                  {block.points.map((point) => (
+                    <li key={point} className="flex items-center gap-3">
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${dot}`}>
+                        <CheckIcon className="h-3.5 w-3.5" />
+                      </span>
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+              <div className={`mx-auto w-full max-w-[440px] ${i === 1 ? "lg:order-1" : ""}`}>{demo}</div>
+            </div>
+          ))}
+
+          <div className="relative mt-12 flex flex-col items-start gap-5 border-t border-white/10 pt-8 sm:mt-16 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex max-w-lg items-start gap-2 text-sm text-white/55">
+              <SparklesIcon className="mt-0.5 h-4 w-4 shrink-0 text-dash-yellow" /> {L.ai.note}
+            </p>
+            <Link
+              href="/signup"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-neutral-950 transition hover:bg-dash-yellow"
+            >
+              {L.ai.cta} <ArrowRightIcon className="h-4 w-4" />
+            </Link>
           </div>
         </section>
 

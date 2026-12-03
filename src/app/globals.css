@@ -466,3 +466,55 @@ html:has(.bk-public) {
     animation: none;
   }
 }
+
+/* Demos de IA de la portada: cursor que parpadea, botón "generando" y tarjeta que late. */
+.ai-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--color-dash-blue);
+  animation: ai-blink 1s steps(2, start) infinite;
+}
+@keyframes ai-blink {
+  to {
+    visibility: hidden;
+  }
+}
+.ai-shimmer {
+  /* Dos vueltas del degradado: al moverse una vuelta, el bucle no se nota. */
+  background: linear-gradient(
+    90deg,
+    var(--color-dash-yellow),
+    var(--color-dash-blue-soft) 25%,
+    var(--color-dash-blue) 50%,
+    var(--color-dash-yellow-soft) 75%,
+    var(--color-dash-yellow)
+  );
+  background-size: 200% 100%;
+  animation: ai-shimmer 1.4s linear infinite;
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+.ai-pulse {
+  animation: ai-pulse 1.1s ease-in-out infinite;
+}
+@keyframes ai-pulse {
+  50% {
+    opacity: 0.82;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-caret,
+  .ai-shimmer,
+  .ai-pulse {
+    animation: none;
+  }
+}

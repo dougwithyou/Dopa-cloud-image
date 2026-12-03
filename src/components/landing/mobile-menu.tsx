@@ -20,7 +20,7 @@ export function MobileMenu({
   const ref = useRef<HTMLDetailsElement>(null);
   const close = () => ref.current?.removeAttribute("open");
   return (
-    <details ref={ref} className="group relative md:hidden">
+    <details ref={ref} className="group relative lg:hidden">
       <summary
         className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.06)] [&::-webkit-details-marker]:hidden"
         aria-label={label}

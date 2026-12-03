@@ -8,7 +8,7 @@ export const landing = defineMessages(
     navLabel: "Secciones",
     menu: "Menú",
     closeMenu: "Cerrar menú",
-    nav: { features: "Funciones", bookings: "Reservas", how: "Cómo funciona", pricing: "Precios", faq: "Preguntas" },
+    nav: { features: "Funciones", bookings: "Reservas", ai: "IA", how: "Cómo funciona", pricing: "Precios", faq: "Preguntas" },
     signIn: "Entrar",
     tryFree: "Probar gratis",
     hero: {
@@ -79,6 +79,54 @@ export const landing = defineMessages(
         { title: "Estadísticas", text: "Píxel de Meta y visitas por página, para saber cuál vende más." },
       ],
       cta: "Crear mi página de reserva",
+    },
+    ai: {
+      tag: "IA incluida",
+      titleA: "Describe tu sesión.",
+      titleB: "La IA escribe tu página.",
+      lead: "Cada sesión tiene su propia página de reserva con tu marca y su enlace para compartir. Tú escribes la idea en una frase; la IA redacta los textos en español e inglés.",
+      landing: {
+        title: "Tu página de reserva, lista en un minuto",
+        text: "Elige una plantilla, sube tus fotos y pulsa “Rellenar con IA”. El título, la descripción y lo que incluye quedan listos para revisar y publicar.",
+        points: [
+          "Plantillas listas, incluida una de Navidad",
+          "Tus colores, tus fotos y tu música",
+          "Precio por persona, extras y descuentos",
+          "Enlace propio y píxel de Meta",
+        ],
+      },
+      contract: {
+        title: "Contratos redactados con IA",
+        text: "Cuenta en una frase qué incluye la sesión y la IA arma el borrador con sus cláusulas. Lo revisas, lo envías y tu cliente firma con el dedo.",
+        points: ["Servicios, pago, entrega y cancelación", "Lo que falta queda marcado entre [corchetes]", "PDF firmado para los dos"],
+      },
+      note: "La IA usa los datos que tú le das: no inventa precios ni fechas. Tú revisas todo antes de publicar.",
+      cta: "Pruébalo gratis",
+      demo: {
+        promptLabel: "Describe tu sesión",
+        landingPrompt: "Mini sesiones de Navidad para familias: 20 min, $150, 15 fotos editadas, set con árbol y luces cálidas.",
+        generate: "Generar",
+        generating: "Escribiendo…",
+        eyebrow: "Mini sesiones · Diciembre",
+        pageTitle: "Navidad en familia",
+        pageText: "Veinte minutos frente al árbol, con luces cálidas y toda la familia. Tus fotos llegan editadas a tu galería privada.",
+        includes: ["20 minutos de sesión", "15 fotos editadas", "Galería privada para descargar"],
+        price: "$150",
+        book: "Reservar",
+        langs: "ES · EN",
+        contractLabel: "Describe el contrato",
+        contractPrompt: "Contrato para sesión de quince años, $450 con 50% de depósito, entrega en 3 semanas, cancelación con 7 días.",
+        contractTitle: "Contrato de servicios",
+        clauses: [
+          { title: "1. Servicios", text: "Sesión de quince años de [duración] en [locación]." },
+          { title: "2. Pago", text: "Total de $450. Un depósito del 50% aparta la fecha." },
+          { title: "3. Entrega", text: "Galería en línea en un máximo de 3 semanas." },
+          { title: "4. Cancelación", text: "Con al menos 7 días de aviso, la sesión se reprograma." },
+        ],
+        signed: "Firmado",
+      },
+      srSummary:
+        "Ejemplo: escribes “Mini sesiones de Navidad para familias, 20 minutos, $150” y la IA escribe la página de reserva completa. Para contratos, describes la sesión y la IA redacta el borrador con sus cláusulas.",
     },
     features: {
       title: "Todo lo que incluye",
@@ -193,6 +241,18 @@ export const landing = defineMessages(
         a: "Le envías un enlace. Lo lee, escribe su nombre y firma con el dedo. Se guarda un PDF con la firma, la fecha y la hora, y te avisamos por correo.",
       },
       {
+        q: "¿Cómo me ayuda la IA?",
+        a: "Escribe los textos de tu página de reserva a partir de una descripción corta, en español e inglés, y redacta borradores de contratos. Viene incluida en todos los planes.",
+      },
+      {
+        q: "¿Puedo cambiar lo que escribe la IA?",
+        a: "Sí. Todo queda en el editor para que lo cambies antes de publicar. La IA usa solo los datos que le das y deja entre [corchetes] lo que falta.",
+      },
+      {
+        q: "¿La página de reserva lleva mi marca?",
+        a: "Sí. Usa tus fotos, tus colores y tu nombre, y cada sesión tiene su propio enlace para compartir en Instagram o WhatsApp.",
+      },
+      {
         q: "¿Puedo tener sesiones con precios distintos?",
         a: "Sí. Cada sesión tiene su propia página con su precio, horarios, locaciones y extras, y todas aparecen en tu catálogo.",
       },
@@ -238,7 +298,7 @@ export const landing = defineMessages(
     navLabel: "Sections",
     menu: "Menu",
     closeMenu: "Close menu",
-    nav: { features: "Features", bookings: "Bookings", how: "How it works", pricing: "Pricing", faq: "FAQ" },
+    nav: { features: "Features", bookings: "Bookings", ai: "AI", how: "How it works", pricing: "Pricing", faq: "FAQ" },
     signIn: "Sign in",
     tryFree: "Try it free",
     hero: {
@@ -309,6 +369,54 @@ export const landing = defineMessages(
         { title: "Analytics", text: "Meta Pixel and visits per page, so you know which one sells best." },
       ],
       cta: "Create my booking page",
+    },
+    ai: {
+      tag: "AI included",
+      titleA: "Describe your session.",
+      titleB: "AI writes your page.",
+      lead: "Every session gets its own booking page with your brand and a link to share. You write the idea in one sentence; AI writes the copy in English and Spanish.",
+      landing: {
+        title: "Your booking page, ready in a minute",
+        text: "Pick a template, upload your photos and click “Fill with AI”. The title, description and what's included are ready to review and publish.",
+        points: [
+          "Ready-made templates, including Christmas",
+          "Your colors, your photos and your music",
+          "Per-person pricing, add-ons and discounts",
+          "Its own link and Meta pixel",
+        ],
+      },
+      contract: {
+        title: "Contracts drafted with AI",
+        text: "Say in one sentence what the session includes and AI drafts the contract with its clauses. You review it, send it and your client signs with their finger.",
+        points: ["Services, payment, delivery and cancellation", "Anything missing is marked in [brackets]", "A signed PDF for both of you"],
+      },
+      note: "AI uses the details you give it: it doesn't make up prices or dates. You review everything before publishing.",
+      cta: "Try it free",
+      demo: {
+        promptLabel: "Describe your session",
+        landingPrompt: "Christmas mini sessions for families: 20 min, $150, 15 edited photos, set with a tree and warm lights.",
+        generate: "Generate",
+        generating: "Writing…",
+        eyebrow: "Mini sessions · December",
+        pageTitle: "Family Christmas",
+        pageText: "Twenty minutes by the tree, with warm lights and the whole family. Your photos arrive edited in your private gallery.",
+        includes: ["20-minute session", "15 edited photos", "Private gallery to download"],
+        price: "$150",
+        book: "Book now",
+        langs: "EN · ES",
+        contractLabel: "Describe the contract",
+        contractPrompt: "Contract for a quinceañera session, $450 with a 50% deposit, delivery in 3 weeks, 7-day cancellation.",
+        contractTitle: "Service agreement",
+        clauses: [
+          { title: "1. Services", text: "Quinceañera session of [duration] at [location]." },
+          { title: "2. Payment", text: "Total of $450. A 50% deposit holds the date." },
+          { title: "3. Delivery", text: "Online gallery within 3 weeks at most." },
+          { title: "4. Cancellation", text: "With at least 7 days' notice, the session is rescheduled." },
+        ],
+        signed: "Signed",
+      },
+      srSummary:
+        "Example: you type “Christmas mini sessions for families, 20 minutes, $150” and AI writes the whole booking page. For contracts, you describe the session and AI drafts it with its clauses.",
     },
     features: {
       title: "Everything included",
@@ -421,6 +529,18 @@ export const landing = defineMessages(
       {
         q: "How does my client sign the contract?",
         a: "You send them a link. They read it, type their name and sign with their finger. A PDF with the signature, date and time is saved, and we email you.",
+      },
+      {
+        q: "How does AI help me?",
+        a: "It writes your booking page copy from a short description, in English and Spanish, and drafts your contracts. It's included in every plan.",
+      },
+      {
+        q: "Can I change what AI writes?",
+        a: "Yes. Everything stays in the editor so you can change it before publishing. AI only uses the details you give it and leaves anything missing in [brackets].",
+      },
+      {
+        q: "Does the booking page carry my brand?",
+        a: "Yes. It uses your photos, your colors and your name, and each session has its own link to share on Instagram or WhatsApp.",
       },
       {
         q: "Can I have sessions with different prices?",
