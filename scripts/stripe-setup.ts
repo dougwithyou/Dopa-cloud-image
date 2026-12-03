@@ -1,6 +1,8 @@
 /**
- * Crea (o reutiliza) los productos, precios y la configuración del Customer
- * Portal en Stripe a partir de src/lib/plans.ts.
+ * Crea (o reutiliza) los productos, precios, cupones de promoción y la
+ * configuración del Customer Portal en Stripe a partir de src/lib/plans.ts.
+ * La app hace lo mismo sola al primer checkout (src/lib/stripe-catalog.ts);
+ * este script sirve para preparar una cuenta nueva (p. ej. modo live).
  *
  *   STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup
  *
@@ -8,7 +10,7 @@
  * --live Y STRIPE_CONFIRM_LIVE=yes. Es idempotente: puedes ejecutarlo varias veces.
  */
 import Stripe from "stripe";
-import { PLANS, PLAN_IDS } from "../src/lib/plans.ts";
+import { PLANS, PLAN_IDS, promoCouponParams } from "../src/lib/plans.ts";
 
 const key = process.env.STRIPE_SECRET_KEY;
 if (!key) {
@@ -70,6 +72,16 @@ async function ensurePrice(product: Stripe.Product, plan: (typeof PLANS)[keyof t
   return price;
 }
 
+async function ensureCoupon(plan: (typeof PLANS)[keyof typeof PLANS]): Promise<string> {
+  const params = promoCouponParams(plan);
+  try {
+    return (await stripe.coupons.retrieve(params.id)).id;
+  } catch (err) {
+    if ((err as { code?: string }).code !== "resource_missing") throw err;
+    return (await stripe.coupons.create(params)).id;
+  }
+}
+
 async function main() {
   console.log(`Modo: ${isLive ? "LIVE" : "test"}\n`);
   const env: string[] = [];
@@ -79,8 +91,10 @@ async function main() {
     const plan = PLANS[id];
     const product = await ensureProduct(plan.stripeProductId, `${appName} ${plan.name}`, plan.id);
     const price = await ensurePrice(product, plan);
-    console.log(`✓ ${plan.name}: ${product.id} · ${price.id} · $${(plan.priceCents / 100).toFixed(2)}/mes`);
-    env.push(`STRIPE_PRICE_${id.toUpperCase()}=${price.id}`);
+    const coupon = await ensureCoupon(plan);
+    console.log(
+      `✓ ${plan.name}: ${product.id} · ${price.id} · $${(plan.priceCents / 100).toFixed(2)}/mes · promo ${coupon} ($${(plan.promoPriceCents / 100).toFixed(2)})`,
+    );
     portalProducts.push({ product: product.id, prices: [price.id] });
   }
 

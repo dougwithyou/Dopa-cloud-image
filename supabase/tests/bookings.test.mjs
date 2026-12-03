@@ -39,6 +39,9 @@ const { id: cB } = await one(`insert into public.creators (user_id, business_nam
 const { id: cC } = await one(`insert into public.creators (user_id, business_name, subscription_status)
   values ('${U.c}','Estudio C','canceled') returning id`);
 
+// Las pruebas generales usan Pro: los límites de Starter se prueban al final.
+await db.exec(`update public.creators set plan = 'medium'`);
+
 const { id: locA } = await one(`insert into public.locations (creator_id, name) values ('${cA}','Jardín A') returning id`);
 const { id: locB } = await one(`insert into public.locations (creator_id, name) values ('${cB}','Jardín B') returning id`);
 const { id: locC } = await one(`insert into public.locations (creator_id, name) values ('${cC}','Jardín C') returning id`);
@@ -270,6 +273,55 @@ await db.exec(`delete from public.customers where id = '${custA}'`);
   const b = await one(`select customer_id from public.bookings where id = '${bookA}'`);
   check("Borrar un cliente conserva la reserva", b.customer_id === null);
 }
+
+// ---------- Límites del plan Starter (entry) ----------
+await db.exec(`update public.creators set plan = 'entry' where id = '${cB}'`);
+await as(U.b, async () => {
+  check(
+    "Starter no puede crear una segunda página de reserva",
+    /landing_limit_exceeded/.test(
+      (await fails(`insert into public.landing_pages (creator_id, slug, headline_en) values ('${cB}','otra','Otra')`)) ?? "",
+    ),
+  );
+  check(
+    "Starter no puede crear una reserva manual",
+    /manual_payments_not_in_plan/.test(
+      (await fails(`insert into public.bookings (creator_id, location_id, slot_id, status, amount_cents, payment_method, paid_at, created_by_admin)
+        values ('${cB}','${locB}','${sB1}','confirmed',1000,'cash',now(),true)`)) ?? "",
+    ),
+  );
+  check(
+    "Starter puede editar sus textos de la página",
+    (await fails(`update public.landing_pages set headline_en = 'Xmas B 2' where id = '${pageB}'`)) === null,
+  );
+});
+{
+  // Una reserva pendiente creada por el servidor (p. ej. checkout con tarjeta).
+  const sB9 = await slot(cB, locB, 240);
+  const pend = (await one(`insert into public.bookings (creator_id, location_id, slot_id, status, amount_cents, payment_method)
+    values ('${cB}','${locB}','${sB9}','pending',1000,'stripe') returning id`)).id;
+  await as(U.b, async () => {
+    check(
+      "Starter no puede marcar una reserva como pagada a mano",
+      /manual_payments_not_in_plan/.test(
+        (await fails(`update public.bookings set paid_at = now(), payment_method = 'cash' where id = '${pend}'`)) ?? "",
+      ),
+    );
+    check(
+      "Starter sí puede escribir la nota interna",
+      (await fails(`update public.bookings set admin_note = 'Llamar' where id = '${pend}'`)) === null,
+    );
+  });
+  await db.exec(`update public.bookings set paid_at = now(), status = 'confirmed' where id = '${pend}'`);
+  check("El servidor sí confirma el pago en Starter", (await one(`select status from public.bookings where id = '${pend}'`)).status === "confirmed");
+}
+await db.exec(`update public.creators set plan = 'medium' where id = '${cB}'`);
+await as(U.b, async () => {
+  check(
+    "Pro sí puede crear más páginas de reserva",
+    (await fails(`insert into public.landing_pages (creator_id, slug, headline_en) values ('${cB}','otra-pro','Otra')`)) === null,
+  );
+});
 
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS DE RESERVAS PASARON" : `\n${failures} PRUEBAS DE RESERVAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

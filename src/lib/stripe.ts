@@ -1,7 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { requireEnv } from "@/lib/env";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { PLANS, planFromLookupKey, type PlanId } from "@/lib/plans";
 
 let stripeClient: Stripe | null = null;
 
@@ -17,28 +17,14 @@ export function stripe(): Stripe {
   return stripeClient;
 }
 
-const priceCache = new Map<PlanId, string>();
-
 /**
- * Id del precio de Stripe para un plan: primero la variable STRIPE_PRICE_<PLAN>,
- * si no existe se busca por lookup_key (creado por scripts/stripe-setup.ts).
+ * Plan correspondiente a un precio de Stripe: por lookup_key (actual o
+ * anterior), por los ids viejos de STRIPE_PRICE_<PLAN> o por metadata.
  */
-export async function priceIdForPlan(plan: PlanId): Promise<string> {
-  const fromEnv = process.env[`STRIPE_PRICE_${plan.toUpperCase()}`];
-  if (fromEnv) return fromEnv;
-  const cached = priceCache.get(plan);
-  if (cached) return cached;
-  const prices = await stripe().prices.list({ lookup_keys: [PLANS[plan].lookupKey], active: true, limit: 1 });
-  const price = prices.data[0];
-  if (!price) throw new Error(`No hay precio en Stripe para el plan ${plan}. Ejecuta npm run stripe:setup.`);
-  priceCache.set(plan, price.id);
-  return price.id;
-}
-
-/** Plan correspondiente a un precio de Stripe (por lookup_key o por id). */
 export function planFromPrice(price: Stripe.Price): PlanId | null {
+  const byKey = planFromLookupKey(price.lookup_key);
+  if (byKey) return byKey;
   for (const plan of Object.values(PLANS)) {
-    if (price.lookup_key === plan.lookupKey) return plan.id;
     if (process.env[`STRIPE_PRICE_${plan.id.toUpperCase()}`] === price.id) return plan.id;
   }
   const meta = price.metadata?.plan_id;

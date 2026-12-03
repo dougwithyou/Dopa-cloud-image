@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession, homePathFor } from "@/lib/auth";
 import { APP_NAME, portalGracePeriodDays } from "@/lib/env";
 import { dashFont } from "@/lib/fonts";
-import { PLANS, PLAN_IDS, TRIAL_DAYS, formatPrice, type PlanId } from "@/lib/plans";
+import { PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
 import { Folder, type FolderColor } from "@/components/dashboard/folder";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
@@ -151,7 +151,7 @@ export default async function Home() {
   const graceDays = portalGracePeriodDays();
   const { t } = await getI18n();
   const L = t.landing;
-  const faqs = L.faqs(TRIAL_DAYS, graceDays);
+  const faqs = L.faqs(TRIAL_DAYS, graceDays, PROMO_MONTHS);
 
   const pill = (label: string, i: number) => (
     <span key={`p${i}`} className={`rounded-full px-5 py-3 text-[15px] font-medium whitespace-nowrap sm:px-6 sm:text-lg ${PILL_TONE[i % PILL_TONE.length]}`}>
@@ -591,7 +591,7 @@ export default async function Home() {
               {L.pricing.title}<sup>({PLAN_IDS.length})</sup>
             </h2>
             <p className="max-w-sm text-neutral-500">
-              {L.pricing.lead(TRIAL_DAYS)}
+              {L.pricing.lead(TRIAL_DAYS, PROMO_MONTHS)}
             </p>
           </div>
           <div className="mt-10 grid gap-x-5 gap-y-8 md:grid-cols-3">
@@ -604,11 +604,17 @@ export default async function Home() {
                   tab={<span className="rounded-full bg-white px-3 py-1 text-xs font-medium">{L.planTab[id]}</span>}
                 >
                   <div className="flex h-full flex-col px-6 pt-3 pb-6">
-                    <p className="text-lg font-semibold">{plan.name}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-lg font-semibold">{t.labels.planName[id]}</p>
+                      <span className="rounded-full bg-black px-3 py-1 text-xs font-medium text-white">
+                        {t.labels.planPromo.badge(PROMO_MONTHS)}
+                      </span>
+                    </div>
                     <p className="mt-2 text-5xl tracking-[-0.04em]">
-                      {formatPrice(plan)}
+                      {formatPromoPrice(plan)}
                       <span className="text-base tracking-normal text-black/55">{L.pricing.perMonth}</span>
                     </p>
+                    <p className="mt-1 text-sm text-black/60">{t.labels.planPromo.then(formatPrice(plan))}</p>
                     <div className="folder-dots mt-5" />
                     <ul className="mt-5 space-y-2.5 text-sm">
                       {[...t.labels.planHighlights[id], L.pricing.trial(TRIAL_DAYS)].map((h) => (
@@ -628,6 +634,9 @@ export default async function Home() {
               );
             })}
           </div>
+          <p className="mt-8 text-sm text-neutral-500">
+            {t.labels.planPromo.note(TRIAL_DAYS, PROMO_MONTHS)} {t.labels.planPromo.changeNote}
+          </p>
         </section>
 
         {/* Preguntas frecuentes (cuadrícula numerada) */}

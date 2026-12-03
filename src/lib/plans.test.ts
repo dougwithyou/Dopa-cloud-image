@@ -1,0 +1,56 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { PLANS, PROMO_MONTHS, canAddLanding, formatPrice, formatPromoPrice, planFromLookupKey, promoCouponParams } from "./plans.ts";
+
+test("precios normales y de promoción", () => {
+  assert.deepEqual(
+    Object.values(PLANS).map((p) => [p.name, formatPromoPrice(p), formatPrice(p)]),
+    [
+      ["Starter", "$4.99", "$7.99"],
+      ["Pro", "$17.99", "$24.99"],
+      ["Agency", "$49.99", "$59.99"],
+    ],
+  );
+});
+
+test("el cupón descuenta la diferencia durante 3 meses, solo en su producto", () => {
+  for (const plan of Object.values(PLANS)) {
+    const c = promoCouponParams(plan);
+    assert.equal(plan.priceCents - c.amount_off, plan.promoPriceCents);
+    assert.equal(c.duration, "repeating");
+    assert.equal(c.duration_in_months, PROMO_MONTHS);
+    assert.deepEqual(c.applies_to.products, [plan.stripeProductId]);
+    assert.equal(c.id, plan.promoCouponId);
+  }
+  assert.deepEqual(
+    Object.values(PLANS).map((p) => promoCouponParams(p).amount_off),
+    [300, 700, 1000],
+  );
+});
+
+test("las suscripciones con el precio viejo siguen reconociendo su plan", () => {
+  assert.equal(planFromLookupKey("hidopa_entry_monthly_v1"), "entry");
+  assert.equal(planFromLookupKey("hidopa_entry_monthly_v2"), "entry");
+  assert.equal(planFromLookupKey("hidopa_high_monthly_v1"), "high");
+  assert.equal(planFromLookupKey("otro"), null);
+  assert.equal(planFromLookupKey(null), null);
+});
+
+test("Starter: 1 página de reserva, 12 % de comisión y sin cobros manuales", () => {
+  const starter = PLANS.entry;
+  assert.equal(canAddLanding(starter, 0), true);
+  assert.equal(canAddLanding(starter, 1), false);
+  assert.equal(starter.bookingFeePercent, 12);
+  assert.equal(starter.manualPayments, false);
+  assert.equal(starter.clientLimit, null);
+});
+
+test("Pro y Agencia: todo ilimitado y sin comisión por reserva", () => {
+  for (const plan of [PLANS.medium, PLANS.high]) {
+    assert.equal(canAddLanding(plan, 500), true);
+    assert.equal(plan.bookingFeePercent, 0);
+    assert.equal(plan.manualPayments, true);
+    assert.equal(plan.clientLimit, null);
+  }
+  assert.ok(PLANS.high.storageBytes > PLANS.medium.storageBytes);
+});

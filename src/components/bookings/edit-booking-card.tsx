@@ -15,6 +15,7 @@ const toCents = (v: string) => Math.max(0, Math.round((Number.parseFloat(v.repla
 export function EditBookingCard({
   booking,
   onlyNote,
+  lockedText,
 }: {
   booking: {
     id: string;
@@ -25,6 +26,8 @@ export function EditBookingCard({
     note: string;
   };
   onlyNote: boolean;
+  /** Por qué solo se edita la nota (si no es por el pago con tarjeta). */
+  lockedText?: string;
 }) {
   const { t } = useI18n();
   const d = t.bookings.detail;
@@ -50,7 +53,7 @@ export function EditBookingCard({
   return (
     <section className="card space-y-4 p-5">
       <h2 className="font-semibold">{e.title}</h2>
-      {onlyNote && booking.status !== "cancelled" ? <p className="text-sm text-neutral-500">{e.stripeLocked}</p> : null}
+      {onlyNote && booking.status !== "cancelled" ? <p className="text-sm text-neutral-500">{lockedText ?? e.stripeLocked}</p> : null}
       {!onlyNote ? (
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCreatorContext } from "@/lib/auth";
+import { PLANS } from "@/lib/plans";
 import { getI18n } from "@/i18n/server";
 import type { AvailabilitySlotRow, InvoiceRow } from "@/types/database";
 import { cleanItems, invoiceNumberLabel, invoiceTotalCents, subtotalCents } from "@/lib/bookings/pricing";
@@ -170,7 +171,7 @@ export async function invoiceAction(formData: FormData): Promise<void> {
   const { data: invoice } = await db.from("invoices").select("*").eq("id", id.data).eq("creator_id", creator.id).maybeSingle();
   if (!invoice) return;
   if (action.data === "send" && invoice.status !== "paid" && invoice.status !== "void") await sendInvoice(db, invoice);
-  if (action.data === "mark_paid") {
+  if (action.data === "mark_paid" && PLANS[creator.plan].manualPayments) {
     const method = formData.get("method") === "other" ? "other" : "cash";
     await markInvoicePaid(db, invoice.id, { method });
   }
@@ -295,6 +296,7 @@ export type ManualInput = z.input<typeof ManualInput>;
 export async function createManualBooking(input: ManualInput): Promise<OpsState & { id?: string }> {
   const { creator } = await ctxOrLogin();
   const m = (await getI18n()).t.bookings.manual;
+  if (!PLANS[creator.plan].manualPayments) return { error: (await getI18n()).t.bookings.plan.manualBlocked };
   const parsed = ManualInput.safeParse(input);
   if (!parsed.success) return { error: m.errors.invalid };
   const p = parsed.data;
@@ -360,7 +362,8 @@ export async function updateBooking(input: EditBookingInput): Promise<OpsState> 
 
   // Con tarjeta o ya cancelada solo se cambia la nota: el pago y el estado
   // los manejan Stripe y la tarjeta de cancelar.
-  const onlyNote = booking.status === "cancelled" || bookingStripeLocked(booking);
+  // En Starter no hay cobros manuales: tampoco se edita el pago a mano.
+  const onlyNote = booking.status === "cancelled" || bookingStripeLocked(booking) || !PLANS[creator.plan].manualPayments;
   const update = onlyNote
     ? { admin_note: p.note || null }
     : {

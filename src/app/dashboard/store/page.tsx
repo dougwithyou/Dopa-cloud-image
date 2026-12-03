@@ -134,7 +134,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
             </SubmitButton>
           </form>
           <p className="mt-3 text-xs text-neutral-500">
-            {s.fee(PLANS[creator.plan].name, feePercent)}
+            {s.fee(t.labels.planName[creator.plan], feePercent)}
           </p>
         </section>
 

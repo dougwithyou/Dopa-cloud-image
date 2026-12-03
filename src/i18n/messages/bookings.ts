@@ -153,6 +153,15 @@ export const bookings = defineMessages(
         generic: "No se pudo cancelar. Intenta de nuevo.",
       },
     },
+    plan: {
+      upgrade: "Ver planes",
+      landingLimit: (n: number) =>
+        `Tu plan Starter incluye ${n} página de reserva. Pasa a Pro para crear páginas ilimitadas.`,
+      publishLimit: (n: number) => `En Starter puedes tener ${n} página publicada. Pasa a Pro para publicar más.`,
+      manualBlocked:
+        "Las reservas manuales y los cobros en efectivo están en Pro y Agencia. En Starter, tus clientes reservan y pagan con tarjeta.",
+      manualLocked: "Disponible en Pro",
+    },
     landings: {
       meta: "Landings",
       title: "Landings",
@@ -747,6 +756,15 @@ export const bookings = defineMessages(
         already_cancelled: "The booking was already cancelled.",
         generic: "Couldn't cancel. Try again.",
       },
+    },
+    plan: {
+      upgrade: "See plans",
+      landingLimit: (n: number) =>
+        `Your Starter plan includes ${n} booking page. Upgrade to Pro for unlimited pages.`,
+      publishLimit: (n: number) => `On Starter you can have ${n} published page. Upgrade to Pro to publish more.`,
+      manualBlocked:
+        "Manual bookings and cash payments are on Pro and Agency. On Starter, your clients book and pay by card.",
+      manualLocked: "Available on Pro",
     },
     landings: {
       meta: "Landing pages",

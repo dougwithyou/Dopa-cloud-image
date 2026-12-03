@@ -50,10 +50,18 @@ export const labels = defineMessages(
     } as Record<string, string>,
     orientation: { horizontal: "horizontal", vertical: "vertical", cuadrado: "cuadrado" } as Record<string, string>,
     occasions: { holiday: "Fiestas", wedding: "Bodas", graduation: "Graduación", baby: "Bebé", birthday: "Cumpleaños" } as Record<string, string>,
+    planName: { entry: "Starter", medium: "Pro", high: "Agencia" },
+    planPromo: {
+      badge: (months: number) => `Promo ${months} meses`,
+      then: (price: string) => `luego ${price}/mes`,
+      note: (days: number, months: number) => `${days} días gratis. Luego ${months} meses a precio de lanzamiento y después el precio normal.`,
+      firstCharges: (months: number, price: string) => `Tus primeros ${months} cobros: ${price}/mes (promoción).`,
+      changeNote: "Si cambias de plan durante la promoción, el plan nuevo se cobra a su precio normal.",
+    },
     planHighlights: {
-      entry: ["25 GB de almacenamiento", "Hasta 3 clientes", "Portal privado por cliente"],
-      medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Portal privado por cliente"],
-      high: ["1 TB de almacenamiento", "Clientes ilimitados", "Ideal para agencias"],
+      entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "12 % de comisión por reserva", "Solo cobros con tarjeta"],
+      medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales"],
+      high: ["Todo lo de Pro", "1 TB de almacenamiento", "Ideal para agencias y equipos"],
     },
   },
   {
@@ -105,10 +113,18 @@ export const labels = defineMessages(
     },
     orientation: { horizontal: "landscape", vertical: "portrait", cuadrado: "square" },
     occasions: { holiday: "Holidays", wedding: "Weddings", graduation: "Graduation", baby: "Baby", birthday: "Birthday" },
+    planName: { entry: "Starter", medium: "Pro", high: "Agency" },
+    planPromo: {
+      badge: (months: number) => `${months}-month promo`,
+      then: (price: string) => `then ${price}/mo`,
+      note: (days: number, months: number) => `${days} days free. Then ${months} months at launch price, and the regular price after that.`,
+      firstCharges: (months: number, price: string) => `Your first ${months} charges: ${price}/mo (promo).`,
+      changeNote: "If you switch plans during the promo, the new plan is billed at its regular price.",
+    },
     planHighlights: {
-      entry: ["25 GB of storage", "Up to 3 clients", "Private portal for each client"],
-      medium: ["250 GB of storage", "Unlimited clients", "Private portal for each client"],
-      high: ["1 TB of storage", "Unlimited clients", "Ideal for agencies"],
+      entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "12% fee per booking", "Card payments only"],
+      medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments"],
+      high: ["Everything in Pro", "1 TB of storage", "Ideal for agencies and teams"],
     },
   },
 );

@@ -9,6 +9,7 @@ import { getTemplate } from "@/lib/landing/templates";
 import { DEFAULT_SECTION_ORDER } from "@/lib/landing/sections";
 import { LANDING_SLUG as SLUG, slugify } from "@/lib/landing/slug";
 import { studioDateTimeToIso } from "@/lib/bookings/time";
+import { PLANS, canAddLanding } from "@/lib/plans";
 
 // Acciones de landings, extras y códigos de descuento. Escriben con el cliente
 // de la sesión: RLS garantiza que cada creador solo toca sus filas.
@@ -45,6 +46,8 @@ export async function createLanding(_prev: ActionState, formData: FormData): Pro
   if (!SLUG.test(slug)) return { error: t.bookings.editor.errors.slug };
 
   const { count } = await supabase.from("landing_pages").select("id", { count: "exact", head: true });
+  const plan = PLANS[creator.plan];
+  if (!canAddLanding(plan, count ?? 0)) return { error: t.bookings.plan.landingLimit(plan.landingLimit ?? 0) };
   const { data, error } = await supabase
     .from("landing_pages")
     .insert({
@@ -75,10 +78,23 @@ export async function createLanding(_prev: ActionState, formData: FormData): Pro
 }
 
 export async function setLandingStatus(formData: FormData): Promise<void> {
-  const { supabase } = await ctxOrLogin();
+  const { supabase, creator } = await ctxOrLogin();
   const id = Id.safeParse(formData.get("id"));
   const status = z.enum(["draft", "published", "archived"]).safeParse(formData.get("status"));
   if (!id.success || !status.success) return;
+  const limit = PLANS[creator.plan].landingLimit;
+  if (status.data === "published" && limit !== null) {
+    // Starter: solo `limit` páginas publicadas a la vez.
+    const { count } = await supabase
+      .from("landing_pages")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published")
+      .neq("id", id.data);
+    if ((count ?? 0) >= limit) {
+      refresh();
+      return;
+    }
+  }
   await supabase.from("landing_pages").update({ status: status.data }).eq("id", id.data);
   refresh();
 }
@@ -113,6 +129,8 @@ export async function duplicateLanding(formData: FormData): Promise<void> {
   if (!id.success) return;
   const { data: page } = await supabase.from("landing_pages").select("*").eq("id", id.data).maybeSingle();
   if (!page) return;
+  const { count } = await supabase.from("landing_pages").select("id", { count: "exact", head: true });
+  if (!canAddLanding(PLANS[creator.plan], count ?? 0)) return; // la lista ya muestra el aviso del plan
   const suffix = (await texts()).bookings.landings.copySuffix;
   const { id: _id, created_at: _c, updated_at: _u, slug, ...rest } = page;
   let copy: { id: string } | null = null;

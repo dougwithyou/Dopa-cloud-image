@@ -1,5 +1,5 @@
 import { requireCreator } from "@/lib/auth";
-import { PLANS, formatPrice } from "@/lib/plans";
+import { PLANS, PROMO_MONTHS, formatPrice, formatPromoPrice } from "@/lib/plans";
 import { trialDaysLeft } from "@/lib/subscription";
 import { formatBytes, formatDate } from "@/lib/format";
 import { getUsage } from "@/lib/limits";
@@ -49,9 +49,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <div>
             <p className="text-sm text-neutral-500">{b.currentPlan}</p>
             <p className="text-xl font-semibold">
-              {plan.name} · {formatPrice(plan)}
+              {t.labels.planName[creator.plan]} · {formatPrice(plan)}
               {b.perMonth}
             </p>
+            {creator.subscription_status === "trialing" ? (
+              <p className="mt-1 text-sm text-neutral-600">{t.labels.planPromo.firstCharges(PROMO_MONTHS, formatPromoPrice(plan))}</p>
+            ) : null}
           </div>
           <span className="badge bg-neutral-100 text-neutral-700">{t.labels.subscriptionStatus[creator.subscription_status]}</span>
         </div>
@@ -77,6 +80,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <li key={h} className="flex items-start gap-1.5"><CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />{h}</li>
           ))}
         </ul>
+
+        <p className="text-xs text-neutral-500">{t.labels.planPromo.changeNote}</p>
 
         {creator.stripe_customer_id ? (
           <form action="/api/stripe/portal" method="post">

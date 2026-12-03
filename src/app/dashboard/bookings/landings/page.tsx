@@ -9,6 +9,8 @@ import { NewLandingForm } from "@/components/bookings/new-landing-form";
 import { TemplateThumbnail } from "@/components/bookings/template-picker";
 import { CopyButton } from "@/components/copy-button";
 import { AutoSubmitSelect } from "@/components/bookings/auto-submit-select";
+import { UpgradeNote } from "@/components/bookings/upgrade-note";
+import { PLANS, canAddLanding } from "@/lib/plans";
 import { deleteLanding, duplicateLanding, moveLanding, setLandingStatus } from "../landing-actions";
 
 export async function generateMetadata() {
@@ -33,6 +35,9 @@ export default async function LandingsPage() {
     .order("created_at", { ascending: false });
   const prefix = creator.booking_slug ? appUrl(`/${creator.booking_slug}`) : null;
   const list = pages ?? [];
+  const plan = PLANS[creator.plan];
+  const canAdd = canAddLanding(plan, list.length);
+  const limit = plan.landingLimit;
 
   return (
     <div className="space-y-8">
@@ -105,10 +110,12 @@ export default async function LandingsPage() {
                       <span aria-label={l.moveDown} title={l.moveDown}>↓</span>
                     </SubmitButton>
                   </form>
-                  <form action={duplicateLanding}>
-                    <input type="hidden" name="id" value={page.id} />
-                    <SubmitButton className="btn-ghost px-3 text-sm">{l.duplicate}</SubmitButton>
-                  </form>
+                  {canAdd ? (
+                    <form action={duplicateLanding}>
+                      <input type="hidden" name="id" value={page.id} />
+                      <SubmitButton className="btn-ghost px-3 text-sm">{l.duplicate}</SubmitButton>
+                    </form>
+                  ) : null}
                   <form action={deleteLanding}>
                     <input type="hidden" name="id" value={page.id} />
                     <SubmitButton className="btn-ghost px-3 text-sm text-red-600" confirm={l.confirmDelete}>{l.delete}</SubmitButton>
@@ -122,10 +129,18 @@ export default async function LandingsPage() {
         <p className="text-neutral-500">{l.empty}</p>
       )}
 
-      <section className="card p-5">
-        <h2 className="mb-4 font-semibold">{l.new}</h2>
-        <NewLandingForm linkPrefix={prefix?.replace(/^https?:\/\//, "") ?? null} />
-      </section>
+      {limit !== null && list.length > limit ? (
+        <UpgradeNote text={t.bookings.plan.publishLimit(limit)} cta={t.bookings.plan.upgrade} />
+      ) : null}
+
+      {canAdd ? (
+        <section className="card p-5">
+          <h2 className="mb-4 font-semibold">{l.new}</h2>
+          <NewLandingForm linkPrefix={prefix?.replace(/^https?:\/\//, "") ?? null} />
+        </section>
+      ) : (
+        <UpgradeNote text={t.bookings.plan.landingLimit(limit ?? 0)} cta={t.bookings.plan.upgrade} />
+      )}
     </div>
   );
 }

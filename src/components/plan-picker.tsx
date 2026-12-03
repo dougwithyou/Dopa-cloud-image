@@ -1,4 +1,4 @@
-import { PLANS, PLAN_IDS, formatPrice, type PlanId } from "@/lib/plans";
+import { PLANS, PLAN_IDS, PROMO_MONTHS, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
 import { CheckIcon } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
 
@@ -16,10 +16,16 @@ export async function PlanPicker({ defaultPlan = "medium" }: { defaultPlan?: Pla
             className="card relative flex cursor-pointer flex-col gap-2 p-4 transition has-[:checked]:border-neutral-900 has-[:checked]:ring-2 has-[:checked]:ring-neutral-900/10"
           >
             <input type="radio" name="plan" value={id} defaultChecked={id === defaultPlan} className="sr-only" />
-            <span className="text-sm font-semibold">{plan.name}</span>
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold">{t.labels.planName[id]}</span>
+              <span className="rounded-full bg-dash-yellow-soft px-2 py-0.5 text-[11px] font-medium">{t.labels.planPromo.badge(PROMO_MONTHS)}</span>
+            </span>
             <span className="text-2xl font-bold">
-              {formatPrice(plan)}
+              {formatPromoPrice(plan)}
               <span className="text-sm font-normal text-neutral-500">{t.auth.onboarding.perMonth}</span>
+            </span>
+            <span className="-mt-1 text-xs text-neutral-500">
+              {t.labels.planPromo.then(formatPrice(plan))}
             </span>
             <ul className="space-y-1 text-xs text-neutral-600">
               {t.labels.planHighlights[id].map((h) => (
@@ -29,6 +35,7 @@ export async function PlanPicker({ defaultPlan = "medium" }: { defaultPlan?: Pla
           </label>
         );
       })}
+      <p className="text-xs text-neutral-500 sm:col-span-3">{t.labels.planPromo.changeNote}</p>
     </fieldset>
   );
 }

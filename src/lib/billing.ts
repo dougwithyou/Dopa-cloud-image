@@ -1,6 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
-import { stripe, priceIdForPlan, planFromPrice } from "@/lib/stripe";
+import { stripe, planFromPrice } from "@/lib/stripe";
+import { priceIdForPlan, promoCouponForPlan } from "@/lib/stripe-catalog";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appUrl, portalGracePeriodDays } from "@/lib/env";
 import { PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
@@ -41,16 +42,20 @@ export async function createCheckoutSession(
   email: string | undefined,
 ): Promise<string> {
   const customer = await ensureCustomer(creator, email);
-  const price = await priceIdForPlan(plan);
+  const [price, coupon] = await Promise.all([priceIdForPlan(plan), promoCouponForPlan(plan)]);
   const trialEligible = !creator.stripe_subscription_id;
 
+  // Promo de los primeros PROMO_MONTHS cobros. Con prueba, el cupón se aplica
+  // 3 días antes de que termine (webhook trial_will_end) para que no se gaste
+  // durante la prueba; sin prueba, va directo en el checkout. Stripe no deja
+  // combinar `discounts` con `allow_promotion_codes`.
   const session = await stripe().checkout.sessions.create({
     mode: "subscription",
     customer,
     client_reference_id: creator.id,
     line_items: [{ price, quantity: 1 }],
     payment_method_collection: "always",
-    allow_promotion_codes: true,
+    ...(trialEligible ? { allow_promotion_codes: true } : { discounts: [{ coupon }] }),
     subscription_data: {
       ...(trialEligible
         ? {
@@ -58,7 +63,11 @@ export async function createCheckoutSession(
             trial_settings: { end_behavior: { missing_payment_method: "cancel" } },
           }
         : {}),
-      metadata: { creator_id: creator.id, plan },
+      metadata: {
+        creator_id: creator.id,
+        plan,
+        ...(trialEligible ? { promo_coupon: coupon } : { promo_applied: "1" }),
+      },
     },
     metadata: { creator_id: creator.id, plan },
     success_url: appUrl("/api/stripe/checkout/success?session_id={CHECKOUT_SESSION_ID}"),
@@ -173,13 +182,48 @@ export async function syncSubscription(
     trial_ends_at: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
     storage_limit_bytes: limits.storageBytes,
     client_limit: limits.clientLimit,
+    booking_platform_fee_percent: limits.bookingFeePercent,
     portal_access_until: portalAccessUntil,
   };
 
   const admin = createAdminClient();
   const { data, error } = await admin.from("creators").update(update).eq("id", creator.id).select("*").single();
   if (error) throw error;
+  if (limits.landingLimit !== null) await keepPublishedLandings(data.id, limits.landingLimit);
   return { creator: data, subscription: sub };
+}
+
+/**
+ * Al bajar a un plan con límite de páginas de reserva, quedan publicadas solo
+ * las primeras del catálogo; las demás pasan a borrador (no se borra nada).
+ */
+async function keepPublishedLandings(creatorId: string, limit: number): Promise<void> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("landing_pages")
+    .select("id")
+    .eq("creator_id", creatorId)
+    .eq("status", "published")
+    .order("catalog_position", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: true });
+  const extra = (data ?? []).slice(limit).map((row) => row.id);
+  if (extra.length) await admin.from("landing_pages").update({ status: "draft" }).in("id", extra);
+}
+
+/**
+ * Aplica el cupón de promoción guardado al suscribirse con prueba. Se llama
+ * cuando faltan 3 días para que termine la prueba; es idempotente.
+ */
+export async function applyPromoCoupon(sub: Stripe.Subscription): Promise<void> {
+  const coupon = sub.metadata?.promo_coupon;
+  if (!coupon || sub.metadata?.promo_applied === "1") return;
+  if ((sub.discounts ?? []).length > 0) return; // ya tiene otro descuento (p. ej. un código)
+  if (sub.status !== "trialing") return;
+  await stripe().subscriptions.update(
+    sub.id,
+    { discounts: [{ coupon }], metadata: { promo_applied: "1" } },
+    { idempotencyKey: `promo-${sub.id}` },
+  );
 }
 
 /** Email del usuario dueño de la cuenta de creador. */

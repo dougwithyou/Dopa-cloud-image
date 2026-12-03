@@ -1,29 +1,44 @@
 // Definición de planes. Este archivo no importa nada para que también lo pueda
 // usar scripts/stripe-setup.ts (Node con --experimental-strip-types).
-// Precios confirmados: Entry $4.99 · Medium $17.99 · High $49.99 (USD/mes).
+// Starter (entry) · Pro (medium) · Agency (high). Precio normal $7.99 · $24.99 · $59.99
+// (USD/mes); los primeros PROMO_MONTHS cobros van a $4.99 · $17.99 · $49.99.
 
 export const PLAN_IDS = ["entry", "medium", "high"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export const TRIAL_DAYS = 30;
+/** Cobros con precio de promoción después de la prueba gratis. */
+export const PROMO_MONTHS = 3;
 
 const GB = 1024 ** 3;
 const TB = 1024 ** 4;
 
 export interface Plan {
   id: PlanId;
+  /** Nombre comercial (en Stripe); en la app se muestra el de los textos (labels.planName). */
   name: string;
-  /** Precio mensual en centavos de USD. */
+  /** Precio mensual normal en centavos de USD (el de Stripe). */
   priceCents: number;
+  /** Precio de promoción de los primeros PROMO_MONTHS cobros. */
+  promoPriceCents: number;
   currency: "usd";
   storageBytes: number;
   /** null = clientes ilimitados */
   clientLimit: number | null;
-  /** lookup_key del precio en Stripe (lo crea scripts/stripe-setup.ts). */
+  /** Páginas de reserva (landings) permitidas; null = ilimitadas. */
+  landingLimit: number | null;
+  /** Reservas manuales y cobros en efectivo u otro medio. */
+  manualPayments: boolean;
+  /** Comisión de la plataforma sobre cada venta de sesiones (reservas, facturas y extras). */
+  bookingFeePercent: number;
+  /** lookup_key del precio normal en Stripe. */
   lookupKey: string;
+  /** lookup_keys de precios anteriores (suscripciones viejas). */
+  legacyLookupKeys: string[];
+  /** Id fijo del cupón de promoción en Stripe. */
+  promoCouponId: string;
   /** Id fijo del producto en Stripe. */
   stripeProductId: string;
-  highlights: string[];
   /** Comisión de la plataforma sobre el margen de cada venta de la tienda de impresiones. */
   storeFeePercent: number;
 }
@@ -31,38 +46,53 @@ export interface Plan {
 export const PLANS: Record<PlanId, Plan> = {
   entry: {
     id: "entry",
-    name: "Entry",
-    priceCents: 499,
+    name: "Starter",
+    priceCents: 799,
+    promoPriceCents: 499,
     currency: "usd",
     storageBytes: 25 * GB,
-    clientLimit: 3,
-    lookupKey: "hidopa_entry_monthly_v1",
+    clientLimit: null,
+    landingLimit: 1,
+    manualPayments: false,
+    bookingFeePercent: 12,
+    lookupKey: "hidopa_entry_monthly_v2",
+    legacyLookupKeys: ["hidopa_entry_monthly_v1"],
+    promoCouponId: "hidopa_promo_entry_v1",
     stripeProductId: "hidopa_cloud_entry",
-    highlights: ["25 GB de almacenamiento", "Hasta 3 clientes", "Portal privado por cliente"],
     storeFeePercent: 15,
   },
   medium: {
     id: "medium",
-    name: "Medium",
-    priceCents: 1799,
+    name: "Pro",
+    priceCents: 2499,
+    promoPriceCents: 1799,
     currency: "usd",
     storageBytes: 250 * GB,
     clientLimit: null,
-    lookupKey: "hidopa_medium_monthly_v1",
+    landingLimit: null,
+    manualPayments: true,
+    bookingFeePercent: 0,
+    lookupKey: "hidopa_medium_monthly_v2",
+    legacyLookupKeys: ["hidopa_medium_monthly_v1"],
+    promoCouponId: "hidopa_promo_medium_v1",
     stripeProductId: "hidopa_cloud_medium",
-    highlights: ["250 GB de almacenamiento", "Clientes ilimitados", "Portal privado por cliente"],
     storeFeePercent: 10,
   },
   high: {
     id: "high",
-    name: "High",
-    priceCents: 4999,
+    name: "Agency",
+    priceCents: 5999,
+    promoPriceCents: 4999,
     currency: "usd",
     storageBytes: 1 * TB,
     clientLimit: null,
-    lookupKey: "hidopa_high_monthly_v1",
+    landingLimit: null,
+    manualPayments: true,
+    bookingFeePercent: 0,
+    lookupKey: "hidopa_high_monthly_v2",
+    legacyLookupKeys: ["hidopa_high_monthly_v1"],
+    promoCouponId: "hidopa_promo_high_v1",
     stripeProductId: "hidopa_cloud_high",
-    highlights: ["1 TB de almacenamiento", "Clientes ilimitados", "Ideal para agencias"],
     storeFeePercent: 0,
   },
 };
@@ -71,6 +101,49 @@ export function isPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && (PLAN_IDS as readonly string[]).includes(value);
 }
 
+function usd(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+/** Precio normal, p. ej. "$7.99". */
 export function formatPrice(plan: Plan): string {
-  return `$${(plan.priceCents / 100).toFixed(2)}`;
+  return usd(plan.priceCents);
+}
+
+/** Precio de promoción, p. ej. "$4.99". */
+export function formatPromoPrice(plan: Plan): string {
+  return usd(plan.promoPriceCents);
+}
+
+/** Plan al que corresponde un lookup_key de Stripe (actual o anterior). */
+export function planFromLookupKey(key: string | null | undefined): PlanId | null {
+  if (!key) return null;
+  for (const plan of Object.values(PLANS)) {
+    if (plan.lookupKey === key || plan.legacyLookupKeys.includes(key)) return plan.id;
+  }
+  return null;
+}
+
+/**
+ * Cupón de la promoción: descuenta la diferencia con el precio normal durante
+ * PROMO_MONTHS meses, solo en el producto de ese plan. Se aplica 3 días antes
+ * de que termine la prueba (o al suscribirse si no hay prueba), así cubre
+ * exactamente los primeros PROMO_MONTHS cobros.
+ */
+export function promoCouponParams(plan: Plan) {
+  return {
+    id: plan.promoCouponId,
+    name: `Promo ${plan.name} · ${PROMO_MONTHS} meses`,
+    amount_off: plan.priceCents - plan.promoPriceCents,
+    currency: plan.currency,
+    duration: "repeating" as const,
+    duration_in_months: PROMO_MONTHS,
+    applies_to: { products: [plan.stripeProductId] },
+    metadata: { plan_id: plan.id },
+  };
+}
+
+/** Puede crear otra página de reserva con `current` páginas. */
+export function canAddLanding(plan: Plan, current: number): boolean {
+  return plan.landingLimit === null || current < plan.landingLimit;
 }

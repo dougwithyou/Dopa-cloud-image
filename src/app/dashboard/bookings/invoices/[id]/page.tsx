@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { requireCreator } from "@/lib/auth";
+import { PLANS } from "@/lib/plans";
 import { getI18n } from "@/i18n/server";
 import { invoiceNumberLabel } from "@/lib/bookings/pricing";
 import { formatSlotDateTime, formatStudioDate, safeTimeZone } from "@/lib/bookings/time";
@@ -72,6 +73,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             <input type="hidden" name="action" value="send" />
             <SubmitButton className="btn-secondary">{invoice.sent_at ? f.resend : f.send}</SubmitButton>
           </form>
+          {PLANS[creator.plan].manualPayments ? (
           <form action={invoiceAction} className="flex items-center gap-2">
             <input type="hidden" name="id" value={invoice.id} />
             <input type="hidden" name="action" value="mark_paid" />
@@ -81,6 +83,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             </select>
             <SubmitButton className="btn-secondary">{f.markPaid}</SubmitButton>
           </form>
+          ) : null}
           <form action={invoiceAction}>
             <input type="hidden" name="id" value={invoice.id} />
             <input type="hidden" name="action" value="void" />

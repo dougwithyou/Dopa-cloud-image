@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
+import { PLANS } from "@/lib/plans";
 import { getI18n } from "@/i18n/server";
 import { loadAgenda } from "@/lib/bookings/dashboard";
 import { bookingChargeTarget } from "@/lib/bookings/charge";
@@ -43,7 +44,9 @@ export default async function BookingsCalendarPage() {
           {c.title}
           {items.length ? <sup>({items.length})</sup> : null}
         </h1>
-        <Link href="/dashboard/bookings/new" className="btn-primary">+ {t.bookings.manual.add}</Link>
+        {PLANS[creator.plan].manualPayments ? (
+          <Link href="/dashboard/bookings/new" className="btn-primary">+ {t.bookings.manual.add}</Link>
+        ) : null}
       </div>
 
       {pending.length > 0 ? (

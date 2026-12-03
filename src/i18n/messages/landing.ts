@@ -221,20 +221,29 @@ export const landing = defineMessages(
     planTab: { entry: "Para empezar", medium: "Recomendado", high: "Para agencias" },
     pricing: {
       title: "Planes",
-      lead: (days: number) => `Todos incluyen ${days} días de prueba, reservas, contratos, facturas, galerías y descargas ilimitadas.`,
+      lead: (days: number, months: number) =>
+        `Todos traen reservas, contratos, facturas y galerías con ${days} días gratis. Precio de lanzamiento los primeros ${months} meses.`,
       perMonth: " /mes",
       trial: (days: number) => `${days} días de prueba`,
       cta: "Empezar prueba gratis",
     },
     faq: { title: "Preguntas frecuentes", lead: "Lo que más nos preguntan antes de empezar." },
-    faqs: (trialDays: number, graceDays: number) => [
+    faqs: (trialDays: number, graceDays: number, promoMonths: number) => [
       {
         q: "¿Necesito tarjeta para la prueba?",
         a: `Sí. Son ${trialDays} días gratis y no se cobra nada hasta que terminan. Puedes cancelar antes desde Configuración.`,
       },
       {
+        q: `¿Qué pasa después de los ${promoMonths} meses de promoción?`,
+        a: `Tus primeros ${promoMonths} cobros, después de la prueba, van a precio de lanzamiento. Desde el siguiente se cobra el precio normal del plan; te avisamos antes y puedes cambiar de plan o cancelar cuando quieras.`,
+      },
+      {
         q: "¿Cómo recibo el pago de las reservas?",
-        a: "Conectas tu cuenta de Stripe una vez. Tus clientes pagan con tarjeta y el dinero llega directo a tu cuenta; Stripe cobra su comisión por cada pago.",
+        a: "Conectas tu cuenta de Stripe una vez. Tus clientes pagan con tarjeta y el dinero llega directo a tu cuenta; Stripe cobra su comisión por cada pago. En Starter se suma un 12 % por reserva; en Pro y Agencia, 0 %.",
+      },
+      {
+        q: "¿Qué no incluye Starter?",
+        a: "Starter trae todo, con límites: una página de reserva, 25 GB y solo cobros con tarjeta (sin reservas ni pagos manuales en efectivo). Pro quita esos límites.",
       },
       {
         q: "¿Cómo firma mi cliente el contrato?",
@@ -511,20 +520,29 @@ export const landing = defineMessages(
     planTab: { entry: "To get started", medium: "Recommended", high: "For agencies" },
     pricing: {
       title: "Plans",
-      lead: (days: number) => `All plans include a ${days}-day trial, bookings, contracts, invoices, galleries and unlimited downloads.`,
+      lead: (days: number, months: number) =>
+        `Every plan has bookings, contracts, invoices and galleries, with ${days} days free. Launch price for the first ${months} months.`,
       perMonth: " /mo",
       trial: (days: number) => `${days}-day trial`,
       cta: "Start free trial",
     },
     faq: { title: "Frequently asked questions", lead: "What people ask us most before getting started." },
-    faqs: (trialDays: number, graceDays: number) => [
+    faqs: (trialDays: number, graceDays: number, promoMonths: number) => [
       {
         q: "Do I need a card for the trial?",
         a: `Yes. You get ${trialDays} free days and nothing is charged until they end. You can cancel before then from Settings.`,
       },
       {
+        q: `What happens after the ${promoMonths}-month promo?`,
+        a: `Your first ${promoMonths} charges after the trial are at launch price. From the next one on, the plan's regular price applies; we let you know ahead of time, and you can switch plans or cancel anytime.`,
+      },
+      {
         q: "How do I get paid for bookings?",
-        a: "Connect your Stripe account once. Your clients pay by card and the money goes straight to your account; Stripe charges its fee per payment.",
+        a: "Connect your Stripe account once. Your clients pay by card and the money goes straight to your account; Stripe charges its fee per payment. Starter adds a 12% fee per booking; Pro and Agency, 0%.",
+      },
+      {
+        q: "What does Starter leave out?",
+        a: "Starter has everything, with limits: one booking page, 25 GB and card payments only (no manual bookings or cash payments). Pro removes those limits.",
       },
       {
         q: "How does my client sign the contract?",

@@ -2,10 +2,10 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { creatorEmail, syncSubscription } from "@/lib/billing";
+import { applyPromoCoupon, creatorEmail, syncSubscription } from "@/lib/billing";
 import { sendPaymentFailed, sendTrialEnding } from "@/lib/email";
 import { requireEnv, portalGracePeriodDays } from "@/lib/env";
-import { PLANS, formatPrice } from "@/lib/plans";
+import { PLANS, formatPrice, formatPromoPrice } from "@/lib/plans";
 import { fulfillOrder, markOrderPaid } from "@/lib/print-fulfillment";
 import { bookingSessionKind, handleBookingSessionCompleted, handleBookingSessionExpired } from "@/lib/bookings/webhook";
 
@@ -126,6 +126,9 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       const { creator, subscription } = result;
       if (subscription.status !== "trialing" || !subscription.trial_end) return;
       if (subscription.cancel_at_period_end || subscription.cancel_at) return; // no se cobrará
+      // Precio de promoción para los primeros cobros (si se suscribió con prueba).
+      const promo = Boolean(subscription.metadata?.promo_coupon);
+      if (promo) await applyPromoCoupon(subscription);
       const to = await creatorEmail(creator);
       if (!to) return;
       const plan = PLANS[creator.plan];
@@ -133,7 +136,7 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         to,
         businessName: creator.business_name,
         planName: plan.name,
-        price: formatPrice(plan),
+        price: promo ? formatPromoPrice(plan) : formatPrice(plan),
         trialEndsAt: new Date(subscription.trial_end * 1000),
         locale: creator.locale,
       });
