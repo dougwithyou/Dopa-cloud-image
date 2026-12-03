@@ -128,6 +128,20 @@ export type StripeEventRow = {
   processed_at: string | null;
 }
 
+export type AiFeature = "landing_copy" | "contract_draft";
+
+export type AiUsageRow = {
+  id: string;
+  creator_id: string;
+  feature: AiFeature;
+  created_at: string;
+}
+
+export type PlatformAdminRow = {
+  user_id: string;
+  created_at: string;
+}
+
 type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
 export type PrintProductRow = {
@@ -666,6 +680,18 @@ export type Database = {
           },
         ];
       };
+      ai_usage: {
+        Row: AiUsageRow;
+        Insert: Optional<AiUsageRow, "id" | "created_at">;
+        Update: Partial<AiUsageRow>;
+        Relationships: [];
+      };
+      platform_admins: {
+        Row: PlatformAdminRow;
+        Insert: Optional<PlatformAdminRow, "created_at">;
+        Update: Partial<PlatformAdminRow>;
+        Relationships: [];
+      };
       stripe_events: {
         Row: StripeEventRow;
         Insert: Optional<StripeEventRow, "received_at" | "processed_at">;
@@ -832,6 +858,10 @@ export type Database = {
         }[];
       };
       next_invoice_number: { Args: { p_creator_id: string }; Returns: number };
+      consume_ai_credit: {
+        Args: { p_creator_id: string; p_feature: AiFeature; p_limit: number; p_since: string };
+        Returns: { usage_id: string | null; used: number }[];
+      };
       create_booking_hold: {
         Args: {
           p_slot_id: string;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLANS, PROMO_MONTHS, canAddLanding, formatPrice, formatPromoPrice, planFromLookupKey, promoCouponParams } from "./plans.ts";
+import { PLANS, PROMO_MONTHS, TRIAL_AI_CREDITS, aiCreditWindow, canAddLanding, formatPrice, formatPromoPrice, planFromLookupKey, promoCouponParams } from "./plans.ts";
 
 test("precios normales y de promoción", () => {
   assert.deepEqual(
@@ -53,4 +53,23 @@ test("Pro y Agencia: todo ilimitado y sin comisión por reserva", () => {
     assert.equal(plan.clientLimit, null);
   }
   assert.ok(PLANS.high.storageBytes > PLANS.medium.storageBytes);
+});
+
+test("créditos de IA por plan, en la prueba y sin suscripción", () => {
+  assert.deepEqual(Object.values(PLANS).map((p) => p.aiCreditsMonthly), [10, 50, 200]);
+  const now = new Date("2026-12-15T10:00:00Z");
+  const base = { created_at: "2026-12-01T08:00:00Z", trial_ends_at: "2026-12-31T08:00:00Z" };
+  assert.deepEqual(aiCreditWindow({ ...base, plan: "high", subscription_status: "trialing" }, now), {
+    limit: TRIAL_AI_CREDITS,
+    since: "2026-12-01T08:00:00Z",
+    resetsAt: "2026-12-31T08:00:00Z",
+  });
+  assert.deepEqual(aiCreditWindow({ ...base, plan: "medium", subscription_status: "active" }, now), {
+    limit: 50,
+    since: "2026-12-01T00:00:00.000Z",
+    resetsAt: "2027-01-01T00:00:00.000Z",
+  });
+  assert.equal(aiCreditWindow({ ...base, plan: "entry", subscription_status: "past_due" }, now).limit, 10);
+  assert.equal(aiCreditWindow({ ...base, plan: "high", subscription_status: "canceled" }, now).limit, 0);
+  assert.equal(aiCreditWindow({ ...base, plan: "high", subscription_status: "incomplete" }, now).limit, 0);
 });

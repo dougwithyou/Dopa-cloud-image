@@ -651,5 +651,36 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   await db.exec(`reset role;`);
 }
 
+// ---------- Créditos de IA y administradores ----------
+{
+  const since = "2000-01-01T00:00:00Z";
+  const spend = (creator, limit) =>
+    db.query(`select * from public.consume_ai_credit('${creator}', 'landing_copy', ${limit}, '${since}')`);
+  const first = await spend(cA, 2);
+  check("IA: primer crédito gastado", first.rows[0].usage_id !== null && first.rows[0].used === 1);
+  const second = await spend(cA, 2);
+  check("IA: segundo crédito gastado", second.rows[0].usage_id !== null && second.rows[0].used === 2);
+  const third = await spend(cA, 2);
+  check("IA: sin créditos no se gasta más", third.rows[0].usage_id === null && third.rows[0].used === 2);
+  await spend(cB, 5);
+  await as(U.creatorA, async () => {
+    check("IA: el creador ve solo sus usos", (await db.query(`select id from public.ai_usage`)).rows.length === 2);
+    check(
+      "IA: el creador no puede gastar créditos directamente",
+      /permission denied/.test(await fails(`select * from public.consume_ai_credit('${cA}', 'landing_copy', 100, '${since}')`)),
+    );
+    check(
+      "IA: el creador no puede insertar ni borrar usos",
+      /permission denied/.test(await fails(`insert into public.ai_usage (creator_id, feature) values ('${cA}', 'landing_copy')`)) &&
+        /permission denied/.test(await fails(`delete from public.ai_usage`)),
+    );
+    check("Admins: un creador no lee la lista", /permission denied/.test(await fails(`select * from public.platform_admins`)));
+  });
+  await db.exec(`set role anon;`);
+  check("IA: anon no lee usos", /permission denied/.test(await fails(`select * from public.ai_usage`)));
+  check("Admins: anon no lee la lista", /permission denied/.test(await fails(`select * from public.platform_admins`)));
+  await db.exec(`reset role;`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

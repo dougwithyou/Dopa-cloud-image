@@ -10,12 +10,13 @@ import { AiError } from "@/lib/landing/gemini";
 import { aiConfigured } from "@/lib/landing/ai";
 import { generateContractDraft, MAX_CONTRACT_PROMPT_LENGTH } from "@/lib/contracts/ai";
 import { isOwnMediaUrl } from "@/lib/bookings/media-rules";
+import { consumeAiCredit, refundAiCredit, type AiCredits } from "@/lib/ai-credits";
 
 // Contratos del panel de Reservas. Escriben con el cliente de la sesión: RLS
 // limita al creador y los privilegios por columna impiden tocar la firma, el
 // token o la IP (eso solo lo fija el servidor al firmar).
 
-export type ContractState = { error?: string; message?: string; content?: string } | null;
+export type ContractState = { error?: string; message?: string; content?: string; credits?: AiCredits } | null;
 
 async function ctxOrLogin() {
   const ctx = await getCreatorContext();
@@ -156,9 +157,14 @@ export async function draftContractWithAi(prompt: string): Promise<ContractState
   if (!aiConfigured()) return { error: a.notConfigured };
   const text = z.string().trim().min(1).max(MAX_CONTRACT_PROMPT_LENGTH).safeParse(prompt);
   if (!text.success) return { error: t.errors.invalidData };
+  // Un crédito por uso; se devuelve si la IA falla.
+  const spend = await consumeAiCredit(creator, "contract_draft");
+  if (!spend.ok) return { error: a.noCredits, credits: spend.credits };
   try {
-    return { content: await generateContractDraft({ prompt: text.data, studioName: creator.business_name }) };
+    const content = await generateContractDraft({ prompt: text.data, studioName: creator.business_name });
+    return { content, credits: spend.credits };
   } catch (err) {
+    await refundAiCredit(spend.usageId);
     if (err instanceof AiError && err.code === "rate_limited") return { error: a.rateLimited };
     console.error("[contracts/ai]", err instanceof Error ? err.message : err);
     return { error: a.failed };

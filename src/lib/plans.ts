@@ -41,6 +41,8 @@ export interface Plan {
   stripeProductId: string;
   /** Comisión de la plataforma sobre el margen de cada venta de la tienda de impresiones. */
   storeFeePercent: number;
+  /** Usos de la IA al mes ("Rellenar con IA" y "Escribir con IA"). */
+  aiCreditsMonthly: number;
 }
 
 export const PLANS: Record<PlanId, Plan> = {
@@ -60,6 +62,7 @@ export const PLANS: Record<PlanId, Plan> = {
     promoCouponId: "hidopa_promo_entry_v1",
     stripeProductId: "hidopa_cloud_entry",
     storeFeePercent: 15,
+    aiCreditsMonthly: 10,
   },
   medium: {
     id: "medium",
@@ -77,6 +80,7 @@ export const PLANS: Record<PlanId, Plan> = {
     promoCouponId: "hidopa_promo_medium_v1",
     stripeProductId: "hidopa_cloud_medium",
     storeFeePercent: 10,
+    aiCreditsMonthly: 50,
   },
   high: {
     id: "high",
@@ -94,6 +98,7 @@ export const PLANS: Record<PlanId, Plan> = {
     promoCouponId: "hidopa_promo_high_v1",
     stripeProductId: "hidopa_cloud_high",
     storeFeePercent: 0,
+    aiCreditsMonthly: 200,
   },
 };
 
@@ -146,4 +151,35 @@ export function promoCouponParams(plan: Plan) {
 /** Puede crear otra página de reserva con `current` páginas. */
 export function canAddLanding(plan: Plan, current: number): boolean {
   return plan.landingLimit === null || current < plan.landingLimit;
+}
+
+/** Créditos de IA de toda la prueba gratis. */
+export const TRIAL_AI_CREDITS = 5;
+
+export interface AiCreditWindow {
+  /** Créditos del periodo. */
+  limit: number;
+  /** Desde cuándo se cuentan los usos (ISO). */
+  since: string;
+  /** Cuándo vuelven a estar completos (ISO), o null si no aplica. */
+  resetsAt: string | null;
+}
+
+/**
+ * Créditos de IA de un fotógrafo. En la prueba gratis: TRIAL_AI_CREDITS para
+ * toda la prueba (al terminar empiezan los del plan). Con la suscripción al día (o en el periodo de gracia de un
+ * pago fallido): los del plan, por mes calendario (UTC). Sin suscripción: 0.
+ */
+export function aiCreditWindow(
+  creator: { plan: PlanId; subscription_status: string; created_at: string; trial_ends_at: string | null },
+  now = new Date(),
+): AiCreditWindow {
+  const plan = PLANS[creator.plan];
+  if (creator.subscription_status === "trialing") {
+    return { limit: Math.min(TRIAL_AI_CREDITS, plan.aiCreditsMonthly), since: creator.created_at, resetsAt: creator.trial_ends_at };
+  }
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
+  const paying = creator.subscription_status === "active" || creator.subscription_status === "past_due";
+  return { limit: paying ? plan.aiCreditsMonthly : 0, since, resetsAt: paying ? resetsAt : null };
 }

@@ -59,9 +59,9 @@ export const labels = defineMessages(
       changeNote: "Si cambias de plan durante la promoción, el plan nuevo se cobra a su precio normal.",
     },
     planHighlights: {
-      entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "12 % de comisión por reserva", "Solo cobros con tarjeta"],
-      medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales"],
-      high: ["Todo lo de Pro", "1 TB de almacenamiento", "Ideal para agencias y equipos"],
+      entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "12 % de comisión por reserva", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
+      medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales", "50 créditos de IA al mes"],
+      high: ["Todo lo de Pro", "1 TB de almacenamiento", "200 créditos de IA al mes", "Ideal para agencias y equipos"],
     },
   },
   {
@@ -122,9 +122,9 @@ export const labels = defineMessages(
       changeNote: "If you switch plans during the promo, the new plan is billed at its regular price.",
     },
     planHighlights: {
-      entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "12% fee per booking", "Card payments only"],
-      medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments"],
-      high: ["Everything in Pro", "1 TB of storage", "Ideal for agencies and teams"],
+      entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "12% fee per booking", "Card payments only", "10 AI credits a month"],
+      medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments", "50 AI credits a month"],
+      high: ["Everything in Pro", "1 TB of storage", "200 AI credits a month", "Ideal for agencies and teams"],
     },
   },
 );

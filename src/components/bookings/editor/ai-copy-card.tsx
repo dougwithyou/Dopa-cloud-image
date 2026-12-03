@@ -3,26 +3,33 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { LandingCopy } from "@/lib/landing/ai-shared";
+import type { AiCredits } from "@/lib/ai-credits";
+import { AiCreditsNote } from "@/components/bookings/ai-credits-note";
 
 const MAX_BRIEF_LENGTH = 3000;
 
 /**
- * "Rellenar con IA": el fotógrafo escribe un brief y Claude redacta todos los
+ * "Rellenar con IA": el fotógrafo escribe un brief y la IA redacta todos los
  * textos en inglés y español. Llegan al editor sin guardar para revisarlos.
+ * Cada uso gasta un crédito de IA del plan.
  */
 export function AiCopyCard({
   template,
   hasExistingCopy,
   onApply,
+  credits: initialCredits,
 }: {
   template: string;
   hasExistingCopy: boolean;
   onApply: (copy: LandingCopy) => void;
+  credits: AiCredits;
 }) {
   const a = useI18n().t.bookings.editor.ai;
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [credits, setCredits] = useState(initialCredits);
+  const empty = credits.remaining <= 0;
 
   async function generate() {
     if (!brief.trim()) return;
@@ -35,8 +42,10 @@ export function AiCopyCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ brief, template }),
       });
-      const data = (await res.json().catch(() => ({}))) as { copy?: LandingCopy; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { copy?: LandingCopy; error?: string; credits?: AiCredits };
+      if (data.credits) setCredits(data.credits);
       if (!res.ok || !data.copy) {
+        if (data.error === "no_credits") return;
         setResult({
           ok: false,
           text: data.error === "ai_not_configured" ? a.notConfigured : data.error === "rate_limited" ? a.rateLimited : a.failed,
@@ -73,9 +82,10 @@ export function AiCopyCard({
           {result.text}
         </p>
       ) : null}
-      <button type="button" className="btn-primary" disabled={busy || !brief.trim()} onClick={generate}>
+      <button type="button" className="btn-primary" disabled={busy || !brief.trim() || empty} onClick={generate}>
         {busy ? a.generating : a.generate}
       </button>
+      <AiCreditsNote credits={credits} />
     </section>
   );
 }

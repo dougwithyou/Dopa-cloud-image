@@ -6,6 +6,8 @@ import { useI18n } from "@/i18n/client";
 import { DEFAULT_CONTRACT_TEMPLATE, DEFAULT_CONTRACT_TEMPLATE_ES } from "@/lib/contracts/template";
 import { contractMarkdownToHtml } from "@/lib/contracts/markdown";
 import { createContract, draftContractWithAi, sendContract, updateContract } from "@/app/dashboard/bookings/contract-actions";
+import type { AiCredits } from "@/lib/ai-credits";
+import { AiCreditsNote } from "@/components/bookings/ai-credits-note";
 
 type Option = { id: string; label: string };
 
@@ -14,10 +16,12 @@ export function ContractEditor({
   contract,
   bookings = [],
   customers = [],
+  aiCredits,
 }: {
   contract?: { id: string; title: string; content: string; status: "draft" | "sent" };
   bookings?: Option[];
   customers?: Option[];
+  aiCredits: AiCredits;
 }) {
   const { t, locale } = useI18n();
   const c = t.bookings.contracts;
@@ -33,6 +37,7 @@ export function ContractEditor({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
   const [aiPending, runAi] = useTransition();
+  const [credits, setCredits] = useState(aiCredits);
 
   function writeWithAi() {
     if (!prompt.trim()) return;
@@ -40,8 +45,9 @@ export function ContractEditor({
     setMessage(null);
     runAi(async () => {
       const res = await draftContractWithAi(prompt);
+      if (res?.credits) setCredits(res.credits);
       if (res?.content) setContent(res.content);
-      else setMessage({ ok: false, text: res?.error ?? t.bookings.editor.ai.failed });
+      else if (!(res?.credits && res.credits.remaining <= 0)) setMessage({ ok: false, text: res?.error ?? t.bookings.editor.ai.failed });
     });
   }
 
@@ -74,9 +80,10 @@ export function ContractEditor({
           aria-label={c.ai.title}
         />
         <p className="text-xs text-neutral-600">{c.ai.help}</p>
-        <button type="button" className="btn-primary" disabled={aiPending || !prompt.trim()} onClick={writeWithAi}>
+        <button type="button" className="btn-primary" disabled={aiPending || !prompt.trim() || credits.remaining <= 0} onClick={writeWithAi}>
           {aiPending ? c.ai.generating : c.ai.generate}
         </button>
+        <AiCreditsNote credits={credits} />
       </section>
 
       <section className="card space-y-4 p-5">

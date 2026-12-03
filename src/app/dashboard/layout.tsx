@@ -4,14 +4,15 @@ import { requireCreator } from "@/lib/auth";
 import { Logo } from "@/components/logo";
 import { BackHome } from "@/components/back-home";
 import { SubscriptionBanner } from "@/components/subscription-banner";
-import { LogOutIcon, SettingsIcon } from "@/components/icons";
+import { ChartIcon, LogOutIcon, SettingsIcon } from "@/components/icons";
 import { LanguageSwitch } from "@/components/language-switch";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getI18n } from "@/i18n/server";
+import { isPlatformAdmin } from "@/lib/admin/data";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { creator } = await requireCreator();
-  const { t, locale } = await getI18n();
+  const { creator, user } = await requireCreator();
+  const [{ t, locale }, isAdmin] = await Promise.all([getI18n(), isPlatformAdmin(user.id)]);
   // Los correos al fotógrafo salen en el idioma con el que usa el panel.
   if (creator.locale !== locale) {
     await createAdminClient().from("creators").update({ locale }).eq("id", creator.id);
@@ -27,6 +28,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <span className="mr-1 text-neutral-600">
             <LanguageSwitch />
           </span>
+          {isAdmin ? (
+            <Link
+              href="/dashboard/admin"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-dash-yellow transition hover:bg-neutral-950 hover:text-white"
+              title={t.admin.link}
+              aria-label={t.admin.link}
+            >
+              <ChartIcon className="h-[18px] w-[18px]" />
+            </Link>
+          ) : null}
           <Link
             href="/dashboard/billing"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-white transition hover:bg-neutral-950 hover:text-white"

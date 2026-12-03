@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { BusinessNameForm } from "../forms";
 import { CheckIcon } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
+import { getAiCredits } from "@/lib/ai-credits";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -23,7 +24,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const plan = PLANS[creator.plan];
   const days = trialDaysLeft(creator);
   const canceled = creator.subscription_status === "canceled";
-  const usage = await getUsage(creator.id);
+  const [usage, ai] = await Promise.all([getUsage(creator.id), getAiCredits(creator)]);
   const freeBytes = Math.max(0, creator.storage_limit_bytes - usage.storageUsedBytes);
 
   return (
@@ -80,6 +81,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <li key={h} className="flex items-start gap-1.5"><CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-600" />{h}</li>
           ))}
         </ul>
+
+        <div className="rounded-xl bg-dash-blue-soft px-4 py-3 text-sm">
+          <p className="font-semibold">✦ {t.bookings.editor.ai.credits(ai.remaining, ai.limit)}</p>
+          <p className="text-xs text-neutral-600">
+            {ai.trial
+              ? t.bookings.editor.ai.trialNote
+              : ai.resetsAt
+                ? t.bookings.editor.ai.resetsOn(formatDate(ai.resetsAt, locale))
+                : null}
+          </p>
+        </div>
 
         <p className="text-xs text-neutral-500">{t.labels.planPromo.changeNote}</p>
 

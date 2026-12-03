@@ -181,7 +181,7 @@ export const landing = defineMessages(
         },
         {
           title: "IA para tus textos",
-          text: "Describe la sesión y la IA escribe los textos de tu página de reserva o el borrador de tu contrato. Incluida.",
+          text: "Describe la sesión y la IA escribe los textos de tu página de reserva o el borrador de tu contrato. Con créditos incluidos en tu plan.",
           points: [],
         },
         {
@@ -282,7 +282,7 @@ export const landing = defineMessages(
       },
       {
         q: "¿Cómo me ayuda la IA?",
-        a: "Escribe los textos de tu página de reserva a partir de una descripción corta, en español e inglés, y redacta borradores de contratos. Viene incluida en todos los planes.",
+        a: "Escribe los textos de tu página de reserva a partir de una descripción corta, en español e inglés, y redacta borradores de contratos. Viene en todos los planes con créditos al mes: 10 en Starter, 50 en Pro y 200 en Agencia (5 durante la prueba gratis). Cada uso gasta 1 crédito.",
       },
       {
         q: "¿Puedo cambiar lo que escribe la IA?",
@@ -511,7 +511,7 @@ export const landing = defineMessages(
         },
         {
           title: "AI for your copy",
-          text: "Describe the session and AI writes your booking page copy or your contract draft. Included.",
+          text: "Describe the session and AI writes your booking page copy or your contract draft. Credits included in your plan.",
           points: [],
         },
         {
@@ -612,7 +612,7 @@ export const landing = defineMessages(
       },
       {
         q: "How does AI help me?",
-        a: "It writes your booking page copy from a short description, in English and Spanish, and drafts your contracts. It's included in every plan.",
+        a: "It writes your booking page copy from a short description, in English and Spanish, and drafts your contracts. Every plan includes monthly credits: 10 on Starter, 50 on Pro and 200 on Agency (5 during the free trial). Each use spends 1 credit.",
       },
       {
         q: "Can I change what AI writes?",

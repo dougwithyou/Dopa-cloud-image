@@ -8,6 +8,7 @@ import { BackLink } from "@/components/back-home";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { ContractEditor } from "@/components/bookings/contract-editor";
+import { getAiCredits } from "@/lib/ai-credits";
 import { CONTRACT_BADGE } from "@/components/bookings/contract-badge";
 import { deleteContract, voidContract } from "../../contract-actions";
 
@@ -67,7 +68,10 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       ) : contract.status === "void" ? (
         <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-sm text-neutral-600">{c.voided}</p>
       ) : (
-        <ContractEditor contract={{ id: contract.id, title: contract.title, content: contract.content, status: contract.status }} />
+        <ContractEditor
+          contract={{ id: contract.id, title: contract.title, content: contract.content, status: contract.status }}
+          aiCredits={await getAiCredits(creator)}
+        />
       )}
 
       {contract.status === "draft" || contract.status === "sent" ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import type { AiCredits } from "@/lib/ai-credits";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
@@ -155,6 +156,7 @@ export function LandingEditor({
   initialLocationIds,
   initialProductIds,
   publicLink,
+  aiCredits,
 }: {
   page: LandingPageRow;
   locations: Pick<LocationRow, "id" | "name" | "is_active">[];
@@ -163,6 +165,7 @@ export function LandingEditor({
   initialLocationIds: string[];
   initialProductIds: string[];
   publicLink: string | null;
+  aiCredits: AiCredits;
 }) {
   const { t, locale } = useI18n();
   const e = t.bookings.editor;
@@ -239,6 +242,7 @@ export function LandingEditor({
         template={state.template}
         hasExistingCopy={COPY_KEYS.some((k) => state.copy[k].trim() !== "")}
         onApply={(copy) => update((s) => ({ copy: { ...s.copy, ...copy } }))}
+        credits={aiCredits}
       />
 
       <Card title={e.template} help={e.templateHelp}>
