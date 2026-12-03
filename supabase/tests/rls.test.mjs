@@ -158,6 +158,18 @@ await as(U.creatorA, async () => {
   check("Creador A puede crear una publicación con su copy", newPost.rows.length === 1);
   const edited = await db.query(`update public.posts set caption = 'Editado' where id = '${newPost.rows[0].id}' returning caption`);
   check("Creador A puede editar el copy de su publicación", edited.rows[0]?.caption === "Editado");
+  const scheduled = await db.query(
+    `update public.posts set scheduled_date = '2026-12-24', scheduled_time = '10:30' where id = '${newPost.rows[0].id}' returning scheduled_date::text as d, scheduled_time::text as t`,
+  );
+  check(
+    "Creador A puede programar la fecha y hora de su publicación",
+    scheduled.rows[0]?.d === "2026-12-24" && scheduled.rows[0]?.t === "10:30:00",
+    JSON.stringify(scheduled.rows),
+  );
+  check(
+    "La hora sin fecha no se acepta",
+    /posts_time_needs_date/.test(await fails(`update public.posts set scheduled_date = null where id = '${newPost.rows[0].id}'`)),
+  );
   await db.query(`delete from public.posts where id = '${newPost.rows[0].id}'`);
   check(
     "Creador A no puede crear publicaciones en proyectos de B",

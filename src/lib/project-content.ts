@@ -15,6 +15,9 @@ export interface ContentMedia {
 export interface ContentPost {
   id: string;
   caption: string | null;
+  /** Fecha de publicación (YYYY-MM-DD) y hora opcional (HH:MM:SS). */
+  scheduledDate: string | null;
+  scheduledTime: string | null;
   media: ContentMedia[];
 }
 
@@ -33,7 +36,7 @@ export interface ProjectContent {
  */
 export async function loadProjectContent(supabase: SupabaseClient<Database>, projectId: string): Promise<ProjectContent> {
   const [{ data: postRows }, { data: assetRows }] = await Promise.all([
-    supabase.from("posts").select("id, caption, position, created_at").eq("project_id", projectId).order("position").order("created_at"),
+    supabase.from("posts").select("id, caption, position, scheduled_date, scheduled_time, created_at").eq("project_id", projectId).order("position").order("created_at"),
     supabase
       .from("assets")
       .select("id, post_id, kind, r2_key, file_name, size_bytes, position, created_at")
@@ -61,6 +64,8 @@ export async function loadProjectContent(supabase: SupabaseClient<Database>, pro
     .map((p) => ({
       id: p.id,
       caption: p.caption,
+      scheduledDate: p.scheduled_date,
+      scheduledTime: p.scheduled_time,
       media: files
         .filter((f) => f.post_id === p.id)
         .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))

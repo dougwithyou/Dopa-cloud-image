@@ -18,7 +18,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { MediaCarousel } from "@/components/media-carousel";
 import { formatBytes } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
-import { deletePost, moveAsset, removeAssetFromPost, reorderPosts, updatePostCaption } from "../../actions";
+import { deletePost, moveAsset, removeAssetFromPost, reorderPosts, updatePostCaption, updatePostSchedule } from "../../actions";
+import { formatSchedule, shortTime } from "@/lib/post-schedule";
+import { intlLocale } from "@/i18n/config";
 import type { EditorAsset, EditorPost } from "./post-card";
 
 function CarouselIcon() {
@@ -52,6 +54,8 @@ function Thumb({ asset }: { asset: EditorAsset | undefined }) {
 
 /** Contenido visual de una casilla de la cuadrícula. */
 function TileFace({ post, dragging = false }: { post: EditorPost; dragging?: boolean }) {
+  const { locale, t } = useI18n();
+  const noCopy = t.editor.noCopy;
   const first = post.assets[0];
   return (
     <span className={`relative block aspect-[4/5] w-full overflow-hidden bg-neutral-100 ${dragging ? "shadow-2xl ring-4 ring-brand-500" : ""}`}>
@@ -61,7 +65,12 @@ function TileFace({ post, dragging = false }: { post: EditorPost; dragging?: boo
       </span>
       {!post.caption ? (
         <span className="absolute bottom-1.5 left-1.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-semibold text-amber-950">
-          Sin copy
+          {noCopy}
+        </span>
+      ) : null}
+      {post.scheduledDate ? (
+        <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+          {formatSchedule(post.scheduledDate, null, intlLocale(locale))}
         </span>
       ) : null}
     </span>
@@ -90,7 +99,10 @@ function SortableTile({ post, onOpen }: { post: EditorPost; onOpen: () => void }
 /** Popup de una publicación: archivos (orden, quitar), copy y eliminar. */
 function PostModal({ post, index, onClose }: { post: EditorPost; index: number; onClose: () => void }) {
   const [caption, setCaption] = useState(post.caption ?? "");
+  const [date, setDate] = useState(post.scheduledDate ?? "");
+  const [time, setTime] = useState(shortTime(post.scheduledTime));
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const e = useI18n().t.editor;
   const [pending, startTransition] = useTransition();
   const count = post.assets.length;
@@ -112,14 +124,24 @@ function PostModal({ post, index, onClose }: { post: EditorPost; index: number; 
     return fd;
   };
 
-  const saveCaption = () =>
+  const captionDirty = caption.trim() !== (post.caption ?? "").trim();
+  const scheduleDirty = date !== (post.scheduledDate ?? "") || (date ? time : "") !== (post.scheduledDate ? shortTime(post.scheduledTime) : "");
+  const dirty = captionDirty || scheduleDirty;
+
+  const save = () =>
     startTransition(async () => {
-      await updatePostCaption(form({ postId: post.id, caption }));
+      setSaveError(null);
+      if (captionDirty) await updatePostCaption(form({ postId: post.id, caption }));
+      if (scheduleDirty) {
+        const result = await updatePostSchedule(form({ postId: post.id, date, time: date ? time : "" }));
+        if (result?.error) {
+          setSaveError(result.error);
+          return;
+        }
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     });
-
-  const dirty = caption.trim() !== (post.caption ?? "").trim();
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onClick={onClose} role="dialog" aria-modal>
@@ -213,6 +235,42 @@ function PostModal({ post, index, onClose }: { post: EditorPost; index: number; 
               />
               <p className="mt-1 text-right text-[11px] text-neutral-400">{e.igCount(caption.length)}</p>
             </div>
+
+            <fieldset>
+              <legend className="label">{e.scheduleTitle}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs text-neutral-500">
+                  {e.scheduleDate}
+                  <input type="date" className="input mt-1 text-sm" value={date} onChange={(ev) => setDate(ev.target.value)} />
+                </label>
+                <label className="text-xs text-neutral-500">
+                  {e.scheduleTime}
+                  <input
+                    type="time"
+                    className="input mt-1 text-sm"
+                    value={time}
+                    disabled={!date}
+                    onChange={(ev) => setTime(ev.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="text-[11px] text-neutral-400">{e.scheduleHelp}</p>
+                {date ? (
+                  <button
+                    type="button"
+                    className="shrink-0 text-[11px] text-neutral-500 underline"
+                    onClick={() => {
+                      setDate("");
+                      setTime("");
+                    }}
+                  >
+                    {e.scheduleClear}
+                  </button>
+                ) : null}
+              </div>
+            </fieldset>
+            {saveError ? <p className="text-sm text-red-600">{saveError}</p> : null}
           </div>
 
           <footer className="flex items-center justify-between gap-2 border-t border-neutral-200 px-4 py-3">
@@ -231,8 +289,8 @@ function PostModal({ post, index, onClose }: { post: EditorPost; index: number; 
             >
               {e.deletePost}
             </button>
-            <button type="button" className="btn-primary" disabled={pending || !dirty} onClick={saveCaption}>
-              {pending ? e.saving : saved ? e.savedBang : e.saveCaption}
+            <button type="button" className="btn-primary" disabled={pending || !dirty} onClick={save}>
+              {pending ? e.saving : saved ? e.savedBang : e.save}
             </button>
           </footer>
         </div>

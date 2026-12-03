@@ -8,7 +8,7 @@ export const landing = defineMessages(
     navLabel: "Secciones",
     menu: "Menú",
     closeMenu: "Cerrar menú",
-    nav: { features: "Funciones", bookings: "Reservas", ai: "IA", how: "Cómo funciona", pricing: "Precios", faq: "Preguntas" },
+    nav: { features: "Funciones", bookings: "Reservas", content: "Contenido", ai: "IA", how: "Cómo funciona", pricing: "Precios", faq: "Preguntas" },
     signIn: "Entrar",
     tryFree: "Probar gratis",
     hero: {
@@ -80,6 +80,37 @@ export const landing = defineMessages(
       ],
       cta: "Crear mi página de reserva",
     },
+    content: {
+      tag: "Contenido para redes",
+      titleA: "Adiós a la carpeta de Drive.",
+      titleB: "Entrega un feed.",
+      lead: "Si haces el contenido mensual de tus clientes, ya no les mandes una carpeta de Google Drive o Dropbox llena de archivos sueltos y un documento aparte con los copies. Entrégales su mes tal como se verá en Instagram, en una plataforma visual y fácil de usar.",
+      before: {
+        label: "Antes",
+        title: "Contenido diciembre (compartida)",
+        files: ["IMG_4821.JPG", "IMG_4822 (1).JPG", "reel_final_v3.mp4", "carrusel-menu (2).zip", "copies_dic_FINAL_ok.docx"],
+        doubts: ["¿Cuál va primero?", "¿Qué copy es de cuál?", "¿Cuándo lo publico?"],
+      },
+      after: {
+        label: "Con Hi Dopa Cloud",
+        account: "cafelumbre",
+        caption: "Diciembre llegó con menú de temporada ☕✨ Desliza para ver los 5 sabores nuevos y cuéntanos cuál pides primero.",
+        copy: "Copy copiado",
+        scheduled: "Se publica: jue 24 dic · 10:00",
+        tabs: ["Cuadrícula", "Calendario"],
+        month: "diciembre 2026",
+        weekdays: ["L", "M", "M", "J", "V", "S", "D"],
+      },
+      points: [
+        { title: "Cada copy junto a su post", text: "Tu cliente abre el post y copia el texto en un clic. Nada de buscar en otro documento." },
+        { title: "Carruseles como en Instagram", text: "Se deslizan en el orden exacto en que se publican y se guardan todos juntos." },
+        { title: "Fecha y hora de cada post", text: "Programas cuándo sale cada publicación y tu cliente ve su mes en modo calendario." },
+        { title: "Fácil para tu cliente", text: "Sin apps ni contraseñas: lo abre en el celular y guarda en Fotos o descarga todo en un ZIP." },
+      ],
+      cta: "Entregar mi primer feed",
+      srSummary:
+        "En lugar de una carpeta de Drive o Dropbox con archivos sueltos y un documento de copies aparte, tu cliente recibe su feed: cada post con su copy, los carruseles en orden y un calendario con la fecha y hora de publicación.",
+    },
     ai: {
       tag: "IA incluida",
       titleA: "Describe tu sesión.",
@@ -134,9 +165,9 @@ export const landing = defineMessages(
       new: "Nuevo",
       cards: [
         {
-          title: "Galerías y feed de Instagram",
-          text: "Tu cliente ve su sesión en una galería elegante o su contenido del mes tal como quedará en su perfil.",
-          points: ["Descarga todo en un ZIP", "Se guarda directo en Fotos del iPhone", "Copies listos para copiar"],
+          title: "Galerías de fotos con tu marca",
+          text: "Tu cliente ve su sesión en una galería elegante, con tu diseño, y la descarga completa sin complicaciones.",
+          points: ["Descarga todo en un ZIP", "Se guarda directo en Fotos del iPhone", "Tienda de impresiones opcional"],
         },
         {
           title: "Contratos con firma electrónica",
@@ -307,7 +338,7 @@ export const landing = defineMessages(
     navLabel: "Sections",
     menu: "Menu",
     closeMenu: "Close menu",
-    nav: { features: "Features", bookings: "Bookings", ai: "AI", how: "How it works", pricing: "Pricing", faq: "FAQ" },
+    nav: { features: "Features", bookings: "Bookings", content: "Content", ai: "AI", how: "How it works", pricing: "Pricing", faq: "FAQ" },
     signIn: "Sign in",
     tryFree: "Try it free",
     hero: {
@@ -379,6 +410,37 @@ export const landing = defineMessages(
       ],
       cta: "Create my booking page",
     },
+    content: {
+      tag: "Social media content",
+      titleA: "Goodbye, Drive folder.",
+      titleB: "Deliver a feed.",
+      lead: "If you create monthly content for clients, stop sending a Google Drive or Dropbox folder full of loose files plus a separate captions doc. Deliver their month exactly as it will look on Instagram, on a visual platform that's easy to use.",
+      before: {
+        label: "Before",
+        title: "December content (shared)",
+        files: ["IMG_4821.JPG", "IMG_4822 (1).JPG", "reel_final_v3.mp4", "menu-carousel (2).zip", "captions_dec_FINAL_ok.docx"],
+        doubts: ["Which one goes first?", "Which caption goes where?", "When do I post it?"],
+      },
+      after: {
+        label: "With Hi Dopa Cloud",
+        account: "cafelumbre",
+        caption: "December is here with our seasonal menu ☕✨ Swipe to see the 5 new flavors and tell us which one you'll order first.",
+        copy: "Caption copied",
+        scheduled: "Goes live: Thu, Dec 24 · 10:00 AM",
+        tabs: ["Grid", "Calendar"],
+        month: "December 2026",
+        weekdays: ["M", "T", "W", "T", "F", "S", "S"],
+      },
+      points: [
+        { title: "Each caption with its post", text: "Your client opens the post and copies the text in one tap. No digging through another doc." },
+        { title: "Carousels like on Instagram", text: "They swipe in the exact order they'll be posted, and save all together." },
+        { title: "Date and time for every post", text: "Schedule when each post goes live, and your client sees their month in calendar view." },
+        { title: "Easy for your client", text: "No apps or passwords: they open it on their phone and save to Photos or download it all as a ZIP." },
+      ],
+      cta: "Deliver my first feed",
+      srSummary:
+        "Instead of a Drive or Dropbox folder with loose files and a separate captions doc, your client gets their feed: every post with its caption, carousels in order, and a calendar with each post's date and time.",
+    },
     ai: {
       tag: "AI included",
       titleA: "Describe your session.",
@@ -433,9 +495,9 @@ export const landing = defineMessages(
       new: "New",
       cards: [
         {
-          title: "Galleries and Instagram feed",
-          text: "Your client sees their session in an elegant gallery, or their monthly content exactly as it will look on their profile.",
-          points: ["Download everything as a ZIP", "Saves straight to iPhone Photos", "Captions ready to copy"],
+          title: "Branded photo galleries",
+          text: "Your client sees their session in an elegant gallery with your design, and downloads it all without hassle.",
+          points: ["Download everything as a ZIP", "Saves straight to iPhone Photos", "Optional print shop"],
         },
         {
           title: "Contracts with e-signature",

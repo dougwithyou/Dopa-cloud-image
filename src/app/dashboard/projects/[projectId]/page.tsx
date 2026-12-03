@@ -61,7 +61,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   const [{ data: postRows }, { data: assetRows }] = await Promise.all([
     supabase
       .from("posts")
-      .select("id, caption, position, created_at")
+      .select("id, caption, position, scheduled_date, scheduled_time, created_at")
       .eq("project_id", project.id)
       .order("position")
       .order("created_at"),
@@ -84,6 +84,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   const posts: EditorPost[] = (postRows ?? []).map((p) => ({
     id: p.id,
     caption: p.caption,
+    scheduledDate: p.scheduled_date,
+    scheduledTime: p.scheduled_time,
     assets: files
       .filter((f) => f.post_id === p.id)
       .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))

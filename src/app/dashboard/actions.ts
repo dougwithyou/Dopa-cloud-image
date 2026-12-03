@@ -12,6 +12,7 @@ import type { ProjectStatus } from "@/types/database";
 import { validateDesign } from "@/lib/gallery-design";
 import { newShareToken } from "@/lib/share";
 import { getI18n } from "@/i18n/server";
+import { parseSchedule } from "@/lib/post-schedule";
 
 /** Mensajes en el idioma de quien usa el panel. */
 async function msg() {
@@ -439,6 +440,24 @@ export async function updatePostCaption(formData: FormData): Promise<void> {
     .select("project_id")
     .maybeSingle();
   if (post) revalidatePath(`/dashboard/projects/${post.project_id}`);
+}
+
+/** Guarda la fecha (y hora opcional) en que se publicará un post del feed. */
+export async function updatePostSchedule(formData: FormData): Promise<ActionState> {
+  const { supabase, creator } = await ctxOrThrow();
+  const id = Id.safeParse(formData.get("postId"));
+  const schedule = parseSchedule(formData.get("date"), formData.get("time"));
+  if (!id.success || !schedule) return { error: (await msg()).invalidData };
+  const { data: post, error } = await supabase
+    .from("posts")
+    .update({ scheduled_date: schedule.date, scheduled_time: schedule.time })
+    .eq("id", id.data)
+    .eq("creator_id", creator.id)
+    .select("project_id")
+    .maybeSingle();
+  if (error || !post) return { error: (await msg()).invalidData };
+  revalidatePath(`/dashboard/projects/${post.project_id}`);
+  return null;
 }
 
 /** Guarda el orden completo de las publicaciones (arrastrar y soltar en la cuadrícula). */

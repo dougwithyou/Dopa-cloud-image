@@ -22,6 +22,7 @@ import { PhotoFan } from "@/components/landing/photo-fan";
 import { HowSteps } from "@/components/landing/how-steps";
 import { ProcessWave } from "@/components/landing/process-wave";
 import { ContractDraftDemo, PromptBuildDemo } from "@/components/landing/ai-demo";
+import { FeedPostPhone, MiniCalendar, SharedFolderMock } from "@/components/landing/content-visuals";
 import { Reveal } from "@/components/public/landing/Reveal";
 import {
   ArrowRightIcon,
@@ -31,11 +32,15 @@ import {
   ChartIcon,
   CheckIcon,
   CreditCardIcon,
+  GridIcon,
+  LayersIcon,
   LinkIcon,
   MailIcon,
+  PhoneIcon,
   ReceiptIcon,
   SignatureIcon,
   SparklesIcon,
+  TypeIcon,
   UsersIcon,
 } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
@@ -49,6 +54,7 @@ const NAV = [
   { href: "#funciones", key: "features" },
   { href: "#reservas", key: "bookings" },
   { href: "#ia", key: "ai" },
+  { href: "#contenido", key: "content" },
   { href: "#como-funciona", key: "how" },
   { href: "#precios", key: "pricing" },
   { href: "#preguntas", key: "faq" },
@@ -427,6 +433,80 @@ export default async function Home() {
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-neutral-950 transition hover:bg-dash-yellow"
             >
               {L.ai.cta} <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+          </div>
+        </section>
+
+        {/* Contenido para redes: la carpeta de siempre frente al feed que recibe el cliente */}
+        <section id="contenido" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-dash-blue px-5 py-12 text-neutral-950 sm:px-10 sm:py-16">
+          <SquiggleLine className="absolute -right-40 -bottom-28 w-[620px] text-white/15" />
+          <p className="sr-only">{L.content.srSummary}</p>
+          <div className="relative max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-white uppercase">
+              <GridIcon className="h-3.5 w-3.5" /> {L.content.tag}
+            </span>
+            <h2 className="mt-5 text-5xl leading-[1] tracking-[-0.04em] sm:text-6xl">
+              <span className="text-neutral-950/55">{L.content.titleA}</span>
+              <br />
+              <span className="font-semibold">{L.content.titleB}</span>
+            </h2>
+            <p className="mt-5 max-w-xl text-neutral-950/75">{L.content.lead}</p>
+          </div>
+
+          <div className="relative mt-10 grid items-center gap-10 sm:mt-14 lg:grid-cols-[1fr_auto_1.1fr] lg:gap-8">
+            <Reveal>
+              <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-neutral-950/60 uppercase">{L.content.before.label}</p>
+              <SharedFolderMock
+                title={L.content.before.title}
+                files={L.content.before.files}
+                doubts={L.content.before.doubts}
+                className="max-w-[420px] -rotate-1 opacity-90 grayscale"
+              />
+            </Reveal>
+            <span className="mx-auto flex h-12 w-12 rotate-90 items-center justify-center rounded-full bg-white lg:rotate-0" aria-hidden>
+              <ArrowRightIcon className="h-5 w-5" />
+            </span>
+            <div className="relative">
+              <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-neutral-950/60 uppercase">{L.content.after.label}</p>
+              <div className="relative mx-auto w-fit pr-10 sm:pr-24">
+                <FeedPostPhone
+                  account={L.content.after.account}
+                  caption={L.content.after.caption}
+                  copyLabel={L.content.after.copy}
+                  scheduled={L.content.after.scheduled}
+                  tabs={L.content.after.tabs}
+                  className="w-[250px] sm:w-[270px]"
+                />
+                <MiniCalendar
+                  month={L.content.after.month}
+                  weekdays={L.content.after.weekdays}
+                  className="absolute top-28 right-0 w-[150px] rotate-3 sm:w-[190px]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="relative mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {L.content.points.map((point, i) => {
+              const Icon = [TypeIcon, LayersIcon, CalendarIcon, PhoneIcon][i];
+              return (
+                <div key={point.title} className="rounded-[26px] bg-white p-5">
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-full ${i % 2 ? "bg-dash-yellow" : "bg-dash-blue-soft"}`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-5 text-lg leading-tight font-semibold tracking-tight">{point.title}</h3>
+                  <p className="mt-1.5 text-sm text-neutral-600">{point.text}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="relative mt-10 flex justify-start">
+            <Link
+              href="/signup"
+              className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-white hover:text-neutral-950"
+            >
+              {L.content.cta} <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
         </section>

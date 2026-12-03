@@ -7,6 +7,8 @@ import { MediaCarousel } from "@/components/media-carousel";
 import { SaveToPhotosButton, useSaveToPhotosPlatform } from "@/components/save-to-photos";
 import { pad, type ZipEntry } from "@/lib/zip-download";
 import { useI18n } from "@/i18n/client";
+import { intlLocale } from "@/i18n/config";
+import { formatSchedule } from "@/lib/post-schedule";
 
 export interface FeedMedia {
   id: string;
@@ -19,7 +21,31 @@ export interface FeedMedia {
 export interface FeedPostData {
   id: string;
   caption: string | null;
+  /** Fecha de publicación (YYYY-MM-DD) y hora opcional; solo en el feed. */
+  scheduledDate?: string | null;
+  scheduledTime?: string | null;
   media: FeedMedia[];
+}
+
+/** "Se publica: jue 24 dic · 10:30", si el post tiene fecha. */
+export function ScheduleBadge({ post, className = "" }: { post: FeedPostData; className?: string }) {
+  const { locale, t } = useI18n();
+  if (!post.scheduledDate) return null;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 ${className}`}>
+      <CalendarGlyph />
+      {t.gallery.scheduledFor}: {formatSchedule(post.scheduledDate, post.scheduledTime, intlLocale(locale))}
+    </span>
+  );
+}
+
+function CalendarGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  );
 }
 
 export function downloadHref(id: string) {
@@ -122,6 +148,12 @@ export function FeedPost({
       <div className="px-4 pt-3">
         <PostActions post={post} current={current} zipBase={`${zipPrefix}-${g.postSlug}-${pad(index + 1)}`} />
       </div>
+
+      {post.scheduledDate ? (
+        <div className="px-4 pt-3">
+          <ScheduleBadge post={post} />
+        </div>
+      ) : null}
 
       {post.caption ? (
         <p className="whitespace-pre-wrap px-4 pt-3 text-sm">

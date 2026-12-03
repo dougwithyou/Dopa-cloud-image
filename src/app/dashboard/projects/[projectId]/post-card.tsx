@@ -15,6 +15,9 @@ export interface EditorAsset {
 export interface EditorPost {
   id: string;
   caption: string | null;
+  /** Fecha de publicación (YYYY-MM-DD) y hora opcional (HH:MM:SS), solo en el feed. */
+  scheduledDate?: string | null;
+  scheduledTime?: string | null;
   assets: EditorAsset[];
 }
 

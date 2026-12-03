@@ -81,6 +81,10 @@ export type PostRow = {
   project_id: string;
   caption: string | null;
   position: number;
+  /** Día en que se publicará (YYYY-MM-DD), sin zona horaria. */
+  scheduled_date: string | null;
+  /** Hora opcional (HH:MM:SS), solo si hay fecha. */
+  scheduled_time: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -612,7 +616,7 @@ export type Database = {
       };
       posts: {
         Row: PostRow;
-        Insert: Optional<PostRow, "id" | "caption" | "position" | "created_at" | "updated_at">;
+        Insert: Optional<PostRow, "id" | "caption" | "position" | "scheduled_date" | "scheduled_time" | "created_at" | "updated_at">;
         Update: Partial<PostRow>;
         Relationships: [
           {
