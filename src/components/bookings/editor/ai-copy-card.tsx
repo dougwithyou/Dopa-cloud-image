@@ -53,7 +53,7 @@ export function AiCopyCard({
         return;
       }
       onApply(data.copy);
-      setResult({ ok: true, text: a.done });
+      setResult({ ok: true, text: data.copy.included_items?.length ? a.done : `${a.done} ${a.noIncluded}` });
     } catch {
       setResult({ ok: false, text: a.network });
     } finally {

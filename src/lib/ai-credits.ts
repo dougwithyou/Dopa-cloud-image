@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { aiCreditWindow } from "@/lib/plans";
+import { aiCreditWindow, type AiCreditWindow } from "@/lib/plans";
+import { isPlatformAdmin } from "@/lib/admin/data";
 import type { AiFeature, CreatorRow } from "@/types/database";
 
 /** Saldo de créditos de IA que ve el fotógrafo. */
@@ -13,7 +14,15 @@ export interface AiCredits {
   trial: boolean;
 }
 
-type CreditCreator = Pick<CreatorRow, "id" | "plan" | "subscription_status" | "created_at" | "trial_ends_at">;
+type CreditCreator = Pick<CreatorRow, "id" | "user_id" | "plan" | "subscription_status" | "created_at" | "trial_ends_at">;
+
+/** Créditos de los administradores de la plataforma (para probar sin tope). */
+const ADMIN_AI_CREDITS = 1000;
+
+async function windowFor(creator: CreditCreator): Promise<AiCreditWindow> {
+  const w = aiCreditWindow(creator);
+  return (await isPlatformAdmin(creator.user_id)) ? { ...w, limit: ADMIN_AI_CREDITS } : w;
+}
 
 function credits(creator: CreditCreator, limit: number, used: number, resetsAt: string | null): AiCredits {
   return {
@@ -26,7 +35,7 @@ function credits(creator: CreditCreator, limit: number, used: number, resetsAt: 
 }
 
 export async function getAiCredits(creator: CreditCreator): Promise<AiCredits> {
-  const w = aiCreditWindow(creator);
+  const w = await windowFor(creator);
   const { count, error } = await createAdminClient()
     .from("ai_usage")
     .select("id", { count: "exact", head: true })
@@ -44,7 +53,7 @@ export async function consumeAiCredit(
   creator: CreditCreator,
   feature: AiFeature,
 ): Promise<{ ok: true; usageId: string; credits: AiCredits } | { ok: false; credits: AiCredits }> {
-  const w = aiCreditWindow(creator);
+  const w = await windowFor(creator);
   const { data, error } = await createAdminClient().rpc("consume_ai_credit", {
     p_creator_id: creator.id,
     p_feature: feature,

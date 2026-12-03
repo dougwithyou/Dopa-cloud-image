@@ -31,6 +31,7 @@ export async function POST(req: Request) {
       studioName: ctx.creator.business_name,
       templateLabel: getTemplate(parsed.data.template)?.label ?? "General",
     });
+    console.info(`[landings/generate] listo: ${copy.included_items.length} puntos en "Qué incluye"`);
     return NextResponse.json({ copy, credits: spend.credits });
   } catch (err) {
     await refundAiCredit(spend.usageId);
