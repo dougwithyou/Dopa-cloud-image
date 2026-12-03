@@ -116,6 +116,7 @@ def horizontal_ancho(S):
 
 # --- Instagram ---------------------------------------------------------------
 INSTAGRAM = "@hidopastudio"
+WEB = "www.hidopastudio.com"
 
 
 def _rrect(x, y, w, r):
@@ -137,14 +138,17 @@ def icono_instagram(x, y, lado, color):
             f'<path fill="{color}" d="{_circ(x + lado * 0.76, y + lado * 0.24, lado * 0.065)}"/>')
 
 
-def instagram(cx, y_cap, cap, color):
-    """Ícono + @hidopastudio, centrado en cx. Devuelve (svg, alto)."""
-    t = chico(INSTAGRAM, "Medium", 0.02)
+def contacto(cx, y_cap, cap, color):
+    """Ícono + @hidopastudio y, debajo, www.hidopastudio.com; centrado en cx.
+    Devuelve (svg, alto desde y_cap - (lado - cap) / 2)."""
+    t, w2 = chico(INSTAGRAM, "Medium", 0.02), chico(WEB, "Medium", 0.02)
     lado, sep = cap * 1.25, cap * 0.55
     w = lado + sep + t.ancho(cap)
     x = cx - w / 2
     top = y_cap - (lado - cap) / 2
-    return icono_instagram(x, top, lado, color) + t.svg(x + lado + sep, y_cap, cap, color), lado
+    y2 = y_cap + cap * 2.1
+    return (icono_instagram(x, top, lado, color) + t.svg(x + lado + sep, y_cap, cap, color)
+            + w2.svg(cx - w2.ancho(cap) / 2, y2, cap, color)), (y2 + cap) - top
 
 
 # --- Concepto A · Visor de cámara ----------------------------------------------
@@ -212,8 +216,8 @@ def piezas():
         c2 = 320 / PHOTO.ancho(1)
         p[f"B-sello-manga-{suf}"] = (svg(320, c2, PHOTO.svg(0, 0, c2, c)), 300)
         cuerpo, alto = apilado(550, 0, 1100, c)
-        ig, ig_alto = instagram(550, alto + 95 + (40 * 1.25 - 40) / 2, 40, c)
-        alto += 95 + ig_alto + 12  # margen para la p de @hidopastudio
+        ig, ig_alto = contacto(550, alto + 95 + (40 * 1.25 - 40) / 2, 40, c)
+        alto += 95 + ig_alto + 12  # margen para las letras que bajan (p)
         p[f"B-sello-espalda-{suf}"] = (svg(1100, alto, cuerpo + ig), 300)
     # Yeti 20 oz, grabado láser (negro = se graba)
     cuerpo, alto = apilado(130, 0, 260, "#000000")

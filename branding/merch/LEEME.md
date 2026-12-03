@@ -12,6 +12,6 @@ de franela y vaso, en `archivos/`: SVG (vector, sin fuentes) y PNG transparente 
 | A · Visor, nuca | `A-visor-nuca-*` | 3 × 0.76 in | a 1.5 in del cuello |
 | B · Sello XL, pecho | `B-sello-pecho-*` | 3.5 × 2.7 in | pecho izquierdo, a 3 in del cuello |
 | B · Sello XL, manga | `B-sello-manga-*` | 3.2 × 0.19 in | manga derecha, paralela al ruedo |
-| B · Sello XL, espalda (con @hidopastudio) | `B-sello-espalda-*` | 11 × 10 in | centrado, a 3 in del cuello |
+| B · Sello XL, espalda (con @hidopastudio y www.hidopastudio.com) | `B-sello-espalda-*` | 11 × 10.9 in | centrado, a 3 in del cuello |
 | Yeti 20 oz, frente | `yeti-frente-grabado` | 2.6 × 2 in | opuesto al asa (negro = se graba) |
 | Yeti 20 oz, reverso | `yeti-reverso-grabado` | 2.3 × 0.58 in | lado del asa |
