@@ -172,10 +172,9 @@ def piezas():
         S = 300 / horizontal_ancho(1)
         cuerpo, w, h = horizontal(0, 0, S, c)
         p[f"A-visor-nuca-{suf}"] = (svg(w, h, cuerpo), 300)
-        # B · Sello XL: pecho 4 in, manga 3.2 in, espalda 11 in
-        S = 400 / horizontal_ancho(1)
-        cuerpo, w, h = horizontal(0, 0, S, c)
-        p[f"B-sello-pecho-{suf}"] = (svg(w, h, cuerpo), 300)
+        # B · Sello XL: pecho (el mismo logo apilado de la espalda, a 4 in), manga 3.2 in, espalda 11 in
+        cuerpo, alto = apilado(200, 0, 400, c)
+        p[f"B-sello-pecho-{suf}"] = (svg(400, alto, cuerpo), 300)
         c2 = 320 / PHOTO.ancho(1)
         p[f"B-sello-manga-{suf}"] = (svg(320, c2, PHOTO.svg(0, 0, c2, c)), 300)
         cuerpo, alto = apilado(550, 0, 1100, c)
