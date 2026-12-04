@@ -219,6 +219,10 @@ def piezas():
         ig, ig_alto = contacto(550, alto + 95 + (40 * 1.25 - 40) / 2, 40, c)
         alto += 95 + ig_alto + 12  # margen para las letras que bajan (p)
         p[f"B-sello-espalda-{suf}"] = (svg(1100, alto, cuerpo + ig), 300)
+        # Hoodie: pecho y espalda iguales a la franela B (B-sello-pecho, B-sello-espalda);
+        # propio del hoodie, PHOTO & VIDEO a lo largo de la manga (10 in, se imprime en vertical)
+        c3 = 1000 / PHOTO.ancho(1)
+        p[f"hoodie-manga-{suf}"] = (svg(1000, c3, PHOTO.svg(0, 0, c3, c)), 300)
     # Yeti 20 oz, grabado láser (negro = se graba)
     cuerpo, alto = apilado(130, 0, 260, "#000000")
     p["yeti-frente-grabado"] = (svg(260, alto, cuerpo), 600)
