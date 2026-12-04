@@ -115,7 +115,7 @@ def horizontal_ancho(S):
 
 
 # --- Instagram ---------------------------------------------------------------
-INSTAGRAM = "@hidopastudio"
+INSTAGRAM = "hidopastudio"  # sin @: el ícono ya dice que es Instagram
 WEB = "www.hidopastudio.com"
 
 
@@ -139,7 +139,7 @@ def icono_instagram(x, y, lado, color):
 
 
 def contacto(cx, y_cap, cap, color):
-    """Ícono + @hidopastudio y, debajo, www.hidopastudio.com; centrado en cx.
+    """Ícono + hidopastudio y, debajo, www.hidopastudio.com; centrado en cx.
     Devuelve (svg, alto desde y_cap - (lado - cap) / 2)."""
     t, w2 = chico(INSTAGRAM, "Medium", 0.02), chico(WEB, "Medium", 0.02)
     lado, sep = cap * 1.25, cap * 0.55
