@@ -695,6 +695,12 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   const first = await claim();
   check("Versiones: el servidor toma la foto", first.rows.length === 1 && first.rows[0].r2_key === "var1");
   check("Versiones: no se toma dos veces a la vez", (await claim()).rows.length === 0);
+  await db.exec(`reset role; update public.assets set variants_at = now(), variants_claimed_at = null where id = '${varId}'; set role service_role;`);
+  check("Versiones: una foto al día no se vuelve a procesar", (await claim()).rows.length === 0);
+  const upgrade = await db.query(`select * from public.claim_asset_variants('${varId}', 2)`);
+  check("Versiones: una foto con versiones viejas se completa (versión para redes)", upgrade.rows.length === 1);
+  await db.exec(`reset role; update public.assets set variants_version = 2, variants_claimed_at = null where id = '${varId}'; set role service_role;`);
+  check("Versiones: con la versión nueva ya no se procesa", (await db.query(`select * from public.claim_asset_variants('${varId}', 2)`)).rows.length === 0);
   await db.exec(`reset role;`);
   await as(U.creatorA, async () => {
     check(

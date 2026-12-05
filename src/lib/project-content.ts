@@ -14,6 +14,8 @@ export interface ContentMedia {
   thumbUrl: string;
   /** Vista previa para la foto abierta (o el original si aún no existe). */
   previewUrl: string;
+  /** Versión "para redes" (JPEG de 2000 px), si ya existe. */
+  socialUrl?: string;
 }
 
 export interface ContentPost {
@@ -43,7 +45,7 @@ export async function loadProjectContent(supabase: SupabaseClient<Database>, pro
     supabase.from("posts").select("id, caption, position, scheduled_date, scheduled_time, created_at").eq("project_id", projectId).order("position").order("created_at"),
     supabase
       .from("assets")
-      .select("id, post_id, kind, r2_key, file_name, size_bytes, position, created_at, variants_at, variants_attempts")
+      .select("id, post_id, kind, r2_key, file_name, size_bytes, position, created_at, variants_at, variants_attempts, variants_version")
       .eq("project_id", projectId)
       .eq("upload_status", "complete")
       .order("created_at"),

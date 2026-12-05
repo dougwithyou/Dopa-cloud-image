@@ -67,7 +67,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       .order("created_at"),
     supabase
       .from("assets")
-      .select("id, post_id, kind, r2_key, file_name, size_bytes, upload_status, position, created_at, variants_at, variants_attempts")
+      .select("id, post_id, kind, r2_key, file_name, size_bytes, upload_status, position, created_at, variants_at, variants_attempts, variants_version")
       .eq("project_id", project.id)
       .order("created_at"),
   ]);

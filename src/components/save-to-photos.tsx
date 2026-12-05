@@ -23,7 +23,7 @@ export interface ShareableMedia {
 }
 
 /** Más de esto no se carga en memoria del teléfono: se usa la descarga normal. */
-const MAX_SHARE_BYTES = 500 * 1024 * 1024;
+export const MAX_SHARE_BYTES = 500 * 1024 * 1024;
 
 type Platform = "ios" | "android" | null;
 

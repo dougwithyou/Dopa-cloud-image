@@ -2,10 +2,10 @@ import "server-only";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteObject, getObjectBuffer, putObject, signDownloadUrl } from "@/lib/r2";
-import { variantKey, VARIANT_CONTENT_TYPE, type VariantName } from "@/lib/image-variants";
+import { hasVariant, variantKey, VARIANT_NAMES, VARIANT_SPECS, VARIANTS_VERSION } from "@/lib/image-variants";
 import type { AssetRow } from "@/types/database";
 
-type VariantAsset = Pick<AssetRow, "id" | "kind" | "r2_key" | "variants_at">;
+type VariantAsset = Pick<AssetRow, "id" | "kind" | "r2_key" | "variants_at"> & { variants_version?: number | null };
 
 export interface MediaUrls {
   /** Original (descargas, ZIP, impresiones). */
@@ -14,6 +14,8 @@ export interface MediaUrls {
   thumbUrl: string;
   /** Foto abierta: vista previa si ya existe; si no, el original. */
   previewUrl: string;
+  /** Descarga "para redes" (JPEG de 2000 px), solo si ya existe. */
+  socialUrl?: string;
 }
 
 /**
@@ -22,23 +24,26 @@ export interface MediaUrls {
  */
 export async function signMediaUrls(asset: VariantAsset, opts: { stableForDay?: boolean } = {}): Promise<MediaUrls> {
   const url = await signDownloadUrl(asset.r2_key, { disposition: "inline", stableForDay: opts.stableForDay });
-  if (asset.kind !== "photo" || !asset.variants_at) return { url, thumbUrl: url, previewUrl: url };
-  const [thumbUrl, previewUrl] = await Promise.all(
-    (["thumb", "preview"] as VariantName[]).map((v) => signDownloadUrl(variantKey(asset.r2_key, v), { stableForDay: true })),
-  );
-  return { url, thumbUrl, previewUrl };
+  if (!hasVariant(asset, "thumb")) return { url, thumbUrl: url, previewUrl: url };
+  const sign = (v: "thumb" | "preview" | "social") => signDownloadUrl(variantKey(asset.r2_key, v), { stableForDay: true });
+  const [thumbUrl, previewUrl, socialUrl] = await Promise.all([
+    sign("thumb"),
+    sign("preview"),
+    hasVariant(asset, "social") ? sign("social") : undefined,
+  ]);
+  return { url, thumbUrl, previewUrl, ...(socialUrl ? { socialUrl } : {}) };
 }
 
-/** Crea la miniatura y la vista previa de una foto. Devuelve true si quedaron listas. */
+/** Crea todas las versiones de una foto. Devuelve true si quedaron listas. */
 export async function generateAssetVariants(assetId: string): Promise<boolean> {
   const admin = createAdminClient();
-  const { data: claimed, error } = await admin.rpc("claim_asset_variants", { p_asset_id: assetId });
+  const { data: claimed, error } = await admin.rpc("claim_asset_variants", { p_asset_id: assetId, p_version: VARIANTS_VERSION });
   if (error) {
     console.error("[variants] claim", assetId, error.message);
     return false;
   }
   const asset = claimed?.[0];
-  if (!asset) return false; // ya está lista, en proceso, no es foto o falló 3 veces
+  if (!asset) return false; // ya está al día, en proceso, no es foto o falló 3 veces
   try {
     const started = Date.now();
     // sharp se carga solo aquí: las páginas que muestran fotos no lo necesitan.
@@ -46,11 +51,20 @@ export async function generateAssetVariants(assetId: string): Promise<boolean> {
     const original = await getObjectBuffer(asset.r2_key);
     const variants = await renderVariants(original);
     await Promise.all(
-      (Object.keys(variants) as VariantName[]).map((v) => putObject(variantKey(asset.r2_key, v), variants[v], VARIANT_CONTENT_TYPE)),
+      VARIANT_NAMES.map((v) => putObject(variantKey(asset.r2_key, v), variants[v], VARIANT_SPECS[v].contentType)),
     );
-    await admin.from("assets").update({ variants_at: new Date().toISOString(), variants_claimed_at: null }).eq("id", asset.id);
+    await admin
+      .from("assets")
+      .update({
+        variants_at: new Date().toISOString(),
+        variants_version: VARIANTS_VERSION,
+        variants_attempts: 0,
+        variants_claimed_at: null,
+      })
+      .eq("id", asset.id);
+    const kb = (b: Buffer) => `${(b.length / 1e3).toFixed(0)} KB`;
     console.info(
-      `[variants] ${asset.id}: ${(original.length / 1e6).toFixed(1)} MB → ${(variants.preview.length / 1e3).toFixed(0)} KB / ${(variants.thumb.length / 1e3).toFixed(0)} KB en ${Date.now() - started} ms`,
+      `[variants] ${asset.id}: ${(original.length / 1e6).toFixed(1)} MB → vista ${kb(variants.preview)} / miniatura ${kb(variants.thumb)} / redes ${kb(variants.social)} en ${Date.now() - started} ms`,
     );
     return true;
   } catch (err) {
@@ -61,8 +75,9 @@ export async function generateAssetVariants(assetId: string): Promise<boolean> {
 }
 
 /**
- * Procesa fotos que todavía no tienen sus versiones (las subidas antes de esta
- * función o las que fallaron), de una en una, hasta el límite o el tiempo dado.
+ * Procesa fotos a las que les falta alguna versión (las subidas antes de esta
+ * función, las de una versión anterior o las que fallaron), de a dos a la vez,
+ * hasta el límite o el tiempo dado.
  */
 export async function generatePendingVariants(opts: { projectId?: string; limit?: number; budgetMs?: number } = {}): Promise<number> {
   const deadline = Date.now() + (opts.budgetMs ?? 45_000);
@@ -71,7 +86,7 @@ export async function generatePendingVariants(opts: { projectId?: string; limit?
     .select("id")
     .eq("kind", "photo")
     .eq("upload_status", "complete")
-    .is("variants_at", null)
+    .or(`variants_at.is.null,variants_version.lt.${VARIANTS_VERSION}`)
     .lt("variants_attempts", 3)
     .order("created_at")
     .limit(opts.limit ?? 25);
@@ -81,11 +96,15 @@ export async function generatePendingVariants(opts: { projectId?: string; limit?
     console.error("[variants] pendientes", error.message);
     return 0;
   }
+  const queue = (data ?? []).map((r) => r.id);
   let done = 0;
-  for (const { id } of data ?? []) {
-    if (Date.now() > deadline) break;
-    if (await generateAssetVariants(id)) done++;
-  }
+  const worker = async () => {
+    for (let id = queue.shift(); id; id = queue.shift()) {
+      if (Date.now() > deadline) return;
+      if (await generateAssetVariants(id)) done++;
+    }
+  };
+  await Promise.all([worker(), worker()]);
   return done;
 }
 
@@ -93,12 +112,17 @@ export async function generatePendingVariants(opts: { projectId?: string; limit?
  * Si a alguna foto de la lista le faltan sus versiones, las crea después de
  * responder (no hace esperar a quien mira la galería).
  */
-export function scheduleMissingVariants(projectId: string, assets: Pick<AssetRow, "kind" | "variants_at" | "variants_attempts">[]): void {
-  if (!assets.some((a) => a.kind === "photo" && !a.variants_at && a.variants_attempts < 3)) return;
+export function scheduleMissingVariants(
+  projectId: string,
+  assets: (Pick<AssetRow, "kind" | "variants_at" | "variants_attempts"> & { variants_version?: number | null })[],
+): void {
+  const missing = (a: (typeof assets)[number]) =>
+    a.kind === "photo" && (!a.variants_at || (a.variants_version ?? 1) < VARIANTS_VERSION) && a.variants_attempts < 3;
+  if (!assets.some(missing)) return;
   after(() => generatePendingVariants({ projectId }).then(() => undefined));
 }
 
 /** Borra las versiones livianas de una foto (al borrar el archivo). */
 export async function deleteAssetVariants(r2Key: string): Promise<void> {
-  await Promise.all((["thumb", "preview"] as VariantName[]).map((v) => deleteObject(variantKey(r2Key, v)).catch(() => undefined)));
+  await Promise.all(VARIANT_NAMES.map((v) => deleteObject(variantKey(r2Key, v)).catch(() => undefined)));
 }

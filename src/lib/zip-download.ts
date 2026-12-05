@@ -10,7 +10,10 @@ export interface ZipEntry {
   name: string;
   url?: string;
   text?: string;
+  /** Tamaño exacto en bytes (va en el ZIP); omitirlo si no se conoce. */
   size?: number;
+  /** Tamaño aproximado, solo para la barra de progreso (cuando no hay size). */
+  approxSize?: number;
   /** Para la descarga individual de respaldo. */
   downloadHref?: string;
 }
@@ -59,7 +62,7 @@ export async function downloadAll(
   zipName: string,
   onProgress: (fraction: number) => void,
 ): Promise<"zip" | "individual" | "canceled"> {
-  const totalBytes = entries.reduce((n, e) => n + (e.size ?? 0), 0) || 1;
+  const totalBytes = entries.reduce((n, e) => n + (e.size ?? e.approxSize ?? 0), 0) || 1;
   const picker = (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
 
   // El diálogo de guardado debe abrirse en respuesta directa al clic.

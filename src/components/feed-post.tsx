@@ -21,6 +21,8 @@ export interface FeedMedia {
   thumbUrl?: string;
   /** Vista previa para la foto abierta (si existe). */
   previewUrl?: string;
+  /** Versión "para redes" (JPEG de 2000 px), si existe. */
+  socialUrl?: string;
 }
 
 /** Imagen para una cuadrícula: la miniatura liviana o, si no hay, el original. */

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
 import { signDownloadUrl } from "@/lib/r2";
+import { hasVariant, socialFileName, variantKey } from "@/lib/image-variants";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
  * con la sesión del usuario, así que RLS decide si puede verlo (para clientes
  * incluye: proyecto publicado + portal abierto / periodo de gracia).
  * Responde con un redirect a una URL prefirmada de R2 de corta duración.
+ * ?v=social entrega la versión para redes (JPEG de 2000 px) si existe.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ assetId: string }> }) {
   const { assetId } = await params;
@@ -17,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ asse
 
   const { data: asset } = await supabase
     .from("assets")
-    .select("id, kind, r2_key, file_name, upload_status")
+    .select("id, kind, r2_key, file_name, upload_status, variants_at, variants_version")
     .eq("id", assetId)
     .maybeSingle();
 
@@ -26,8 +28,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ asse
   }
 
   const inline = req.nextUrl.searchParams.get("inline") === "1";
-  const url = await signDownloadUrl(asset.r2_key, {
-    fileName: asset.file_name,
+  const social = req.nextUrl.searchParams.get("v") === "social" && hasVariant(asset, "social");
+  const url = await signDownloadUrl(social ? variantKey(asset.r2_key, "social") : asset.r2_key, {
+    fileName: social ? socialFileName(asset.file_name) : asset.file_name,
     disposition: inline ? "inline" : "attachment",
     expiresIn: 300,
   });

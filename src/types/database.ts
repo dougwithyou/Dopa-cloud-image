@@ -108,6 +108,7 @@ export type AssetRow = {
   variants_at: string | null;
   variants_attempts: number;
   variants_claimed_at: string | null;
+  variants_version: number;
 }
 
 /** Contacto registrado al entrar a una galería por enlace. */
@@ -650,7 +651,7 @@ export type Database = {
         Row: AssetRow;
         Insert: Optional<
           AssetRow,
-          "id" | "post_id" | "r2_upload_id" | "size_bytes" | "upload_status" | "position" | "created_at" | "completed_at" | "variants_at" | "variants_attempts" | "variants_claimed_at"
+          "id" | "post_id" | "r2_upload_id" | "size_bytes" | "upload_status" | "position" | "created_at" | "completed_at" | "variants_at" | "variants_attempts" | "variants_claimed_at" | "variants_version"
         >;
         Update: Partial<AssetRow>;
         Relationships: [
@@ -862,7 +863,7 @@ export type Database = {
         }[];
       };
       next_invoice_number: { Args: { p_creator_id: string }; Returns: number };
-      claim_asset_variants: { Args: { p_asset_id: string }; Returns: { id: string; r2_key: string }[] };
+      claim_asset_variants: { Args: { p_asset_id: string; p_version?: number }; Returns: { id: string; r2_key: string }[] };
       consume_ai_credit: {
         Args: { p_creator_id: string; p_feature: AiFeature; p_limit: number; p_since: string };
         Returns: { usage_id: string | null; used: number }[];

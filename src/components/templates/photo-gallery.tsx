@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { DownloadAllButton } from "@/components/download-all-button";
+import { DownloadDialog } from "@/components/download-dialog";
 import { downloadHref as defaultDownloadHref, previewSrc, thumbSrc, type FeedMedia } from "@/components/feed-post";
 import { pad, slugify, type ZipEntry } from "@/lib/zip-download";
-import { SaveToPhotosButton, useSaveToPhotosPlatform } from "@/components/save-to-photos";
+import { useSaveToPhotosPlatform } from "@/components/save-to-photos";
+import { hrefWithQuality, pickFile, zipFileName, type DownloadQuality } from "@/lib/download-choice";
 import { BuyPrintDialog, CartButton } from "@/components/store/buy-print-dialog";
 import { StoreSheet } from "@/components/store/store-sheet";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -56,14 +57,18 @@ function Lightbox({
   index,
   onClose,
   onNavigate,
-  hrefFor,
+  onDownload,
+  paused,
   store,
 }: {
   items: FeedMedia[];
   index: number;
   onClose: () => void;
   onNavigate: (i: number) => void;
-  hrefFor: (id: string) => string;
+  /** Abre "Descargar" (para impresión o redes) con esta foto. */
+  onDownload: (m: FeedMedia) => void;
+  /** Hay un diálogo encima: el visor no responde al teclado. */
+  paused: boolean;
   store?: StoreConfig | null;
 }) {
   const g = useI18n().t.gallery;
@@ -83,7 +88,7 @@ function Lightbox({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (buying) return;
+      if (buying || paused) return;
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") next();
       if (e.key === "ArrowLeft") prev();
@@ -125,17 +130,15 @@ function Lightbox({
               {g.buyPrint}
             </button>
           ) : null}
-          <SaveToPhotosButton
-            media={[item]}
-            className={canBuy ? "rounded-full border border-white/30 px-3 py-1.5 text-xs hover:bg-white/10" : "rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900"}
-          />
-          <a
-            href={hrefFor(item.id)}
-            download
-            className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-xs hover:bg-white/10"
+          <button
+            type="button"
+            onClick={() => onDownload(item)}
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs ${
+              canBuy ? "border border-white/30 hover:bg-white/10" : "bg-white font-semibold text-neutral-900"
+            }`}
           >
             <DownloadIcon /> <span className={canBuy ? "hidden sm:inline" : ""}>{g.download}</span>
-          </a>
+          </button>
           <button type="button" onClick={onClose} aria-label={g.close} className="px-2 text-3xl leading-none text-white/80 hover:text-white">
             ×
           </button>
@@ -273,13 +276,13 @@ function Masonry({
   offset,
   design,
   onOpen,
-  hrefFor,
+  onDownload,
 }: {
   items: FeedMedia[];
   offset: number;
   design: GalleryDesign;
   onOpen: (index: number) => void;
-  hrefFor: (id: string) => string;
+  onDownload: (m: FeedMedia) => void;
 }) {
   const g = useI18n().t.gallery;
   const { ref, count: columnCount } = useColumnCount(design.size);
@@ -308,14 +311,14 @@ function Masonry({
                 )}
               </button>
               {mobile ? null : (
-              <a
-                href={hrefFor(m.id)}
-                download
+              <button
+                type="button"
+                onClick={() => onDownload(m)}
                 aria-label={g.downloadName(m.file_name)}
                 className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-neutral-900 opacity-100 shadow transition sm:opacity-0 sm:group-hover:opacity-100"
               >
                 <DownloadIcon />
-              </a>
+              </button>
               )}
             </div>
           ))}
@@ -360,6 +363,8 @@ export function PhotoGalleryTemplate({
   const palette = PALETTES[design.palette];
   const [open, setOpen] = useState<number | null>(null);
   const [shopping, setShopping] = useState(false);
+  /** Archivos del diálogo "Descargar" abierto (toda la galería o una foto). */
+  const [downloading, setDownloading] = useState<FeedMedia[] | null>(null);
   const hrefFor = (id: string) => (downloadBase ? `${downloadBase}${id}` : defaultDownloadHref(id));
 
   // Secciones: escenas con fotos y, al final, las fotos sin escena.
@@ -375,14 +380,20 @@ export function PhotoGalleryTemplate({
   const cover = ordered.find((m) => m.id === design.coverAssetId) ?? ordered.find((m) => m.kind === "photo") ?? ordered[0];
   const zipPrefix = slugify(title);
   const multi = withMedia.length > 0;
-  const entries: ZipEntry[] = sections.flatMap((s, si) =>
-    s.media.map((m, i) => ({
-      name: `${multi ? `${pad(si + 1)}-${slugify(s.title)}/` : ""}${pad(i + 1, 3)}-${m.file_name}`,
-      url: m.url,
-      size: m.size_bytes,
-      downloadHref: hrefFor(m.id),
-    })),
-  );
+  // ZIP con carpetas por escena; para redes, las versiones de 2000 px.
+  const entriesFor = (quality: DownloadQuality): ZipEntry[] =>
+    sections.flatMap((s, si) =>
+      s.media.map((m, i) => {
+        const f = pickFile(m, quality);
+        return {
+          name: `${multi ? `${pad(si + 1)}-${slugify(s.title)}/` : ""}${pad(i + 1, 3)}-${f.fileName}`,
+          url: f.url,
+          size: f.size,
+          approxSize: f.approxSize,
+          downloadHref: hrefWithQuality(hrefFor(m.id), quality),
+        };
+      }),
+    );
   const ts = titleStyle(design);
   let offset = 0;
 
@@ -418,18 +429,15 @@ export function PhotoGalleryTemplate({
               className="btn shrink-0 rounded-none border border-current px-3 py-2 text-[11px] uppercase tracking-widest"
             />
           ) : null}
-          <SaveToPhotosButton
-            media={ordered}
-            label={g.saveToPhotos}
-            className="btn rounded-none border border-current px-3 py-2 text-[11px] uppercase tracking-widest"
-          />
-          <DownloadAllButton
-            entries={entries}
-            zipName={`${zipPrefix}.zip`}
-            label={g.downloadAll}
-            className="btn shrink-0 rounded-none px-3 py-2 text-[11px] uppercase tracking-widest sm:px-4 sm:text-xs"
+          <button
+            type="button"
+            onClick={() => setDownloading(ordered)}
+            disabled={ordered.length === 0}
+            className="btn shrink-0 whitespace-nowrap rounded-none px-3 py-2 text-[11px] uppercase tracking-widest sm:px-4 sm:text-xs"
             style={{ background: palette.text, color: palette.bg }}
-          />
+          >
+            {g.downloadOpen}
+          </button>
           </div>
         </div>
         {multi ? (
@@ -459,7 +467,7 @@ export function PhotoGalleryTemplate({
                     {s.title}
                   </h2>
                 ) : null}
-                <Masonry items={s.media} offset={start} design={design} onOpen={setOpen} hrefFor={hrefFor} />
+                <Masonry items={s.media} offset={start} design={design} onOpen={setOpen} onDownload={(m) => setDownloading([m])} />
               </div>
             );
           })
@@ -471,7 +479,26 @@ export function PhotoGalleryTemplate({
         <LanguageSwitch className="tracking-wide" />
       </footer>
 
-      {open !== null ? <Lightbox items={ordered} index={open} onClose={() => setOpen(null)} onNavigate={setOpen} hrefFor={hrefFor} store={store} /> : null}
+      {open !== null ? (
+        <Lightbox
+          items={ordered}
+          index={open}
+          onClose={() => setOpen(null)}
+          onNavigate={setOpen}
+          onDownload={(m) => setDownloading([m])}
+          paused={downloading !== null}
+          store={store}
+        />
+      ) : null}
+      {downloading ? (
+        <DownloadDialog
+          media={downloading}
+          entriesFor={entriesFor}
+          zipNameFor={(q) => zipFileName(zipPrefix, q, g.dlZipSuffix)}
+          hrefFor={hrefFor}
+          onClose={() => setDownloading(null)}
+        />
+      ) : null}
       {shopping && store ? <StoreSheet store={store} media={ordered} onClose={() => setShopping(false)} /> : null}
     </div>
   );

@@ -1,13 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { variantKey, VARIANT_SPECS } from "./image-variants.ts";
+import { hasVariant, socialFileName, variantKey, VARIANT_SPECS } from "./image-variants.ts";
 import { renderVariants } from "./image-render.ts";
 
 test("la clave de cada versión vive en variants/, al lado del original", () => {
   const key = "creators/c1/projects/p1/photos/a1-boda.jpg";
   assert.equal(variantKey(key, "thumb"), "creators/c1/projects/p1/variants/a1-boda.jpg.thumb.webp");
   assert.equal(variantKey(key, "preview"), "creators/c1/projects/p1/variants/a1-boda.jpg.preview.webp");
+  assert.equal(variantKey(key, "social"), "creators/c1/projects/p1/variants/a1-boda.jpg.social.jpg");
+});
+
+test("la versión para redes se llama como el original, en .jpg", () => {
+  assert.equal(socialFileName("P1186628.JPG"), "P1186628.jpg");
+  assert.equal(socialFileName("boda.final.heic"), "boda.final.jpg");
+  assert.equal(socialFileName("sin-extension"), "sin-extension.jpg");
+});
+
+test("sabe qué versiones tiene cada foto", () => {
+  const v1 = { kind: "photo", variants_at: "2026-12-05", variants_version: 1 };
+  assert.ok(hasVariant(v1, "thumb") && hasVariant(v1, "preview"));
+  assert.ok(!hasVariant(v1, "social"));
+  assert.ok(hasVariant({ ...v1, variants_version: 2 }, "social"));
+  assert.ok(!hasVariant({ ...v1, variants_at: null, variants_version: 2 }, "thumb"));
+  assert.ok(!hasVariant({ ...v1, kind: "video", variants_version: 2 }, "thumb"));
 });
 
 test("una foto grande se reduce a 2048 px y 800 px, en WebP y mucho más liviana", async () => {
@@ -23,6 +39,11 @@ test("una foto grande se reduce a 2048 px y 800 px, en WebP y mucho más liviana
   assert.deepEqual([t.width, t.height], [VARIANT_SPECS.thumb.maxSize, 533]);
   assert.ok(v.thumb.length < v.preview.length);
   assert.ok(v.preview.length < original.length / 5);
+  const s = await sharp(v.social).metadata();
+  assert.equal(s.format, "jpeg");
+  assert.deepEqual([s.width, s.height], [VARIANT_SPECS.social.maxSize, 1333]);
+  assert.equal(s.space, "srgb");
+  assert.equal(s.exif, undefined);
 });
 
 test("endereza las fotos verticales según el EXIF", async () => {
@@ -40,4 +61,5 @@ test("no agranda las fotos pequeñas", async () => {
   const v = await renderVariants(small);
   assert.equal((await sharp(v.preview).metadata()).width, 600);
   assert.equal((await sharp(v.thumb).metadata()).width, 600);
+  assert.equal((await sharp(v.social).metadata()).width, 600);
 });
