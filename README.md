@@ -153,12 +153,12 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook \
 
 1. *R2 → Create bucket* → por ejemplo `hidopa-cloud-media`. Déjalo **privado** (sin dominio público). Todo se sirve con URLs firmadas.
 2. *R2 → Manage R2 API Tokens → Create API token*: permiso **Object Read & Write**, limitado a ese bucket. Copia `Access Key ID`, `Secret Access Key` y el `Account ID`.
-3. *Bucket → Settings → CORS policy*. Es imprescindible para subir desde el navegador y leer el `ETag`:
+3. *Bucket → Settings → CORS policy*. Es imprescindible para subir desde el navegador y leer el `ETag`. **Cada vez que cambie el dominio de la app hay que agregarlo aquí**; si falta, las subidas fallan con "Network error":
 
 ```json
 [
   {
-    "AllowedOrigins": ["http://localhost:3000", "https://tu-dominio"],
+    "AllowedOrigins": ["http://localhost:3000", "https://hidopacloud.com", "https://www.hidopacloud.com", "https://hi-dopa-cloud-seven.vercel.app"],
     "AllowedMethods": ["PUT", "GET", "HEAD"],
     "AllowedHeaders": ["*"],
     "ExposeHeaders": ["ETag"],
