@@ -2,6 +2,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { creatorEmail } from "@/lib/billing";
 import {
+  type EmailStudio,
   sendNewSaleToCreator,
   sendPrintOrderConfirmation,
   sendPrintOrderProblem,
@@ -13,7 +14,7 @@ import { signDownloadUrl } from "@/lib/r2";
 import { stripe } from "@/lib/stripe";
 import { orderUrl } from "@/lib/store";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { PrintOrderRow, TrackingInfo } from "@/types/database";
+import type { CreatorRow, PrintOrderRow, TrackingInfo } from "@/types/database";
 
 // Ciclo de vida de un pedido de impresiones:
 //   pending_payment → paid (Stripe) → submitting (se arma y envía a WHCC)
@@ -88,6 +89,20 @@ export async function markOrderPaid(session: Stripe.Checkout.Session): Promise<s
   return updated.id;
 }
 
+/** Marca del fotógrafo para los correos que recibe el comprador. */
+function studioOf(c: Pick<CreatorRow, "business_name" | "brand_logo_url" | "booking_reply_to_email">): EmailStudio {
+  return { name: c.business_name, logoUrl: c.brand_logo_url, replyTo: c.booking_reply_to_email };
+}
+
+async function loadEmailStudio(creatorId: string): Promise<EmailStudio | undefined> {
+  const { data } = await admin()
+    .from("creators")
+    .select("business_name, brand_logo_url, booking_reply_to_email")
+    .eq("id", creatorId)
+    .maybeSingle();
+  return data ? studioOf(data) : undefined;
+}
+
 async function notifyPaid(order: PrintOrderRow, items: { product_name: string; size_label: string; quantity: number; unit_price_cents: number }[]) {
   const db = admin();
   const { data: creator } = await db.from("creators").select("*").eq("id", order.creator_id).single();
@@ -103,6 +118,7 @@ async function notifyPaid(order: PrintOrderRow, items: { product_name: string; s
     totalLabel: formatUsd(order.total_cents),
     orderLink: orderUrl(order.id),
     locale: order.locale,
+    studio: creator ? studioOf(creator) : undefined,
   });
   if (creator) {
     const to = await creatorEmail(creator);
@@ -283,6 +299,7 @@ export async function failOrder(orderId: string, reason: string, finalStatus: "r
     refunded,
     orderLink: orderUrl(order.id),
     locale: order.locale,
+    studio: await loadEmailStudio(order.creator_id),
   }).catch((e) => console.error("[store] correo de problema", e));
 }
 
@@ -381,6 +398,7 @@ export async function applyLabEvent(ev: WhccEvent): Promise<void> {
           tracking: added,
           orderLink: orderUrl(order.id),
           locale: order.locale,
+          studio: await loadEmailStudio(order.creator_id),
         }).catch((e) => console.error("[store] correo de envío", e));
       }
       await transferEarnings(order.id);

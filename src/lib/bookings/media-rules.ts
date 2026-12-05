@@ -2,7 +2,7 @@
 // Compartidas por el navegador y el servidor.
 
 export const MEDIA_BUCKET = "booking-media";
-export const MEDIA_FOLDERS = ["hero", "gallery", "about", "music", "products", "signature"] as const;
+export const MEDIA_FOLDERS = ["hero", "gallery", "about", "music", "products", "signature", "logo"] as const;
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
 export const IMAGE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };

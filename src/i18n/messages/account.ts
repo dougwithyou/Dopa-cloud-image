@@ -2,6 +2,24 @@ import { defineMessages } from "@/i18n/define";
 
 export const account = defineMessages(
   {
+    brand: {
+      meta: "Marca y dirección",
+      title: "Marca y dirección",
+      lead: "Tus clientes ven tu marca, no la nuestra: en las galerías, el portal y los correos que reciben.",
+      nameTitle: "Nombre de tu negocio",
+      nameHelp: "Se muestra cuando no hay logo y en el remitente de los correos.",
+      logoTitle: "Logo",
+      logoHelp: "PNG con fondo transparente queda mejor. Lo verán tus clientes en lugar del nombre.",
+      upload: "Subir logo",
+      replace: "Cambiar logo",
+      remove: "Quitar",
+      save: "Guardar logo",
+      saved: "Logo guardado.",
+      removed: "Logo quitado. Se mostrará el nombre de tu negocio.",
+      onLight: "Fondo claro",
+      onDark: "Fondo oscuro",
+      preview: "Así lo verán tus clientes",
+    },
     billing: {
       meta: "Configuración",
       title: "Configuración",
@@ -81,6 +99,24 @@ export const account = defineMessages(
     },
   },
   {
+    brand: {
+      meta: "Brand and address",
+      title: "Brand and address",
+      lead: "Your clients see your brand, not ours: in galleries, the portal and the emails they get.",
+      nameTitle: "Business name",
+      nameHelp: "Shown when there's no logo and as the sender name on emails.",
+      logoTitle: "Logo",
+      logoHelp: "A PNG with a transparent background works best. Your clients will see it instead of the name.",
+      upload: "Upload logo",
+      replace: "Change logo",
+      remove: "Remove",
+      save: "Save logo",
+      saved: "Logo saved.",
+      removed: "Logo removed. Your business name will be shown.",
+      onLight: "Light background",
+      onDark: "Dark background",
+      preview: "How your clients will see it",
+    },
     billing: {
       meta: "Settings",
       title: "Settings",

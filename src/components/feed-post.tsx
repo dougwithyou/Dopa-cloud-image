@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { DownloadAllButton } from "@/components/download-all-button";
 import { MediaCarousel } from "@/components/media-carousel";
@@ -76,12 +76,21 @@ export function postZipEntries(post: FeedPostData, folder = ""): ZipEntry[] {
   return entries;
 }
 
+/** Logo del fotógrafo para los avatares del feed (null: se muestra la inicial). */
+export const AuthorLogoContext = createContext<string | null>(null);
+
 export function Avatar({ name, size = "sm" }: { name: string; size?: "sm" | "lg" }) {
+  const logo = useContext(AuthorLogoContext);
   const dims = size === "lg" ? "h-20 w-20 text-2xl sm:h-36 sm:w-36 sm:text-5xl p-[3px]" : "h-8 w-8 text-xs p-[2px]";
   return (
     <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-brand-500 to-purple-600 ${dims}`}>
-      <span className="flex h-full w-full items-center justify-center rounded-full bg-white font-bold">
-        {name.slice(0, 1).toUpperCase()}
+      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white font-bold">
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt="" className="h-[78%] w-[78%] object-contain" />
+        ) : (
+          name.slice(0, 1).toUpperCase()
+        )}
       </span>
     </span>
   );

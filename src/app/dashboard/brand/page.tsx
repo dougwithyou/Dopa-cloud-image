@@ -1,0 +1,33 @@
+import { requireCreator } from "@/lib/auth";
+import { BusinessNameForm } from "../forms";
+import { BrandLogoCard } from "@/components/brand-logo-card";
+import { getI18n } from "@/i18n/server";
+
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t.account.brand.meta };
+}
+
+export default async function BrandPage() {
+  const { creator } = await requireCreator();
+  const b = (await getI18n()).t.account.brand;
+
+  return (
+    <div className="max-w-3xl space-y-8">
+      <div>
+        <h1 className="dash-title">{b.title}</h1>
+        <p className="mt-2 text-neutral-600">{b.lead}</p>
+      </div>
+
+      <section className="card space-y-4 p-6">
+        <div>
+          <h2 className="font-semibold">{b.nameTitle}</h2>
+          <p className="mt-1 text-sm text-neutral-500">{b.nameHelp}</p>
+        </div>
+        <BusinessNameForm value={creator.business_name} />
+      </section>
+
+      <BrandLogoCard key={creator.brand_logo_url ?? "none"} name={creator.business_name} initialUrl={creator.brand_logo_url} />
+    </div>
+  );
+}

@@ -3,6 +3,9 @@ import { dashFont } from "@/lib/fonts";
 import { Logo } from "@/components/logo";
 import { LanguageSwitch } from "@/components/language-switch";
 import { getI18n } from "@/i18n/server";
+import { platformMetadata } from "@/lib/studio-meta";
+
+export const metadata = platformMetadata;
 
 export default async function LegalLayout({ children }: { children: React.ReactNode }) {
   const { t } = await getI18n();

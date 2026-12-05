@@ -4,6 +4,9 @@ import { Logo } from "@/components/logo";
 import { LanguageSwitch } from "@/components/language-switch";
 import { SquiggleLine } from "@/components/landing/visuals";
 import { getI18n } from "@/i18n/server";
+import { platformMetadata } from "@/lib/studio-meta";
+
+export const metadata = platformMetadata;
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const { t } = await getI18n();

@@ -34,7 +34,8 @@ import {
 // (EMAIL_FROM) con el nombre del estudio y su correo de respuesta. Nunca lanzan:
 // una reserva pagada se confirma aunque el correo falle.
 
-type Studio = Pick<CreatorRow, "id" | "user_id" | "business_name" | "timezone" | "booking_reply_to_email" | "booking_notification_email">;
+type Studio = Pick<CreatorRow, "id" | "user_id" | "business_name" | "timezone" | "booking_reply_to_email" | "booking_notification_email"> &
+  Partial<Pick<CreatorRow, "brand_logo_url">>;
 
 let resendClient: Resend | null = null;
 function resend(): Resend | null {
@@ -51,12 +52,21 @@ function fromFor(studio: Studio): string {
   return `"${name}" <${address}>`;
 }
 
+/** Encabezado (sobre fondo oscuro): el logo del estudio si lo subió, o su nombre. */
+function studioHeaderHtml(studio: Studio, name: string): string {
+  const logo = studio.brand_logo_url;
+  if (logo && /^https:\/\//.test(logo)) {
+    return `<span style="display:inline-block;background:#ffffff;border-radius:6px;padding:6px 10px;"><img src="${escapeHtml(logo)}" alt="${escapeHtml(name)}" height="36" style="display:block;height:36px;max-width:200px;width:auto;border:0;" /></span>`;
+  }
+  return `<span style="color:#ffffff;font-size:18px;letter-spacing:0.04em;font-weight:bold;">${escapeHtml(name)}</span>`;
+}
+
 function brand(content: EmailContent, studio: Studio): EmailContent {
   const name = studio.business_name.trim() || APP_NAME;
   return {
     subject: content.subject.replaceAll("{{STUDIO}}", name),
     text: content.text.replaceAll("{{STUDIO}}", name),
-    html: content.html.replaceAll("{{STUDIO}}", escapeHtml(name)),
+    html: content.html.replaceAll("{{STUDIO_HEADER}}", studioHeaderHtml(studio, name)).replaceAll("{{STUDIO}}", escapeHtml(name)),
   };
 }
 

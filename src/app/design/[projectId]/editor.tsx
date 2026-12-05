@@ -66,6 +66,7 @@ export function GalleryEditor({
   projectId,
   title,
   authorName,
+  authorLogo = null,
   date,
   items,
   scenes,
@@ -74,6 +75,7 @@ export function GalleryEditor({
   projectId: string;
   title: string;
   authorName: string;
+  authorLogo?: string | null;
   date: string;
   items: FeedMedia[];
   scenes: GalleryScene[];
@@ -133,6 +135,7 @@ export function GalleryEditor({
             <PhotoGalleryTemplate
               title={title}
               authorName={authorName}
+              authorLogo={authorLogo}
               date={date}
               items={items}
               scenes={scenes}

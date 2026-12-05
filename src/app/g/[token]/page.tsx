@@ -4,7 +4,9 @@ import { findSharedGallery, hasVisitorAccess } from "@/lib/share";
 import { loadProjectContent } from "@/lib/project-content";
 import { signMediaUrls } from "@/lib/asset-variants";
 import { parseDesign } from "@/lib/gallery-design";
-import { APP_NAME } from "@/lib/env";
+import { cache } from "react";
+import { studioMetadata } from "@/lib/studio-meta";
+import { StudioBrand } from "@/components/studio-brand";
 import { ProjectView } from "@/components/templates/project-view";
 import { GateForm } from "./gate-form";
 import { loadStoreConfig } from "@/lib/store";
@@ -12,9 +14,14 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { getI18n } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
-export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
-  return { title: t.portal.share.meta, robots: { index: false, follow: false } };
+// La misma consulta sirve a la metadata y a la página.
+const loadGallery = cache(findSharedGallery);
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const [{ t }, gallery] = await Promise.all([getI18n(), loadGallery(token)]);
+  const brand = gallery ? { name: gallery.businessName, logoUrl: gallery.brandLogoUrl } : null;
+  return studioMetadata(gallery?.title ?? t.portal.share.meta, brand, { robots: { index: false, follow: false } });
 }
 
 /**
@@ -23,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function SharedGalleryPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const gallery = await findSharedGallery(token);
+  const gallery = await loadGallery(token);
   const s = (await getI18n()).t.portal.share;
 
   if (!gallery) {
@@ -33,7 +40,6 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
         <p className="mt-2 max-w-sm text-sm text-neutral-500">
           {s.unavailableText}
         </p>
-        <p className="mt-10 text-xs text-neutral-400">{APP_NAME}</p>
       </main>
     );
   }
@@ -46,6 +52,7 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
       <ProjectView
         project={gallery}
         authorName={gallery.businessName}
+        authorLogo={gallery.brandLogoUrl}
         posts={content.posts}
         library={content.library}
         downloadBase={`/api/share/${token}/download/`}
@@ -76,7 +83,11 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
       ) : null}
       <div className="absolute inset-0 bg-black/40" />
       <div className="relative w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl sm:p-8">
-        <p className="text-xs uppercase tracking-[0.3em] text-neutral-500">{gallery.businessName}</p>
+        {gallery.brandLogoUrl ? (
+          <StudioBrand brand={{ name: gallery.businessName, logoUrl: gallery.brandLogoUrl }} className="mx-auto" />
+        ) : (
+          <p className="text-xs uppercase tracking-[0.3em] text-neutral-500">{gallery.businessName}</p>
+        )}
         <h1 className="mt-3 font-serif text-3xl uppercase tracking-[0.12em]">{gallery.title}</h1>
         <p className="mb-6 mt-3 text-sm text-neutral-600">{s.lead}</p>
         <GateForm token={token} businessName={gallery.businessName} />

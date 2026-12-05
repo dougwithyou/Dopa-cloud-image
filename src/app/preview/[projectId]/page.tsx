@@ -47,7 +47,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ projec
           </Link>
         </div>
       </div>
-      <ProjectView project={project} authorName={creator.business_name} posts={content.posts} library={content.library} store={store} />
+      <ProjectView project={project} authorName={creator.business_name} authorLogo={creator.brand_logo_url} posts={content.posts} library={content.library} store={store} />
     </div>
   );
 }

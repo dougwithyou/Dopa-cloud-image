@@ -58,6 +58,8 @@ export interface SharedGallery {
   design: Record<string, unknown>;
   created_at: string;
   businessName: string;
+  /** Logo del perfil de marca del fotógrafo (null: se muestra el nombre). */
+  brandLogoUrl: string | null;
 }
 
 /**
@@ -76,7 +78,7 @@ export async function findSharedGallery(token: string): Promise<SharedGallery | 
 
   const [{ data: open }, { data: creator }] = await Promise.all([
     admin.rpc("creator_portal_open", { p_creator_id: project.creator_id }),
-    admin.from("creators").select("business_name").eq("id", project.creator_id).single(),
+    admin.from("creators").select("business_name, brand_logo_url").eq("id", project.creator_id).single(),
   ]);
   if (!open || !creator) return null;
 
@@ -87,5 +89,6 @@ export async function findSharedGallery(token: string): Promise<SharedGallery | 
     design: project.design,
     created_at: project.created_at,
     businessName: creator.business_name,
+    brandLogoUrl: creator.brand_logo_url,
   };
 }

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadAllButton } from "@/components/download-all-button";
 import { MediaCarousel } from "@/components/media-carousel";
 import {
+  AuthorLogoContext,
   Avatar,
   FeedPost,
   PostActions,
@@ -233,10 +234,13 @@ function CalendarGlyph() {
 export function InstagramFeedTemplate({
   title,
   authorName,
+  authorLogo = null,
   posts,
 }: {
   title: string;
   authorName: string;
+  /** Logo del fotógrafo (perfil de marca); sin logo, la inicial. */
+  authorLogo?: string | null;
   posts: FeedPostData[];
 }) {
   const g = useI18n().t.gallery;
@@ -260,6 +264,7 @@ export function InstagramFeedTemplate({
   const allEntries: ZipEntry[] = posts.flatMap((p, i) => postZipEntries(p, `${pad(i + 1)}-publicacion/`));
 
   return (
+    <AuthorLogoContext.Provider value={authorLogo}>
     <div className="mx-auto w-full max-w-[935px] bg-white">
       <section className="flex items-center gap-5 px-4 py-6 sm:gap-16 sm:px-10 sm:py-10">
         <Avatar name={authorName} size="lg" />
@@ -331,6 +336,7 @@ export function InstagramFeedTemplate({
         <MobileFeed posts={posts} index={open.index} authorName={authorName} zipPrefix={zipPrefix} onClose={() => setOpen(null)} />
       ) : null}
     </div>
+    </AuthorLogoContext.Provider>
   );
 }
 

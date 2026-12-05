@@ -2,13 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { APP_NAME } from "@/lib/env";
+import { StudioBrand } from "@/components/studio-brand";
+import { studioMetadata } from "@/lib/studio-meta";
 import { getI18n } from "@/i18n/server";
 import { AccessForm } from "./form";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
-  return { title: t.auth.access.meta };
+  return studioMetadata(t.auth.access.meta, null);
 }
 
 /** Destino del enlace de acceso que recibe el cliente por correo. */
@@ -31,12 +32,14 @@ export default async function AccessPage({
 
   const { data: creator } =
     client && matches
-      ? await admin.from("creators").select("business_name").eq("id", client.creator_id).single()
+      ? await admin.from("creators").select("business_name, brand_logo_url").eq("id", client.creator_id).single()
       : { data: null };
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <p className="mb-8 text-2xl font-bold tracking-tight">{APP_NAME}</p>
+      {creator ? (
+        <StudioBrand brand={{ name: creator.business_name, logoUrl: creator.brand_logo_url }} size="lg" className="mb-8" />
+      ) : null}
       <div className="card w-full max-w-sm p-6 sm:p-8">
         {!client || !matches || (client.user_id && client.user_id !== user.id) ? (
           <>

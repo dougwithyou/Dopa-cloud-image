@@ -15,6 +15,28 @@ function fromAddress(): string {
   return process.env.EMAIL_FROM || `${APP_NAME} <hola@cloud.hidopastudio.com>`;
 }
 
+/**
+ * Marca del fotógrafo en los correos que recibe su cliente: remitente,
+ * encabezado (logo o nombre) y pie, sin Hi Dopa Cloud.
+ */
+export type EmailStudio = { name: string; logoUrl: string | null; replyTo?: string | null };
+
+/** Remitente con el nombre del estudio y la dirección de la plataforma. */
+export function studioFrom(name: string): string {
+  const platform = fromAddress();
+  const address = platform.match(/<([^>]+)>/)?.[1] ?? platform;
+  const clean = name.replace(/["<>\r\n]/g, "").trim() || APP_NAME;
+  return `"${clean}" <${address}>`;
+}
+
+/** Encabezado del correo: el logo del estudio (si lo subió) o su nombre. */
+export function brandHeaderHtml(studio: EmailStudio): string {
+  if (studio.logoUrl && /^https:\/\//.test(studio.logoUrl)) {
+    return `<img src="${escapeHtml(studio.logoUrl)}" alt="${escapeHtml(studio.name)}" height="48" style="display:block;height:48px;max-width:220px;width:auto;border:0;margin:0 0 24px" />`;
+  }
+  return `<p style="margin:0 0 24px;font-weight:700;font-size:18px">${escapeHtml(studio.name)}</p>`;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -24,19 +46,21 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function layout(locale: Locale, title: string, bodyHtml: string): string {
+function layout(locale: Locale, title: string, bodyHtml: string, studio?: EmailStudio): string {
+  const header = studio ? brandHeaderHtml(studio) : `<p style="margin:0 0 24px;font-weight:700;font-size:18px">${escapeHtml(APP_NAME)}</p>`;
+  const footer = studio ? escapeHtml(studio.name) : `${escapeHtml(APP_NAME)} · ${escapeHtml(appUrl())}`;
   return `<!doctype html>
 <html lang="${locale}"><body style="margin:0;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px">
     <tr><td align="center">
       <table role="presentation" width="100%" style="max-width:520px;background:#fff;border-radius:16px;padding:32px">
         <tr><td>
-          <p style="margin:0 0 24px;font-weight:700;font-size:18px">${escapeHtml(APP_NAME)}</p>
+          ${header}
           <h1 style="margin:0 0 16px;font-size:22px">${escapeHtml(title)}</h1>
           ${bodyHtml}
         </td></tr>
       </table>
-      <p style="color:#888;font-size:12px;margin-top:16px">${escapeHtml(APP_NAME)} · ${escapeHtml(appUrl())}</p>
+      <p style="color:#888;font-size:12px;margin-top:16px">${footer}</p>
     </td></tr>
   </table>
 </body></html>`;
@@ -46,14 +70,15 @@ function button(href: string, label: string): string {
   return `<p style="margin:24px 0"><a href="${escapeHtml(href)}" style="background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;display:inline-block;font-weight:600">${escapeHtml(label)}</a></p>`;
 }
 
-async function send(opts: { to: string; subject: string; html: string; text: string; replyTo?: string }) {
+async function send(opts: { to: string; subject: string; html: string; text: string; replyTo?: string | null; studio?: EmailStudio }) {
+  const replyTo = opts.replyTo ?? opts.studio?.replyTo ?? undefined;
   const { error } = await resend().emails.send({
-    from: fromAddress(),
+    from: opts.studio ? studioFrom(opts.studio.name) : fromAddress(),
     to: opts.to,
     subject: opts.subject,
     html: opts.html,
     text: opts.text,
-    ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
+    ...(replyTo ? { replyTo } : {}),
   });
   if (error) throw new Error(`Resend: ${error.message}`);
 }
@@ -62,11 +87,13 @@ export async function sendClientAccessEmail(opts: {
   to: string;
   clientName: string;
   creatorName: string;
+  creatorLogo?: string | null;
   link: string;
   replyTo?: string;
   locale: Locale;
 }) {
   const m = emailText(opts.locale).access;
+  const studio: EmailStudio = { name: opts.creatorName, logoUrl: opts.creatorLogo ?? null };
   const creator = escapeHtml(opts.creatorName);
   const html = layout(
     opts.locale,
@@ -74,6 +101,7 @@ export async function sendClientAccessEmail(opts: {
     `<p style="line-height:1.6">${m.bodyHtml(creator)}</p>
      ${button(opts.link, m.button)}
      <p style="color:#666;font-size:13px;line-height:1.5">${m.noteHtml(creator)}</p>`,
+    studio,
   );
   await send({
     to: opts.to,
@@ -81,6 +109,7 @@ export async function sendClientAccessEmail(opts: {
     html,
     text: m.text(opts.clientName, opts.creatorName, opts.link),
     replyTo: opts.replyTo,
+    studio,
   });
 }
 
@@ -148,6 +177,7 @@ export async function sendPrintOrderConfirmation(opts: {
   totalLabel: string;
   orderLink: string;
   locale: Locale;
+  studio?: EmailStudio;
 }) {
   const m = emailText(opts.locale).order;
   const body = `
@@ -160,8 +190,9 @@ export async function sendPrintOrderConfirmation(opts: {
   await send({
     to: opts.to,
     subject: m.confirmSubject(opts.reference),
-    html: layout(opts.locale, m.confirmTitle, body),
+    html: layout(opts.locale, m.confirmTitle, body, opts.studio),
     text: m.confirmText(opts.reference, opts.businessName, opts.totalLabel, opts.orderLink),
+    studio: opts.studio,
   });
 }
 
@@ -172,6 +203,7 @@ export async function sendPrintOrderShipped(opts: {
   tracking: { carrier: string | null; trackingNumber: string | null; trackingUrl: string | null }[];
   orderLink: string;
   locale: Locale;
+  studio?: EmailStudio;
 }) {
   const m = emailText(opts.locale).order;
   const list = opts.tracking
@@ -187,8 +219,10 @@ export async function sendPrintOrderShipped(opts: {
       opts.locale,
       m.shippedTitle,
       `<p>${m.shippedHtml(escapeHtml(opts.buyerName), escapeHtml(opts.reference))}</p><ul>${list}</ul>${button(opts.orderLink, m.viewOrder)}`,
+      opts.studio,
     ),
     text: m.shippedText(opts.reference, opts.tracking.map((t) => t.trackingUrl ?? t.trackingNumber).filter(Boolean).join(", ")),
+    studio: opts.studio,
   });
 }
 
@@ -199,14 +233,16 @@ export async function sendPrintOrderProblem(opts: {
   refunded: boolean;
   orderLink: string;
   locale: Locale;
+  studio?: EmailStudio;
 }) {
   const m = emailText(opts.locale).order;
   const msg = opts.refunded ? m.refunded : m.reviewing;
   await send({
     to: opts.to,
     subject: m.problemSubject(opts.reference, opts.refunded),
-    html: layout(opts.locale, m.problemTitle, `<p>${escapeHtml(m.hello(opts.buyerName) + msg)}</p>${button(opts.orderLink, m.viewOrder)}`),
+    html: layout(opts.locale, m.problemTitle, `<p>${escapeHtml(m.hello(opts.buyerName) + msg)}</p>${button(opts.orderLink, m.viewOrder)}`, opts.studio),
     text: m.problemText(opts.reference, msg),
+    studio: opts.studio,
   });
 }
 

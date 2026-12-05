@@ -7,9 +7,13 @@ import { MEDIA_BUCKET, type MediaFolder } from "@/lib/bookings/media-rules";
 // el archivo va directo a Supabase Storage, sin pasar por Vercel.
 
 const MAX_SIDE = 2400;
+const MAX_LOGO_SIDE = 1200;
 
-/** Reduce fotos grandes (lado mayor 2400 px, JPEG). No recorta. */
-export async function downscaleImage(file: File): Promise<Blob> {
+/**
+ * Reduce fotos grandes (lado mayor 2400 px, JPEG). No recorta.
+ * Con `png` (logos) conserva la transparencia y limita el lado mayor a 1200 px.
+ */
+export async function downscaleImage(file: File, { png = false }: { png?: boolean } = {}): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -18,14 +22,16 @@ export async function downscaleImage(file: File): Promise<Blob> {
       el.onerror = reject;
       el.src = url;
     });
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, (png ? MAX_LOGO_SIDE : MAX_SIDE) / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
     const ctx = canvas.getContext("2d");
     if (!ctx) return file;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob ?? file), "image/jpeg", 0.88));
+    return await new Promise<Blob>((resolve) => png
+        ? canvas.toBlob((blob) => resolve(blob ?? file), "image/png")
+        : canvas.toBlob((blob) => resolve(blob ?? file), "image/jpeg", 0.88));
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { loadProjectCovers } from "@/lib/project-covers";
 import { ProjectFolder } from "@/components/dashboard/folder";
-import { ArrowRightIcon, BagIcon, CalendarIcon, FolderPlusIcon, FoldersIcon, MailIcon, PlusIcon, UserPlusIcon } from "@/components/icons";
+import { ArrowRightIcon, BagIcon, CalendarIcon, FolderPlusIcon, FoldersIcon, MailIcon, PaletteIcon, PlusIcon, UserPlusIcon } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
 
 export async function generateMetadata() {
@@ -17,6 +17,7 @@ const ACTIONS = [
   { href: "/dashboard/contacts", Icon: MailIcon },
   { href: "/dashboard/store", Icon: BagIcon },
   { href: "/dashboard/bookings", Icon: CalendarIcon },
+  { href: "/dashboard/brand", Icon: PaletteIcon },
 ] as const;
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {

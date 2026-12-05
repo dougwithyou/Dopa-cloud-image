@@ -336,6 +336,7 @@ function Masonry({
 export function PhotoGalleryTemplate({
   title,
   authorName,
+  authorLogo = null,
   date,
   items,
   scenes = [],
@@ -345,6 +346,8 @@ export function PhotoGalleryTemplate({
 }: {
   title: string;
   authorName: string;
+  /** Logo del fotógrafo (perfil de marca): va en el pie en lugar del nombre. */
+  authorLogo?: string | null;
   date: string;
   /** Todo el material del proyecto. */
   items: FeedMedia[];
@@ -475,7 +478,12 @@ export function PhotoGalleryTemplate({
       </section>
 
       <footer className="flex flex-col items-center gap-4 py-12 text-center text-xs uppercase tracking-[0.3em]" style={{ color: palette.muted }}>
-        {authorName}
+        {authorLogo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={authorLogo} alt={authorName} className="h-12 max-w-[200px] object-contain" />
+        ) : (
+          authorName
+        )}
         <LanguageSwitch className="tracking-wide" />
       </footer>
 

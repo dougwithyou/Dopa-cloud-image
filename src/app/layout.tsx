@@ -7,7 +7,10 @@ import { getI18n, getLocale } from "@/i18n/server";
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return {
-    title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+    // Sin sufijo ni ícono de Hi Dopa Cloud: lo que ve el cliente final lleva la
+    // marca del fotógrafo. Las páginas de la plataforma los agregan con
+    // `platformMetadata` (src/lib/studio-meta.ts).
+    title: { default: APP_NAME, template: "%s" },
     description: t.landing.metaDescription,
   };
 }

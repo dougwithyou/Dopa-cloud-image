@@ -17,6 +17,7 @@ export function sceneTitle(caption: string | null, index: number, fallback: (n: 
 export async function ProjectView({
   project,
   authorName,
+  authorLogo = null,
   posts,
   library,
   downloadBase,
@@ -24,6 +25,8 @@ export async function ProjectView({
 }: {
   project: { title: string; type: ProjectType; created_at: string; design?: unknown };
   authorName: string;
+  /** Logo del perfil de marca del fotógrafo. */
+  authorLogo?: string | null;
   posts: FeedPostData[];
   library: FeedMedia[];
   /** Ruta de descarga para visitantes del enlace público. */
@@ -37,6 +40,7 @@ export async function ProjectView({
       <PhotoGalleryTemplate
         title={project.title}
         authorName={authorName}
+        authorLogo={authorLogo}
         date={formatDate(project.created_at, locale)}
         items={library}
         scenes={posts.map((p, i) => ({ id: p.id, title: sceneTitle(p.caption, i, t.gallery.scene), media: p.media }))}
@@ -46,5 +50,5 @@ export async function ProjectView({
       />
     );
   }
-  return <InstagramFeedTemplate title={project.title} authorName={authorName} posts={posts} />;
+  return <InstagramFeedTemplate title={project.title} authorName={authorName} authorLogo={authorLogo} posts={posts} />;
 }

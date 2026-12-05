@@ -142,6 +142,14 @@ await as(U.creatorA, async () => {
     "Creador A no puede cambiar subscription_status",
     /permission denied/.test(await fails(`update public.creators set subscription_status = 'active'`)),
   );
+  const logo = await db.query(
+    `update public.creators set brand_logo_url = 'https://x.supabase.co/storage/v1/object/public/booking-media/a/logo/l.png' returning id`,
+  );
+  check("Creador puede poner el logo de su marca", logo.rows.length === 1);
+  check(
+    "El logo debe ser una URL https",
+    /violates check constraint/.test(await fails(`update public.creators set brand_logo_url = 'javascript:alert(1)'`)),
+  );
   const upd = await db.query(`update public.creators set business_name = 'Nuevo' returning id`);
   check("Creador A sí puede cambiar business_name", upd.rows.length === 1);
   check(
@@ -239,7 +247,11 @@ await as(U.clientA1, async () => {
   const creators = await db.query(`select * from public.creators`);
   check("Cliente no lee la tabla creators (datos de facturación)", creators.rows.length === 0);
   const mine = await db.query(`select * from public.my_creators()`);
-  check("my_creators() devuelve el nombre de su creador", mine.rows.length === 1 && mine.rows[0].id === cA);
+  check(
+    "my_creators() devuelve el nombre y el logo de su creador",
+    mine.rows.length === 1 && mine.rows[0].id === cA && mine.rows[0].brand_logo_url?.endsWith("/logo/l.png"),
+    JSON.stringify(mine.rows),
+  );
   const clients = await db.query(`select id from public.clients`);
   check("Cliente ve solo su ficha", clients.rows.length === 1 && clients.rows[0].id === clA1);
   check(

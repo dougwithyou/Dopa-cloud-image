@@ -44,10 +44,11 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
+import { PLATFORM_ICONS } from "@/lib/studio-meta";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
-  return { title: { absolute: `${APP_NAME} · ${t.landing.title}` } };
+  return { title: { absolute: `${APP_NAME} · ${t.landing.title}` }, icons: PLATFORM_ICONS };
 }
 
 const NAV = [

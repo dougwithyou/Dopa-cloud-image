@@ -1,6 +1,7 @@
 // Shared plain-HTML shell for transactional emails. Inline styles only —
 // no external stylesheets, no Tailwind — most email clients strip both.
-// Paleta neutra: cada correo sale con el nombre del estudio ({{STUDIO}}).
+// Paleta neutra: cada correo sale con el nombre del estudio ({{STUDIO}}) y su
+// logo o nombre en el encabezado ({{STUDIO_HEADER}}, lo pone send.ts).
 
 const COLORS = {
   clay: '#111111',
@@ -26,7 +27,7 @@ export function renderHtmlEmail(opts: {
           <table role="presentation" width="100%" style="max-width:560px;background-color:#ffffff;border-radius:8px;overflow:hidden;border:1px solid #e4dbc9;">
             <tr>
               <td style="background-color:${COLORS.clay};padding:20px 28px;">
-                <span style="color:#ffffff;font-size:18px;letter-spacing:0.04em;font-weight:bold;">{{STUDIO}}</span>
+                {{STUDIO_HEADER}}
               </td>
             </tr>
             <tr>

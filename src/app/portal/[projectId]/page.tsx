@@ -31,7 +31,8 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
     supabase.rpc("my_creators"),
     project.type === "photo_session" ? loadStoreConfig(project.id) : null,
   ]);
-  const authorName = (creators ?? []).find((c) => c.id === project.creator_id)?.business_name ?? (await getI18n()).t.portal.yourCreator;
+  const author = (creators ?? []).find((c) => c.id === project.creator_id);
+  const authorName = author?.business_name ?? (await getI18n()).t.portal.yourCreator;
 
-  return <ProjectView project={project} authorName={authorName} posts={content.posts} library={content.library} store={store} />;
+  return <ProjectView project={project} authorName={authorName} authorLogo={author?.brand_logo_url ?? null} posts={content.posts} library={content.library} store={store} />;
 }

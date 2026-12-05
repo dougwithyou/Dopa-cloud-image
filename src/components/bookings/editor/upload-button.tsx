@@ -27,6 +27,7 @@ export function UploadButton({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const music = folder === "music";
+  const logo = folder === "logo";
 
   async function handle(file: File) {
     let blob: Blob = file;
@@ -36,7 +37,8 @@ export function UploadButton({
       if (!MUSIC_TYPES[ext]) return onError(e.musicType);
       if (file.size > MAX_MUSIC_BYTES) return onError(e.musicTooBig);
     } else {
-      blob = await downscaleImage(file);
+      blob = await downscaleImage(file, { png: logo });
+      if (logo) ext = "png";
     }
     setBusy(true);
     try {

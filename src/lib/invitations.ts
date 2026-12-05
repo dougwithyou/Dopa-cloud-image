@@ -14,7 +14,7 @@ import type { ClientRow, CreatorRow } from "@/types/database";
  */
 export async function sendClientAccess(
   client: Pick<ClientRow, "id" | "name" | "email">,
-  creator: Pick<CreatorRow, "business_name" | "locale">,
+  creator: Pick<CreatorRow, "business_name" | "locale"> & Partial<Pick<CreatorRow, "brand_logo_url">>,
   replyTo?: string,
 ): Promise<void> {
   const admin = createAdminClient();
@@ -50,6 +50,7 @@ export async function sendClientAccess(
     to: client.email,
     clientName: client.name,
     creatorName: creator.business_name,
+    creatorLogo: creator.brand_logo_url ?? null,
     link,
     replyTo,
     locale: creator.locale,

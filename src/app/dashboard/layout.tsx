@@ -9,6 +9,9 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getI18n } from "@/i18n/server";
 import { isPlatformAdmin } from "@/lib/admin/data";
+import { platformMetadata } from "@/lib/studio-meta";
+
+export const metadata = platformMetadata;
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { creator, user } = await requireCreator();
@@ -55,12 +58,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <LogOutIcon className="h-[18px] w-[18px]" />
             </button>
           </form>
-          <span
+          <Link
+            href="/dashboard/brand"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-white"
             title={creator.business_name}
+            aria-label={t.account.brand.title}
           >
             {creator.business_name.slice(0, 1).toUpperCase()}
-          </span>
+          </Link>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:pt-8">
