@@ -8,6 +8,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
+  PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
@@ -147,6 +148,27 @@ export async function headObject(key: string): Promise<{ size: number; contentTy
     if (e.name === "NotFound" || e.$metadata?.httpStatusCode === 404) return null;
     throw err;
   }
+}
+
+/** Descarga un objeto completo en memoria (p. ej. una foto para crear sus versiones livianas). */
+export async function getObjectBuffer(key: string): Promise<Buffer> {
+  const res = await r2().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
+  if (!res.Body) throw new Error(`Objeto vacío: ${key}`);
+  return Buffer.from(await res.Body.transformToByteArray());
+}
+
+/** Sube un objeto pequeño de una vez (miniaturas, vistas previas). */
+export async function putObject(key: string, body: Buffer, contentType: string): Promise<void> {
+  await r2().send(
+    new PutObjectCommand({
+      Bucket: bucket(),
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      // El contenido de una clave nunca cambia: el navegador puede guardarla.
+      CacheControl: "private, max-age=31536000, immutable",
+    }),
+  );
 }
 
 export async function deleteObject(key: string): Promise<void> {

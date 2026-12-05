@@ -7,7 +7,10 @@ export interface CarouselMedia {
   id: string;
   kind: "photo" | "video";
   file_name: string;
+  /** Original (videos y respaldo si no hay vista previa). */
   url: string;
+  /** Vista previa liviana de la foto, si existe. */
+  previewUrl?: string | null;
 }
 
 /**
@@ -62,7 +65,7 @@ export function MediaCarousel({
           <div key={m.id} className={`flex w-full shrink-0 snap-center items-center justify-center ${fit === "fill" ? "h-full" : ""}`}>
             {m.kind === "photo" ? (
               // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2
-              <img src={m.url} alt={m.file_name} loading={eager && i === 0 ? "eager" : "lazy"} className={`block ${sizing}`} />
+              <img src={m.previewUrl ?? m.url} alt={m.file_name} loading={eager && i === 0 ? "eager" : "lazy"} decoding="async" className={`block ${sizing}`} />
             ) : (
               <video src={m.url} controls playsInline preload="metadata" className={`block bg-black ${sizing}`} />
             )}

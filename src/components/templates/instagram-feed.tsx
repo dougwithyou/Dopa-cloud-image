@@ -12,6 +12,7 @@ import {
   PostActions,
   ScheduleBadge,
   postZipEntries,
+  thumbSrc,
   type FeedPostData,
 } from "@/components/feed-post";
 import { pad, slugify, type ZipEntry } from "@/lib/zip-download";
@@ -48,7 +49,7 @@ function Tile({ post, onOpen }: { post: FeedPostData; onOpen: () => void }) {
       {first ? (
         first.kind === "photo" ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2
-          <img src={first.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <img src={thumbSrc(first)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
         ) : (
           <video src={`${first.url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
         )

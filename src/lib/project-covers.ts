@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { parseDesign } from "@/lib/gallery-design";
-import { signDownloadUrl } from "@/lib/r2";
+import { signMediaUrls } from "@/lib/asset-variants";
 
 export interface ProjectCover {
   kind: "photo" | "video";
@@ -40,7 +40,7 @@ export async function loadProjectCovers(
   const [{ data: assetRows }, { data: postRows }] = await Promise.all([
     supabase
       .from("assets")
-      .select("id, project_id, post_id, kind, r2_key, position, created_at")
+      .select("id, project_id, post_id, kind, r2_key, position, created_at, variants_at")
       .in("project_id", ids)
       .eq("upload_status", "complete")
       .order("created_at"),
@@ -80,7 +80,7 @@ export async function loadProjectCovers(
         photos: own.filter((a) => a.kind === "photo").length,
         videos: own.filter((a) => a.kind === "video").length,
         cover: asset
-          ? { kind: asset.kind, url: await signDownloadUrl(asset.r2_key, { disposition: "inline", stableForDay: true }) }
+          ? { kind: asset.kind, url: (await signMediaUrls(asset, { stableForDay: true })).thumbUrl }
           : undefined,
       });
     }),

@@ -1,15 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { abortMultipartUpload } from "@/lib/r2";
+import { generatePendingVariants } from "@/lib/asset-variants";
 
 export const dynamic = "force-dynamic";
+// Las versiones livianas de fotos pendientes se crean aquí, con tiempo acotado.
+export const maxDuration = 300;
 
 const STALE_HOURS = 24;
 
 /**
  * Cron diario (vercel.json): aborta subidas 'pending' abandonadas para liberar
  * el espacio reservado y las partes huérfanas en R2, y borra las publicaciones
- * que quedaron vacías.
+ * que quedaron vacías. También crea las miniaturas y vistas previas que
+ * falten (fotos subidas cuando falló la generación al momento).
  * Vercel envía Authorization: Bearer <CRON_SECRET>.
  */
 export async function GET(req: NextRequest) {
@@ -50,5 +54,7 @@ export async function GET(req: NextRequest) {
     .map((p) => p.id);
   if (toDelete.length > 0) await admin.from("posts").delete().in("id", toDelete);
 
-  return NextResponse.json({ cleaned, emptyPostsRemoved: toDelete.length });
+  const variants = await generatePendingVariants({ limit: 300, budgetMs: 240_000 });
+
+  return NextResponse.json({ cleaned, emptyPostsRemoved: toDelete.length, variants });
 }

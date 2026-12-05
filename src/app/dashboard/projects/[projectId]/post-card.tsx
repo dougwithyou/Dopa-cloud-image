@@ -9,7 +9,10 @@ export interface EditorAsset {
   file_name: string;
   size_bytes: number;
   upload_status: "pending" | "complete";
+  /** Miniatura (o el original si aún no existe); null mientras se sube. */
   url: string | null;
+  /** Vista previa más grande, para el carrusel. */
+  previewUrl?: string | null;
 }
 
 export interface EditorPost {

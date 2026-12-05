@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { DownloadAllButton } from "@/components/download-all-button";
-import { downloadHref as defaultDownloadHref, type FeedMedia } from "@/components/feed-post";
+import { downloadHref as defaultDownloadHref, previewSrc, thumbSrc, type FeedMedia } from "@/components/feed-post";
 import { pad, slugify, type ZipEntry } from "@/lib/zip-download";
 import { SaveToPhotosButton, useSaveToPhotosPlatform } from "@/components/save-to-photos";
 import { BuyPrintDialog, CartButton } from "@/components/store/buy-print-dialog";
@@ -74,6 +74,13 @@ function Lightbox({
   const prev = () => index > 0 && onNavigate(index - 1);
   const next = () => index < items.length - 1 && onNavigate(index + 1);
 
+  // Precarga las vistas previas vecinas para que al pasar de foto ya estén listas.
+  useEffect(() => {
+    for (const neighbor of [items[index + 1], items[index - 1]]) {
+      if (neighbor?.kind === "photo") new Image().src = previewSrc(neighbor);
+    }
+  }, [items, index]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (buying) return;
@@ -138,7 +145,7 @@ function Lightbox({
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-6 sm:px-16">
         {item.kind === "photo" ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2
-          <img key={item.id} src={item.url} alt={item.file_name} className="max-h-full max-w-full object-contain" />
+          <img key={item.id} src={previewSrc(item)} alt={item.file_name} className="max-h-full max-w-full object-contain" />
         ) : (
           <video key={item.id} src={item.url} controls autoPlay playsInline className="max-h-full max-w-full" />
         )}
@@ -180,7 +187,7 @@ function CoverMedia({ item, className }: { item: FeedMedia | undefined; classNam
   if (!item) return <div className={`bg-neutral-300 ${className}`} />;
   return item.kind === "photo" ? (
     // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2
-    <img src={item.url} alt="" className={`object-cover ${className}`} />
+    <img src={previewSrc(item)} alt="" className={`object-cover ${className}`} />
   ) : (
     <video src={`${item.url}#t=0.1`} muted playsInline preload="metadata" className={`object-cover ${className}`} />
   );
@@ -292,7 +299,7 @@ function Masonry({
               <button type="button" onClick={() => onOpen(offset + i)} className="block w-full" aria-label={g.view(m.file_name)}>
                 {m.kind === "photo" ? (
                   // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2
-                  <img src={m.url} alt={m.file_name} loading={offset + i < 8 ? "eager" : "lazy"} className="block h-auto w-full bg-black/5" />
+                  <img src={thumbSrc(m)} alt={m.file_name} loading={offset + i < 8 ? "eager" : "lazy"} decoding="async" className="block h-auto w-full bg-black/5" />
                 ) : (
                   <span className="relative block">
                     <video src={`${m.url}#t=0.1`} muted playsInline preload="metadata" className="block h-auto w-full bg-neutral-900" />

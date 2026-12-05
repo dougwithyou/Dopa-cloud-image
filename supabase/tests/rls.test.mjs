@@ -682,5 +682,30 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   await db.exec(`reset role;`);
 }
 
+// ---------- Miniaturas y vistas previas ----------
+{
+  await db.exec(`set role service_role;`);
+  const up = await db.query(
+    `select * from public.reserve_asset_upload(gen_random_uuid(),'${cA}','${pA1pub}','photo','var1','v.jpg','image/jpeg',1)`,
+  );
+  const varId = up.rows[0].id;
+  const claim = () => db.query(`select * from public.claim_asset_variants('${varId}')`);
+  check("Versiones: una foto pendiente de subir no se procesa", (await claim()).rows.length === 0);
+  await db.exec(`reset role; update public.assets set upload_status = 'complete' where id = '${varId}'; set role service_role;`);
+  const first = await claim();
+  check("Versiones: el servidor toma la foto", first.rows.length === 1 && first.rows[0].r2_key === "var1");
+  check("Versiones: no se toma dos veces a la vez", (await claim()).rows.length === 0);
+  await db.exec(`reset role;`);
+  await as(U.creatorA, async () => {
+    check(
+      "Versiones: un creador no puede tomar fotos para procesar",
+      /permission denied/.test(await fails(`select * from public.claim_asset_variants('${varId}')`)),
+    );
+  });
+  await db.exec(`set role anon;`);
+  check("Versiones: anon tampoco", /permission denied/.test(await fails(`select * from public.claim_asset_variants('${varId}')`)));
+  await db.exec(`reset role;`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

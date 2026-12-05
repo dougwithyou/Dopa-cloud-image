@@ -15,8 +15,18 @@ export interface FeedMedia {
   kind: "photo" | "video";
   file_name: string;
   size_bytes: number;
+  /** Original: descargas, ZIP y "Guardar en Fotos". */
   url: string;
+  /** Miniatura para cuadrículas (si existe). */
+  thumbUrl?: string;
+  /** Vista previa para la foto abierta (si existe). */
+  previewUrl?: string;
 }
+
+/** Imagen para una cuadrícula: la miniatura liviana o, si no hay, el original. */
+export const thumbSrc = (m: Pick<FeedMedia, "url" | "thumbUrl">) => m.thumbUrl ?? m.url;
+/** Imagen para verla en grande: la vista previa o, si no hay, el original. */
+export const previewSrc = (m: Pick<FeedMedia, "url" | "previewUrl">) => m.previewUrl ?? m.url;
 
 export interface FeedPostData {
   id: string;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { findSharedGallery, hasVisitorAccess } from "@/lib/share";
 import { loadProjectContent } from "@/lib/project-content";
-import { signDownloadUrl } from "@/lib/r2";
+import { signMediaUrls } from "@/lib/asset-variants";
 import { parseDesign } from "@/lib/gallery-design";
 import { APP_NAME } from "@/lib/env";
 import { ProjectView } from "@/components/templates/project-view";
@@ -58,14 +58,15 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
   const design = parseDesign(gallery.design);
   const coverQuery = admin
     .from("assets")
-    .select("r2_key")
+    .select("id, kind, r2_key, variants_at")
     .eq("project_id", gallery.id)
     .eq("kind", "photo")
     .eq("upload_status", "complete");
   const { data: coverRow } = design.coverAssetId
     ? await coverQuery.eq("id", design.coverAssetId).maybeSingle()
     : await coverQuery.order("created_at").limit(1).maybeSingle();
-  const coverUrl = coverRow ? await signDownloadUrl(coverRow.r2_key, { disposition: "inline" }) : null;
+  // Va desenfocada de fondo: basta la miniatura liviana.
+  const coverUrl = coverRow ? (await signMediaUrls(coverRow, { stableForDay: true })).thumbUrl : null;
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-neutral-900 px-4 py-10">

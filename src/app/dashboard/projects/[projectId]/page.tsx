@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCreator } from "@/lib/auth";
 import { canUpload } from "@/lib/subscription";
-import { signDownloadUrl } from "@/lib/r2";
+import { scheduleMissingVariants, signMediaUrls } from "@/lib/asset-variants";
 import { ACCEPT_ATTRIBUTE } from "@/lib/upload-rules";
 import { getI18n } from "@/i18n/server";
 import { Uploader } from "@/components/uploader";
@@ -67,18 +67,20 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       .order("created_at"),
     supabase
       .from("assets")
-      .select("id, post_id, kind, r2_key, file_name, size_bytes, upload_status, position, created_at")
+      .select("id, post_id, kind, r2_key, file_name, size_bytes, upload_status, position, created_at, variants_at, variants_attempts")
       .eq("project_id", project.id)
       .order("created_at"),
   ]);
 
-  // URLs firmadas una sola vez por archivo.
+  // URLs firmadas una sola vez por archivo: miniatura para las casillas y
+  // vista previa para el carrusel (el original solo se descarga).
   const files = await Promise.all(
-    (assetRows ?? []).map(async (a) => ({
-      ...a,
-      url: a.upload_status === "complete" ? await signDownloadUrl(a.r2_key, { disposition: "inline" }) : null,
-    })),
+    (assetRows ?? []).map(async (a) => {
+      const urls = a.upload_status === "complete" ? await signMediaUrls(a) : null;
+      return { ...a, url: urls?.thumbUrl ?? null, previewUrl: urls?.previewUrl ?? null };
+    }),
   );
+  scheduleMissingVariants(project.id, (assetRows ?? []).filter((a) => a.upload_status === "complete"));
   const postNumber = new Map((postRows ?? []).map((p, i) => [p.id, i + 1]));
 
   const posts: EditorPost[] = (postRows ?? []).map((p) => ({
@@ -97,6 +99,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           size_bytes: f.size_bytes,
           upload_status: f.upload_status,
           url: f.url,
+          previewUrl: f.previewUrl,
         }),
       ),
   }));

@@ -1,12 +1,15 @@
 import { getI18n } from "@/i18n/server";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { loadPendingAsset } from "@/lib/upload-session";
 import { completeMultipartUpload, deleteObject, headObject } from "@/lib/r2";
 import { partPlan } from "@/lib/upload-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { generateAssetVariants } from "@/lib/asset-variants";
 
 export const dynamic = "force-dynamic";
+// Tiempo para crear la miniatura y la vista previa después de responder.
+export const maxDuration = 60;
 
 const Body = z.object({
   parts: z
@@ -69,6 +72,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ass
     console.error("[uploads] marcar complete", error);
     return NextResponse.json({ error: a.registerFailed }, { status: 500 });
   }
+
+  // Miniatura y vista previa, sin hacer esperar a quien sube.
+  if (data.kind === "photo") after(() => generateAssetVariants(data.id).then(() => undefined));
 
   return NextResponse.json({ asset: data });
 }

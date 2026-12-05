@@ -237,7 +237,7 @@ export function GalleryEditor({
                         title={m.file_name}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2 */}
-                        <img src={m.url} alt="" className="h-full w-full object-cover" />
+                        <img src={m.thumbUrl ?? m.url} alt="" className="h-full w-full object-cover" />
                       </button>
                     );
                   })}

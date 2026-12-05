@@ -1,5 +1,6 @@
 "use server";
 
+import { deleteAssetVariants } from "@/lib/asset-variants";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -423,6 +424,7 @@ async function removeFilesFromR2(files: { r2_key: string; r2_upload_id: string |
         await abortMultipartUpload(f.r2_key, f.r2_upload_id).catch(() => undefined);
       }
       await deleteObject(f.r2_key).catch(() => undefined);
+      await deleteAssetVariants(f.r2_key);
     }),
   );
 }

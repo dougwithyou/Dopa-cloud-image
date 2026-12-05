@@ -1,15 +1,19 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
-import { signDownloadUrl } from "@/lib/r2";
+import { scheduleMissingVariants, signMediaUrls } from "@/lib/asset-variants";
 
 export interface ContentMedia {
   id: string;
   kind: "photo" | "video";
   file_name: string;
   size_bytes: number;
-  /** URL firmada (inline) para mostrar y para empaquetar en el ZIP. */
+  /** URL firmada (inline) del original: descargas y ZIP. */
   url: string;
+  /** Miniatura liviana para cuadrículas (o el original si aún no existe). */
+  thumbUrl: string;
+  /** Vista previa para la foto abierta (o el original si aún no existe). */
+  previewUrl: string;
 }
 
 export interface ContentPost {
@@ -39,7 +43,7 @@ export async function loadProjectContent(supabase: SupabaseClient<Database>, pro
     supabase.from("posts").select("id, caption, position, scheduled_date, scheduled_time, created_at").eq("project_id", projectId).order("position").order("created_at"),
     supabase
       .from("assets")
-      .select("id, post_id, kind, r2_key, file_name, size_bytes, position, created_at")
+      .select("id, post_id, kind, r2_key, file_name, size_bytes, position, created_at, variants_at, variants_attempts")
       .eq("project_id", projectId)
       .eq("upload_status", "complete")
       .order("created_at"),
@@ -55,10 +59,13 @@ export async function loadProjectContent(supabase: SupabaseClient<Database>, pro
         kind: a.kind,
         file_name: a.file_name,
         size_bytes: Number(a.size_bytes),
-        url: await signDownloadUrl(a.r2_key, { disposition: "inline" }),
+        ...(await signMediaUrls(a)),
       } satisfies ContentMedia,
     })),
   );
+
+  // Fotos subidas antes de existir las miniaturas: se crean en segundo plano.
+  scheduleMissingVariants(projectId, assetRows ?? []);
 
   const posts = (postRows ?? [])
     .map((p) => ({

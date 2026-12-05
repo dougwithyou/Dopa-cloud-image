@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ImageIcon } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
-import { signDownloadUrl } from "@/lib/r2";
+import { signMediaUrls } from "@/lib/asset-variants";
 import { formatDate } from "@/lib/format";
 import { getI18n } from "@/i18n/server";
 
@@ -33,18 +33,22 @@ export default async function PortalPage() {
   const { data: covers } = ids.length
     ? await supabase
         .from("assets")
-        .select("project_id, r2_key, position")
+        .select("id, project_id, kind, r2_key, variants_at, position")
         .in("project_id", ids)
         .eq("kind", "photo")
+        .eq("upload_status", "complete")
         .order("position")
     : { data: [] };
-  const coverByProject = new Map<string, string>();
+  const coverByProject = new Map<string, NonNullable<typeof covers>[number]>();
   for (const c of covers ?? []) {
-    if (c.r2_key && !coverByProject.has(c.project_id)) coverByProject.set(c.project_id, c.r2_key);
+    if (c.r2_key && !coverByProject.has(c.project_id)) coverByProject.set(c.project_id, c);
   }
+  // Miniatura liviana (si ya existe), estable durante el día para la caché.
   const coverUrls = new Map(
     await Promise.all(
-      [...coverByProject].map(async ([pid, key]) => [pid, await signDownloadUrl(key, { disposition: "inline" })] as const),
+      [...coverByProject].map(
+        async ([pid, asset]) => [pid, (await signMediaUrls(asset, { stableForDay: true })).thumbUrl] as const,
+      ),
     ),
   );
 

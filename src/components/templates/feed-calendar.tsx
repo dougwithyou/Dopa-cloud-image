@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { intlLocale } from "@/i18n/config";
-import type { FeedPostData } from "@/components/feed-post";
+import { thumbSrc, type FeedPostData } from "@/components/feed-post";
 import {
   buildMonth,
   formatSchedule,
@@ -27,7 +27,7 @@ function Thumb({ post, className }: { post: FeedPostData; className: string }) {
   }
   return first.kind === "photo" ? (
     // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2
-    <img src={first.url} alt="" loading="lazy" className={`object-cover ${className}`} />
+    <img src={thumbSrc(first)} alt="" loading="lazy" decoding="async" className={`object-cover ${className}`} />
   ) : (
     <video src={`${first.url}#t=0.1`} muted playsInline preload="metadata" className={`object-cover ${className}`} />
   );
