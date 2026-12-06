@@ -19,6 +19,7 @@ export function DownloadDialog({
   zipNameFor,
   hrefFor,
   onClose,
+  onDownloaded,
 }: {
   media: DownloadableMedia[];
   /** Entradas del ZIP según la calidad (solo si son varios archivos). */
@@ -27,6 +28,8 @@ export function DownloadDialog({
   /** Enlace de descarga individual del servidor. */
   hrefFor: (id: string) => string;
   onClose: () => void;
+  /** Descarga hecha (para las estadísticas de la galería); no se llama si se cancela. */
+  onDownloaded?: (info: { assetIds: string[]; quality: DownloadQuality; method: "zip" | "files" | "photos" }) => void;
 }) {
   const g = useI18n().t.gallery;
   const phone = useSaveToPhotosPlatform() !== null;
@@ -66,13 +69,17 @@ export function DownloadDialog({
       document.body.appendChild(a);
       a.click();
       a.remove();
+      onDownloaded?.({ assetIds: [m.id], quality, method: "files" });
       finish();
       return;
     }
     setProgress(0);
     try {
       const result = await downloadAll(entriesFor!(quality), zipNameFor!(quality), setProgress);
-      if (result !== "canceled") finish();
+      if (result !== "canceled") {
+        onDownloaded?.({ assetIds: media.map((x) => x.id), quality, method: result === "zip" ? "zip" : "files" });
+        finish();
+      }
     } catch (err) {
       console.error("[download]", err);
       setError(g.downloadFailed);
@@ -178,6 +185,7 @@ export function DownloadDialog({
             <span className="text-center text-xs text-neutral-400">{g.dlOr}</span>
             <SaveToPhotosButton
               media={shareable}
+              onSaved={() => quality && onDownloaded?.({ assetIds: media.map((x) => x.id), quality, method: "photos" })}
               className="w-full rounded-full border border-neutral-300 px-4 py-3 text-sm font-semibold"
             />
           </div>

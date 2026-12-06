@@ -72,8 +72,11 @@ export function SaveToPhotosButton({
   media,
   label,
   className = "btn-primary",
+  onSaved,
 }: {
   media: ShareableMedia[];
+  /** Se llama cuando se guardaron (para las estadísticas de la galería). */
+  onSaved?: () => void;
   /** Texto del botón; por defecto "Guardar en Fotos" (iOS) o "Guardar en la galería" (Android). */
   label?: string;
   className?: string;
@@ -101,6 +104,7 @@ export function SaveToPhotosButton({
     try {
       await navigator.share({ files: list });
       setStatus("done");
+      onSaved?.();
       setTimeout(() => setStatus("idle"), 2500);
     } catch (err) {
       const name = (err as Error).name;

@@ -788,5 +788,88 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   await db.exec(`reset role;`);
 }
 
+// ---------------------------------------------------------------------------
+// Favoritos y actividad de la galería
+// ---------------------------------------------------------------------------
+{
+  await db.exec(`reset role;`);
+  const asset = (await db.query(`select id from public.assets where r2_key = 'k1'`)).rows[0].id;
+  const lead = (
+    await db.query(
+      `insert into public.gallery_leads (creator_id, project_id, first_name, last_name, email) values ('${cA}','${pA1pub}','Vi','Sita','vi@x.com') returning id`,
+    )
+  ).rows[0].id;
+  await db.exec(`
+    insert into public.gallery_favorites (creator_id, project_id, asset_id, client_id) values ('${cA}','${pA1pub}','${asset}','${clA1}');
+    insert into public.gallery_favorites (creator_id, project_id, asset_id, lead_id) values ('${cA}','${pA1pub}','${asset}','${lead}');
+    insert into public.gallery_activity (creator_id, project_id, lead_id, kind, scope, quality, method, asset_ids, file_count)
+      values ('${cA}','${pA1pub}','${lead}','download','all','print','zip', array['${asset}']::uuid[], 1);
+    insert into public.gallery_activity (creator_id, project_id, client_id, kind) values ('${cA}','${pA1pub}','${clA1}','view');
+  `);
+  check(
+    "Favoritos: no se repite la misma foto para la misma persona",
+    /duplicate key/.test(
+      await fails(`insert into public.gallery_favorites (creator_id, project_id, asset_id, client_id) values ('${cA}','${pA1pub}','${asset}','${clA1}')`),
+    ),
+  );
+  check(
+    "Favoritos: exactamente una persona (cliente o visitante)",
+    /gallery_favorites_one_person/.test(
+      await fails(
+        `insert into public.gallery_favorites (creator_id, project_id, asset_id, client_id, lead_id) values ('${cA}','${pA1pub}','${asset}','${clA2}','${lead}')`,
+      ),
+    ),
+  );
+  check(
+    "Actividad: una descarga necesita alcance, calidad y método",
+    /gallery_activity_download_fields/.test(
+      await fails(`insert into public.gallery_activity (creator_id, project_id, client_id, kind) values ('${cA}','${pA1pub}','${clA1}','download')`),
+    ),
+  );
+
+  await as(U.creatorA, async () => {
+    check("Favoritos: el fotógrafo lee los de su galería", (await db.query(`select * from public.gallery_favorites`)).rows.length === 2);
+    check("Actividad: el fotógrafo lee la de su galería", (await db.query(`select * from public.gallery_activity`)).rows.length === 2);
+    check(
+      "Favoritos: el fotógrafo no escribe directamente",
+      /permission denied/.test(await fails(`delete from public.gallery_favorites`)),
+    );
+  });
+  await as(U.creatorB, async () => {
+    check("Favoritos: otro fotógrafo no ve nada", (await db.query(`select * from public.gallery_favorites`)).rows.length === 0);
+    check("Actividad: otro fotógrafo no ve nada", (await db.query(`select * from public.gallery_activity`)).rows.length === 0);
+  });
+  await as(U.clientA1, async () => {
+    check("Favoritos: el cliente no lee la tabla directamente", (await db.query(`select * from public.gallery_favorites`)).rows.length === 0);
+    check(
+      "Favoritos: el cliente no inserta directamente",
+      /permission denied/.test(
+        await fails(`insert into public.gallery_favorites (creator_id, project_id, asset_id, client_id) values ('${cA}','${pA1pub}','${asset}','${clA1}')`),
+      ),
+    );
+    check(
+      "Actividad: el cliente no inserta directamente",
+      /permission denied/.test(
+        await fails(`insert into public.gallery_activity (creator_id, project_id, client_id, kind) values ('${cA}','${pA1pub}','${clA1}','view')`),
+      ),
+    );
+  });
+  await db.exec(`set role anon;`);
+  check("Favoritos: anon no lee", /permission denied/.test(await fails(`select * from public.gallery_favorites`)));
+  check("Actividad: anon no lee", /permission denied/.test(await fails(`select * from public.gallery_activity`)));
+  await db.exec(`reset role;`);
+
+  // Al borrar el contacto se borra su actividad.
+  await db.exec(`delete from public.gallery_leads where id = '${lead}'`);
+  const left = await db.query(`select (select count(*) from public.gallery_favorites)::int f, (select count(*) from public.gallery_activity)::int a`);
+  check("Borrar el contacto borra sus favoritos y descargas", left.rows[0].f === 1 && left.rows[0].a === 1, JSON.stringify(left.rows));
+  // Al borrar la foto se borra el favorito.
+  await db.exec(`delete from public.assets where id = '${asset}'`);
+  check(
+    "Borrar la foto borra sus favoritos",
+    (await db.query(`select count(*)::int n from public.gallery_favorites`)).rows[0].n === 0,
+  );
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

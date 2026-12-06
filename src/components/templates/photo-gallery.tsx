@@ -20,6 +20,8 @@ import {
   type GalleryDesign,
 } from "@/lib/gallery-design";
 import { isDarkColor, pickLogo } from "@/components/studio-brand";
+import { recordDownload, toggleFavorite } from "@/lib/gallery-activity/actions";
+import type { GalleryTarget } from "@/lib/gallery-activity/types";
 
 export interface GalleryScene {
   id: string;
@@ -52,6 +54,17 @@ function DownloadIcon() {
   );
 }
 
+function HeartIcon({ filled, className = "h-4 w-4" }: { filled: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path
+        d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2 0 3.6 1.1 5.1 3 1.5-1.9 3.1-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** Visor a pantalla completa: flechas, teclado, deslizar con el dedo y descarga. */
 function Lightbox({
   items,
@@ -61,6 +74,8 @@ function Lightbox({
   onDownload,
   paused,
   store,
+  isFavorite,
+  onToggleFavorite,
 }: {
   items: FeedMedia[];
   index: number;
@@ -71,9 +86,13 @@ function Lightbox({
   /** Hay un diálogo encima: el visor no responde al teclado. */
   paused: boolean;
   store?: StoreConfig | null;
+  /** Favoritos (solo clientes y visitantes del enlace, no la vista previa). */
+  isFavorite?: (id: string) => boolean;
+  onToggleFavorite?: (m: FeedMedia) => void;
 }) {
   const g = useI18n().t.gallery;
   const item = items[index];
+  const fav = isFavorite?.(item.id) ?? false;
   const [buying, setBuying] = useState(false);
   const canBuy = Boolean(store?.products.some((p) => p.completion === "api")) && isPrintable(item);
   const touchX = useRef<number | null>(null);
@@ -122,6 +141,17 @@ function Lightbox({
           {index + 1} / {items.length}
         </span>
         <div className="flex items-center gap-2">
+          {onToggleFavorite ? (
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(item)}
+              aria-pressed={fav}
+              aria-label={fav ? g.unfavorite : g.favorite}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/30 hover:bg-white/10 ${fav ? "text-rose-400" : "text-white"}`}
+            >
+              <HeartIcon filled={fav} />
+            </button>
+          ) : null}
           {canBuy ? (
             <button
               type="button"
@@ -278,12 +308,16 @@ function Masonry({
   design,
   onOpen,
   onDownload,
+  isFavorite,
+  onToggleFavorite,
 }: {
   items: FeedMedia[];
   offset: number;
   design: GalleryDesign;
   onOpen: (index: number) => void;
   onDownload: (m: FeedMedia) => void;
+  isFavorite?: (id: string) => boolean;
+  onToggleFavorite?: (m: FeedMedia) => void;
 }) {
   const g = useI18n().t.gallery;
   const { ref, count: columnCount } = useColumnCount(design.size);
@@ -311,6 +345,19 @@ function Masonry({
                   </span>
                 )}
               </button>
+              {onToggleFavorite ? (
+                <button
+                  type="button"
+                  onClick={() => onToggleFavorite(m)}
+                  aria-pressed={isFavorite?.(m.id) ?? false}
+                  aria-label={isFavorite?.(m.id) ? g.unfavorite : g.favorite}
+                  className={`absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow transition ${
+                    isFavorite?.(m.id) ? "text-rose-500 opacity-100" : "text-neutral-900 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  }`}
+                >
+                  <HeartIcon filled={isFavorite?.(m.id) ?? false} />
+                </button>
+              ) : null}
               {mobile ? null : (
               <button
                 type="button"
@@ -345,6 +392,8 @@ export function PhotoGalleryTemplate({
   design,
   downloadBase,
   store,
+  activity = null,
+  initialFavorites = [],
 }: {
   title: string;
   authorName: string;
@@ -365,14 +414,54 @@ export function PhotoGalleryTemplate({
   downloadBase?: string;
   /** Tienda de impresiones de la galería (si el fotógrafo la activó). */
   store?: StoreConfig | null;
+  /**
+   * Quién ve la galería (cliente del portal o visitante del enlace): activa
+   * los favoritos y registra las descargas. Sin esto (vista previa), nada.
+   */
+  activity?: GalleryTarget | null;
+  /** Fotos que la persona ya marcó como favoritas. */
+  initialFavorites?: string[];
 }) {
   const g = useI18n().t.gallery;
   const palette = PALETTES[design.palette];
   const footerLogo = pickLogo({ logoUrl: authorLogo, logoDarkUrl: authorLogoDark }, isDarkColor(palette.bg) ? "dark" : "light");
-  const [open, setOpen] = useState<number | null>(null);
+  /** Visor abierto: la lista se fija al abrirlo (quitar una favorita no la mueve). */
+  const [lightbox, setLightbox] = useState<{ items: FeedMedia[]; index: number } | null>(null);
   const [shopping, setShopping] = useState(false);
-  /** Archivos del diálogo "Descargar" abierto (toda la galería o una foto). */
-  const [downloading, setDownloading] = useState<FeedMedia[] | null>(null);
+  /** Archivos del diálogo "Descargar" abierto (toda la galería, las favoritas o una foto). */
+  const [downloading, setDownloading] = useState<{ media: FeedMedia[]; scope: "all" | "favorites" | "one" } | null>(null);
+  const [favs, setFavs] = useState<Set<string>>(() => new Set(initialFavorites));
+  const [showFavs, setShowFavs] = useState(false);
+  const [favError, setFavError] = useState(false);
+  const isFavorite = (id: string) => favs.has(id);
+
+  function setFav(id: string, on: boolean) {
+    setFavs((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function toggleFav(m: FeedMedia) {
+    if (!activity) return;
+    const on = !favs.has(m.id);
+    setFav(m.id, on);
+    setFavError(false);
+    toggleFavorite(activity, m.id, on)
+      .then((res) => {
+        if (!res.ok) {
+          setFav(m.id, res.on);
+          setFavError(true);
+        }
+      })
+      .catch(() => {
+        setFav(m.id, !on);
+        setFavError(true);
+      });
+  }
+  const onToggleFavorite = activity ? toggleFav : undefined;
   const hrefFor = (id: string) => (downloadBase ? `${downloadBase}${id}` : defaultDownloadHref(id));
 
   // Secciones: escenas con fotos y, al final, las fotos sin escena.
@@ -385,11 +474,13 @@ export function PhotoGalleryTemplate({
       : [{ id: "todas", title: "", media: items }];
   const ordered = sections.flatMap((s) => s.media);
 
+  const favList = ordered.filter((m) => favs.has(m.id));
+
   const cover = ordered.find((m) => m.id === design.coverAssetId) ?? ordered.find((m) => m.kind === "photo") ?? ordered[0];
   const zipPrefix = slugify(title);
   const multi = withMedia.length > 0;
   // ZIP con carpetas por escena; para redes, las versiones de 2000 px.
-  const entriesFor = (quality: DownloadQuality): ZipEntry[] =>
+  const galleryEntries = (quality: DownloadQuality): ZipEntry[] =>
     sections.flatMap((s, si) =>
       s.media.map((m, i) => {
         const f = pickFile(m, quality);
@@ -402,8 +493,21 @@ export function PhotoGalleryTemplate({
         };
       }),
     );
+  // Favoritas: un ZIP sin carpetas, en el orden de la galería.
+  const flatEntries = (list: FeedMedia[], quality: DownloadQuality): ZipEntry[] =>
+    list.map((m, i) => {
+      const f = pickFile(m, quality);
+      return {
+        name: `${pad(i + 1, 3)}-${f.fileName}`,
+        url: f.url,
+        size: f.size,
+        approxSize: f.approxSize,
+        downloadHref: hrefWithQuality(hrefFor(m.id), quality),
+      };
+    });
   const ts = titleStyle(design);
   let offset = 0;
+  const openSection = (list: FeedMedia[]) => (index: number) => setLightbox({ items: list, index });
 
   return (
     <div style={{ background: palette.bg, color: palette.text, fontFamily: FONTS.sans.family }}>
@@ -437,9 +541,22 @@ export function PhotoGalleryTemplate({
               className="btn shrink-0 rounded-none border border-current px-3 py-2 text-[11px] uppercase tracking-widest"
             />
           ) : null}
+          {activity ? (
+            <button
+              type="button"
+              onClick={() => {
+                setShowFavs((v) => !v);
+                document.getElementById("galeria")?.scrollIntoView();
+              }}
+              aria-pressed={showFavs}
+              className="btn inline-flex shrink-0 items-center gap-1.5 rounded-none border border-current px-3 py-2 text-[11px] uppercase tracking-widest"
+            >
+              <HeartIcon filled={showFavs || favs.size > 0} className="h-3.5 w-3.5" /> {g.favorites(favList.length)}
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={() => setDownloading(ordered)}
+            onClick={() => setDownloading({ media: ordered, scope: "all" })}
             disabled={ordered.length === 0}
             className="btn shrink-0 whitespace-nowrap rounded-none px-3 py-2 text-[11px] uppercase tracking-widest sm:px-4 sm:text-xs"
             style={{ background: palette.text, color: palette.bg }}
@@ -448,7 +565,7 @@ export function PhotoGalleryTemplate({
           </button>
           </div>
         </div>
-        {multi ? (
+        {multi && !showFavs ? (
           <nav className="mx-auto flex max-w-7xl gap-6 overflow-x-auto px-4 pb-2 text-sm sm:px-8" aria-label={g.scenes}>
             {sections.map((s) => (
               <a key={s.id} href={`#escena-${s.id}`} className="shrink-0 whitespace-nowrap py-1 hover:underline" style={{ fontFamily: FONTS[design.font].family }}>
@@ -459,8 +576,52 @@ export function PhotoGalleryTemplate({
         ) : null}
       </div>
 
+      {favError ? (
+        <p role="status" className="mx-auto mt-4 max-w-7xl px-4 text-center text-sm text-red-600 sm:px-8">
+          {g.favoriteFailed}
+        </p>
+      ) : null}
+
       <section className="mx-auto max-w-7xl px-2 py-6 sm:px-8 sm:py-10">
-        {ordered.length === 0 ? (
+        {showFavs ? (
+          <div>
+            <div className="mb-6 flex flex-col items-center gap-3 text-center sm:mb-10">
+              <h2 className="text-xl sm:text-2xl" style={ts}>
+                {g.favoritesTitle}
+              </h2>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => setShowFavs(false)} className="px-3 py-2 text-xs underline-offset-4 hover:underline" style={{ color: palette.muted }}>
+                  {g.favoritesBack}
+                </button>
+                {favList.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setDownloading({ media: favList, scope: "favorites" })}
+                    className="btn rounded-none px-4 py-2 text-[11px] uppercase tracking-widest"
+                    style={{ background: palette.text, color: palette.bg }}
+                  >
+                    {g.favoritesDownload}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            {favList.length === 0 ? (
+              <p className="mx-auto max-w-sm py-10 text-center text-sm" style={{ color: palette.muted }}>
+                {g.favoritesEmpty}
+              </p>
+            ) : (
+              <Masonry
+                items={favList}
+                offset={0}
+                design={design}
+                onOpen={openSection(favList)}
+                onDownload={(m) => setDownloading({ media: [m], scope: "one" })}
+                isFavorite={isFavorite}
+                onToggleFavorite={onToggleFavorite}
+              />
+            )}
+          </div>
+        ) : ordered.length === 0 ? (
           <p className="py-16 text-center text-sm" style={{ color: palette.muted }}>
             {g.emptyGallery}
           </p>
@@ -475,7 +636,15 @@ export function PhotoGalleryTemplate({
                     {s.title}
                   </h2>
                 ) : null}
-                <Masonry items={s.media} offset={start} design={design} onOpen={setOpen} onDownload={(m) => setDownloading([m])} />
+                <Masonry
+                  items={s.media}
+                  offset={start}
+                  design={design}
+                  onOpen={openSection(ordered)}
+                  onDownload={(m) => setDownloading({ media: [m], scope: "one" })}
+                  isFavorite={isFavorite}
+                  onToggleFavorite={onToggleFavorite}
+                />
               </div>
             );
           })
@@ -492,24 +661,36 @@ export function PhotoGalleryTemplate({
         <LanguageSwitch className="tracking-wide" />
       </footer>
 
-      {open !== null ? (
+      {lightbox ? (
         <Lightbox
-          items={ordered}
-          index={open}
-          onClose={() => setOpen(null)}
-          onNavigate={setOpen}
-          onDownload={(m) => setDownloading([m])}
+          items={lightbox.items}
+          index={lightbox.index}
+          onClose={() => setLightbox(null)}
+          onNavigate={(index) => setLightbox({ items: lightbox.items, index })}
+          onDownload={(m) => setDownloading({ media: [m], scope: "one" })}
           paused={downloading !== null}
           store={store}
+          isFavorite={isFavorite}
+          onToggleFavorite={onToggleFavorite}
         />
       ) : null}
       {downloading ? (
         <DownloadDialog
-          media={downloading}
-          entriesFor={entriesFor}
-          zipNameFor={(q) => zipFileName(zipPrefix, q, g.dlZipSuffix)}
+          media={downloading.media}
+          entriesFor={(q) => (downloading.scope === "all" ? galleryEntries(q) : flatEntries(downloading.media, q))}
+          zipNameFor={(q) =>
+            zipFileName(downloading.scope === "favorites" ? `${zipPrefix}-${g.favoritesZip}` : zipPrefix, q, g.dlZipSuffix)
+          }
           hrefFor={hrefFor}
           onClose={() => setDownloading(null)}
+          onDownloaded={
+            activity
+              ? (info) => {
+                  const scope = downloading.scope;
+                  recordDownload(activity, { ...info, scope }).catch(() => {});
+                }
+              : undefined
+          }
         />
       ) : null}
       {shopping && store ? <StoreSheet store={store} media={ordered} onClose={() => setShopping(false)} /> : null}

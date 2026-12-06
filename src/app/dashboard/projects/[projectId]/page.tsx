@@ -20,7 +20,7 @@ import {
 import { CopyButton } from "@/components/copy-button";
 import { shareUrl } from "@/lib/share";
 import { PostCard, type EditorAsset, type EditorPost } from "./post-card";
-import { BagIcon, EyeIcon, ImageIcon, LinkIcon } from "@/components/icons";
+import { BagIcon, ChartIcon, EyeIcon, ImageIcon, LinkIcon } from "@/components/icons";
 import { setProjectStore } from "../../store/actions";
 import { MediaLibrary, type LibraryItem } from "./media-library";
 import { FeedGridEditor } from "./feed-grid-editor";
@@ -142,6 +142,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                 <Link href={`/preview/${project.id}`} target="_blank" className="btn-secondary">
                   <EyeIcon className="h-4 w-4" /> {P.preview}
                 </Link>
+                {project.type === "photo_session" ? (
+                  <Link href={`/dashboard/projects/${project.id}/stats`} className="btn-secondary">
+                    <ChartIcon className="h-4 w-4" /> {P.statsButton}
+                  </Link>
+                ) : null}
               </div>
             </div>
           </Folder>

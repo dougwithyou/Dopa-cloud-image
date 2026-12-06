@@ -5,6 +5,8 @@ import { ProjectView } from "@/components/templates/project-view";
 import { loadStoreConfig } from "@/lib/store";
 import { getI18n } from "@/i18n/server";
 import { allowedOnHost } from "@/lib/domains/request";
+import { after } from "next/server";
+import { recordView, resolveGalleryViewer, viewerFavorites } from "@/lib/gallery-activity/viewer";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -35,5 +37,23 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
   const author = (creators ?? []).find((c) => c.id === project.creator_id);
   const authorName = author?.business_name ?? (await getI18n()).t.portal.yourCreator;
 
-  return <ProjectView project={project} authorName={authorName} authorLogo={author?.brand_logo_url ?? null} authorLogoDark={author?.brand_logo_dark_url ?? null} posts={content.posts} library={content.library} store={store} />;
+  // Galerías de fotos: favoritos y estadísticas de visitas y descargas.
+  const activity = { kind: "portal" as const, projectId: project.id };
+  const viewer = project.type === "photo_session" ? await resolveGalleryViewer(activity) : null;
+  const favorites = viewer ? await viewerFavorites(viewer) : [];
+  if (viewer) after(() => recordView(viewer));
+
+  return (
+    <ProjectView
+      project={project}
+      authorName={authorName}
+      authorLogo={author?.brand_logo_url ?? null}
+      authorLogoDark={author?.brand_logo_dark_url ?? null}
+      posts={content.posts}
+      library={content.library}
+      store={store}
+      activity={viewer ? activity : null}
+      initialFavorites={favorites}
+    />
+  );
 }

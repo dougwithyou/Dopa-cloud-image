@@ -6,6 +6,7 @@ import { InstagramFeedTemplate } from "./instagram-feed";
 import { PhotoGalleryTemplate } from "./photo-gallery";
 import type { StoreConfig } from "@/lib/store-types";
 import { getI18n } from "@/i18n/server";
+import type { GalleryTarget } from "@/lib/gallery-activity/types";
 
 /** Título de una escena: la primera línea de su texto. */
 export function sceneTitle(caption: string | null, index: number, fallback: (n: number) => string): string {
@@ -23,6 +24,8 @@ export async function ProjectView({
   library,
   downloadBase,
   store,
+  activity = null,
+  initialFavorites = [],
 }: {
   project: { title: string; type: ProjectType; created_at: string; design?: unknown };
   authorName: string;
@@ -35,6 +38,9 @@ export async function ProjectView({
   downloadBase?: string;
   /** Tienda de impresiones (solo galerías de fotos). */
   store?: StoreConfig | null;
+  /** Quién ve la galería: activa favoritos y registra descargas (no en la vista previa). */
+  activity?: GalleryTarget | null;
+  initialFavorites?: string[];
 }) {
   const { t, locale } = await getI18n();
   if (project.type === "photo_session") {
@@ -50,6 +56,8 @@ export async function ProjectView({
         design={parseDesign(project.design)}
         downloadBase={downloadBase}
         store={store}
+        activity={activity}
+        initialFavorites={initialFavorites}
       />
     );
   }

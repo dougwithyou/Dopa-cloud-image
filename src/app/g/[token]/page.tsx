@@ -12,6 +12,8 @@ import { GateForm } from "./gate-form";
 import { loadStoreConfig } from "@/lib/store";
 import { LanguageSwitch } from "@/components/language-switch";
 import { getI18n } from "@/i18n/server";
+import { after } from "next/server";
+import { recordView, resolveGalleryViewer, viewerFavorites } from "@/lib/gallery-activity/viewer";
 
 export const dynamic = "force-dynamic";
 // La misma consulta sirve a la metadata y a la página.
@@ -47,7 +49,14 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
   const admin = createAdminClient();
 
   if (await hasVisitorAccess(gallery.id)) {
-    const [content, store] = await Promise.all([loadProjectContent(admin, gallery.id), loadStoreConfig(gallery.id)]);
+    const activity = { kind: "share" as const, token };
+    const viewer = await resolveGalleryViewer(activity);
+    const [content, store, favorites] = await Promise.all([
+      loadProjectContent(admin, gallery.id),
+      loadStoreConfig(gallery.id),
+      viewer ? viewerFavorites(viewer) : [],
+    ]);
+    if (viewer) after(() => recordView(viewer));
     return (
       <ProjectView
         project={gallery}
@@ -58,6 +67,8 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
         library={content.library}
         downloadBase={`/api/share/${token}/download/`}
         store={store}
+        activity={viewer ? activity : null}
+        initialFavorites={favorites}
       />
     );
   }

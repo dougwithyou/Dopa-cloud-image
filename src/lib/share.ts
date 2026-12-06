@@ -39,22 +39,28 @@ export async function setVisitorCookie(projectId: string, leadId: string) {
   });
 }
 
-/** ¿Este navegador ya se registró para esta galería? */
-export async function hasVisitorAccess(projectId: string): Promise<boolean> {
+/** Contacto (gallery_leads.id) registrado en este navegador para la galería; null si no hay cookie válida. */
+export async function visitorLeadId(projectId: string): Promise<string | null> {
   const jar = await cookies();
   const raw = jar.get(cookieName(projectId))?.value;
-  if (!raw) return false;
+  if (!raw) return null;
   const parts = raw.split(".");
-  if (parts.length !== 4) return false;
+  if (parts.length !== 4) return null;
   const [pid, leadId, exp, signature] = parts;
-  if (pid !== projectId || Number(exp) < Date.now()) return false;
+  if (pid !== projectId || Number(exp) < Date.now()) return null;
   const expected = Buffer.from(sign(`${pid}.${leadId}.${exp}`));
   const given = Buffer.from(signature);
-  return expected.length === given.length && timingSafeEqual(expected, given);
+  return expected.length === given.length && timingSafeEqual(expected, given) ? leadId : null;
+}
+
+/** ¿Este navegador ya se registró para esta galería? */
+export async function hasVisitorAccess(projectId: string): Promise<boolean> {
+  return (await visitorLeadId(projectId)) !== null;
 }
 
 export interface SharedGallery {
   id: string;
+  creatorId: string;
   title: string;
   type: "photo_session";
   design: Record<string, unknown>;
@@ -87,6 +93,7 @@ export async function findSharedGallery(token: string): Promise<SharedGallery | 
 
   return {
     id: project.id,
+    creatorId: project.creator_id,
     title: project.title,
     type: "photo_session",
     design: project.design,

@@ -18,6 +18,36 @@ export type CreatorDomainRow = {
   created_at: string;
 };
 
+/** Foto marcada como favorita por el cliente del proyecto o un visitante del enlace. */
+export type GalleryFavoriteRow = {
+  id: string;
+  creator_id: string;
+  project_id: string;
+  asset_id: string;
+  client_id: string | null;
+  lead_id: string | null;
+  created_at: string;
+};
+
+export type GalleryDownloadScope = "all" | "favorites" | "one";
+export type GalleryDownloadMethod = "zip" | "files" | "photos";
+
+/** Visita o descarga en una galería (para las estadísticas del fotógrafo). */
+export type GalleryActivityRow = {
+  id: string;
+  creator_id: string;
+  project_id: string;
+  client_id: string | null;
+  lead_id: string | null;
+  kind: "view" | "download";
+  scope: GalleryDownloadScope | null;
+  quality: "print" | "social" | null;
+  method: GalleryDownloadMethod | null;
+  asset_ids: string[];
+  file_count: number;
+  created_at: string;
+};
+
 export type SubscriptionStatus = "trialing" | "active" | "past_due" | "canceled" | "incomplete";
 export type PlanTier = "entry" | "medium" | "high";
 export type ProjectType = "photo_session" | "monthly_content";
@@ -712,6 +742,18 @@ export type Database = {
         Row: AiUsageRow;
         Insert: Optional<AiUsageRow, "id" | "created_at">;
         Update: Partial<AiUsageRow>;
+        Relationships: [];
+      };
+      gallery_favorites: {
+        Row: GalleryFavoriteRow;
+        Insert: Optional<GalleryFavoriteRow, "id" | "client_id" | "lead_id" | "created_at">;
+        Update: Partial<GalleryFavoriteRow>;
+        Relationships: [];
+      };
+      gallery_activity: {
+        Row: GalleryActivityRow;
+        Insert: Optional<GalleryActivityRow, "id" | "client_id" | "lead_id" | "scope" | "quality" | "method" | "asset_ids" | "file_count" | "created_at">;
+        Update: Partial<GalleryActivityRow>;
         Relationships: [];
       };
       creator_domains: {
