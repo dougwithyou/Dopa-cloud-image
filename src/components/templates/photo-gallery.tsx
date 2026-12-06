@@ -386,7 +386,6 @@ export function PhotoGalleryTemplate({
   authorName,
   authorLogo = null,
   authorLogoDark = null,
-  date,
   items,
   scenes = [],
   design,
@@ -401,7 +400,6 @@ export function PhotoGalleryTemplate({
   authorLogo?: string | null;
   /** Logo para fondos oscuros (paleta "Noche"); si falta, el principal. */
   authorLogoDark?: string | null;
-  date: string;
   /** Todo el material del proyecto. */
   items: FeedMedia[];
   /** Escenas (publicaciones del proyecto) con sus fotos. */
@@ -512,7 +510,7 @@ export function PhotoGalleryTemplate({
   return (
     <div style={{ background: palette.bg, color: palette.text, fontFamily: FONTS.sans.family }}>
       <link rel="stylesheet" href={GOOGLE_FONTS_HREF} precedence="default" />
-      <Cover design={design} title={title} subtitle={`${authorName} · ${date}`} cover={cover} />
+      <Cover design={design} title={title} subtitle={authorName} cover={cover} />
 
       {/* Barra con escenas y descarga */}
       <div id="galeria" className="sticky top-0 z-20 border-b backdrop-blur" style={{ background: `${palette.bg}f2`, borderColor: palette.accent }}>

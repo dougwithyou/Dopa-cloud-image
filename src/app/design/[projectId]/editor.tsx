@@ -68,7 +68,6 @@ export function GalleryEditor({
   authorName,
   authorLogo = null,
   authorLogoDark = null,
-  date,
   items,
   scenes,
   initialDesign,
@@ -78,7 +77,6 @@ export function GalleryEditor({
   authorName: string;
   authorLogo?: string | null;
   authorLogoDark?: string | null;
-  date: string;
   items: FeedMedia[];
   scenes: GalleryScene[];
   initialDesign: GalleryDesign;
@@ -139,7 +137,6 @@ export function GalleryEditor({
               authorName={authorName}
               authorLogo={authorLogo}
               authorLogoDark={authorLogoDark}
-              date={date}
               items={items}
               scenes={scenes}
               design={design}

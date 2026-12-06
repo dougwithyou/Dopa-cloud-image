@@ -1,6 +1,5 @@
 import type { ProjectType } from "@/types/database";
 import type { FeedMedia, FeedPostData } from "@/components/feed-post";
-import { formatDate } from "@/lib/format";
 import { parseDesign } from "@/lib/gallery-design";
 import { InstagramFeedTemplate } from "./instagram-feed";
 import { PhotoGalleryTemplate } from "./photo-gallery";
@@ -42,7 +41,7 @@ export async function ProjectView({
   activity?: GalleryTarget | null;
   initialFavorites?: string[];
 }) {
-  const { t, locale } = await getI18n();
+  const { t } = await getI18n();
   if (project.type === "photo_session") {
     return (
       <PhotoGalleryTemplate
@@ -50,7 +49,6 @@ export async function ProjectView({
         authorName={authorName}
         authorLogo={authorLogo}
         authorLogoDark={authorLogoDark}
-        date={formatDate(project.created_at, locale)}
         items={library}
         scenes={posts.map((p, i) => ({ id: p.id, title: sceneTitle(p.caption, i, t.gallery.scene), media: p.media }))}
         design={parseDesign(project.design)}

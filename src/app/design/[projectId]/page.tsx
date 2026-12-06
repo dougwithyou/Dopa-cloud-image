@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { requireCreator } from "@/lib/auth";
 import { loadProjectContent } from "@/lib/project-content";
-import { formatDate } from "@/lib/format";
 import { parseDesign } from "@/lib/gallery-design";
 import { sceneTitle } from "@/components/templates/project-view";
 import { GalleryEditor } from "./editor";
@@ -27,7 +26,7 @@ export default async function DesignPage({ params }: { params: Promise<{ project
   if (project.type !== "photo_session") redirect(`/dashboard/projects/${project.id}`);
 
   const content = await loadProjectContent(supabase, project.id);
-  const { t, locale } = await getI18n();
+  const { t } = await getI18n();
 
   return (
     <GalleryEditor
@@ -36,7 +35,6 @@ export default async function DesignPage({ params }: { params: Promise<{ project
       authorName={creator.business_name}
       authorLogo={creator.brand_logo_url}
       authorLogoDark={creator.brand_logo_dark_url}
-      date={formatDate(project.created_at, locale)}
       items={content.library}
       scenes={content.posts.map((p, i) => ({ id: p.id, title: sceneTitle(p.caption, i, t.gallery.scene), media: p.media }))}
       initialDesign={parseDesign(project.design)}
