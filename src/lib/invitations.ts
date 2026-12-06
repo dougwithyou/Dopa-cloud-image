@@ -1,8 +1,8 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { appUrl } from "@/lib/env";
 import { sendClientAccessEmail } from "@/lib/email";
 import type { ClientRow, CreatorRow } from "@/types/database";
+import { studioLinks } from "@/lib/domains/urls";
 
 /**
  * Envía al cliente su enlace de acceso al portal. Genera el enlace con
@@ -14,17 +14,19 @@ import type { ClientRow, CreatorRow } from "@/types/database";
  */
 export async function sendClientAccess(
   client: Pick<ClientRow, "id" | "name" | "email">,
-  creator: Pick<CreatorRow, "business_name" | "locale"> & Partial<Pick<CreatorRow, "brand_logo_url">>,
+  creator: Pick<CreatorRow, "id" | "business_name" | "locale" | "booking_slug"> & Partial<Pick<CreatorRow, "brand_logo_url">>,
   replyTo?: string,
 ): Promise<void> {
   const admin = createAdminClient();
+  // El cliente entra por la dirección del estudio: ahí queda su sesión y ve su marca.
+  const links = await studioLinks(creator);
 
   let type: "invite" | "magiclink" = "invite";
   let next = `/acceso?client=${client.id}&new=1`;
   let result = await admin.auth.admin.generateLink({
     type: "invite",
     email: client.email,
-    options: { redirectTo: appUrl(next) },
+    options: { redirectTo: links.url(next) },
   });
 
   if (result.error && (result.error.code === "email_exists" || result.error.status === 422)) {
@@ -33,7 +35,7 @@ export async function sendClientAccess(
     result = await admin.auth.admin.generateLink({
       type: "magiclink",
       email: client.email,
-      options: { redirectTo: appUrl(next) },
+      options: { redirectTo: links.url(next) },
     });
   }
 
@@ -42,7 +44,7 @@ export async function sendClientAccess(
     throw new Error(`No se pudo generar el enlace de acceso: ${result.error?.message ?? "sin token"}`);
   }
 
-  const link = appUrl(
+  const link = links.url(
     `/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=${type}&next=${encodeURIComponent(next)}`,
   );
 

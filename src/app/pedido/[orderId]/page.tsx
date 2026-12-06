@@ -5,6 +5,7 @@ import { formatUsd } from "@/lib/print-pricing";
 import { verifyOrderToken } from "@/lib/store";
 import { ClearCart } from "./clear-cart";
 import { getI18n } from "@/i18n/server";
+import { allowedOnHost } from "@/lib/domains/request";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +36,9 @@ export default async function OrderPage({
   const { t, locale } = await getI18n();
   const s = t.store;
   const admin = createAdminClient();
-  const order = valid ? (await admin.from("print_orders").select("*").eq("id", orderId).maybeSingle()).data : null;
+  const found = valid ? (await admin.from("print_orders").select("*").eq("id", orderId).maybeSingle()).data : null;
+  // En la dirección de otro estudio no existe.
+  const order = found && (await allowedOnHost(found.creator_id)) ? found : null;
 
   if (!order) {
     return (

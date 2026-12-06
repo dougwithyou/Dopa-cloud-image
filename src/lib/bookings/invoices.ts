@@ -7,6 +7,7 @@ import { invoiceSessionParams } from "@/lib/bookings/session-params";
 import { invoicePayUrl } from "@/lib/bookings/urls";
 import { fetchCreator, fetchLocation, fetchSlot, nowIso, slotIsAvailable, type AdminDb } from "@/lib/bookings/server";
 import type { FlowResult } from "@/lib/bookings/checkout";
+import { studioLinks } from "@/lib/domains/urls";
 
 // Facturas del módulo de Reservas (traídas de Dopa Booking, src/lib/invoices).
 
@@ -138,7 +139,7 @@ export async function sendInvoice(db: AdminDb, invoice: InvoiceRow): Promise<boo
     invoice.location_id ? fetchLocation(db, invoice.location_id) : null,
   ]);
   if (!studio) return false;
-  const sent = await sendInvoiceEmail({ studio, invoice, location, slot, payUrl: invoicePayUrl(invoice.token) });
+  const sent = await sendInvoiceEmail({ studio, invoice, location, slot, payUrl: invoicePayUrl(await studioLinks(studio), invoice.token) });
   await db
     .from("invoices")
     .update({ sent_at: nowIso(), ...(invoice.status === "draft" ? { status: "sent" as const } : {}) })
@@ -159,7 +160,7 @@ export async function startInvoiceCheckout(db: AdminDb, token: string): Promise<
 
   try {
     const session = await stripe().checkout.sessions.create(
-      invoiceSessionParams({ target, invoice, payUrl: invoicePayUrl(invoice.token) }),
+      invoiceSessionParams({ target, invoice, payUrl: invoicePayUrl(await studioLinks(creator!), invoice.token) }),
     );
     if (!session.url) return { ok: false, status: 502, error: "stripe_session_failed" };
     await db

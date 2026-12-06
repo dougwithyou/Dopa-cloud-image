@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getSession } from "@/lib/auth";
-import { appUrl, requireEnv } from "@/lib/env";
+import { requireEnv } from "@/lib/env";
 import { whccConfigured, LAB_ID } from "@/lib/labs/whcc";
 import { retailPriceCents, shippingCentsFor } from "@/lib/print-pricing";
 import { hasVisitorAccess } from "@/lib/share";
@@ -13,6 +13,7 @@ import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { localizeProduct } from "@/i18n/products";
 import { getLocale } from "@/i18n/server";
+import { allowedOnHost } from "@/lib/domains/request";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -94,6 +95,8 @@ export async function getStoreAccess(projectId: string): Promise<StoreAccess | n
   if (!project || project.type !== "photo_session" || !project.store_enabled) return null;
   const { data: creator } = await admin.from("creators").select("*").eq("id", project.creator_id).single();
   if (!creator || !creatorCanSell(creator)) return null;
+  // En la dirección de otro estudio no existe.
+  if (!(await allowedOnHost(creator.id))) return null;
 
   const base = { id: project.id, title: project.title, creator_id: project.creator_id, share_token: project.share_token };
   const { user } = await getSession();
@@ -140,8 +143,9 @@ function orderSignature(orderId: string): string {
   return createHmac("sha256", requireEnv("SHARE_SECRET")).update(`order.${orderId}`).digest("base64url");
 }
 
-export function orderUrl(orderId: string): string {
-  return appUrl(`/pedido/${orderId}?t=${orderSignature(orderId)}`);
+/** Enlace del pedido en `origin` (la dirección del estudio o la del navegador del comprador). */
+export function orderUrl(origin: string, orderId: string): string {
+  return `${origin}/pedido/${orderId}?t=${orderSignature(orderId)}`;
 }
 
 export function verifyOrderToken(orderId: string, token: string | null | undefined): boolean {

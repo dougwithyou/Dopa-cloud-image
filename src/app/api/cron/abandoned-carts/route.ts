@@ -5,6 +5,7 @@ import { sendAbandonedCartEmail } from "@/lib/bookings/email/send";
 import { isDiscountUsable } from "@/lib/bookings/pricing";
 import { asLocale, bookingsDb, fetchCreator, fetchLandingPage, fetchLocation, fetchSlot, nowIso, type AdminDb } from "@/lib/bookings/server";
 import { landingUrl } from "@/lib/bookings/urls";
+import { studioLinks } from "@/lib/domains/urls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -79,7 +80,7 @@ async function run(req: NextRequest) {
         location,
         slot,
         locale: asLocale(cart.latest.locale, "es"),
-        bookUrl: `${landingUrl(studio.booking_slug, page.slug)}/reservar`,
+        bookUrl: `${landingUrl(await studioLinks(studio), page.slug)}/reservar`,
         discountCode,
       });
       if (ok) sent++;

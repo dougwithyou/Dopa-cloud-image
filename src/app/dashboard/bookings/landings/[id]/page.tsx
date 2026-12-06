@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireCreator } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
+import { studioLinks } from "@/lib/domains/urls";
 import { BackLink } from "@/components/back-home";
 import { LandingEditor } from "@/components/bookings/editor/landing-editor";
 import { getAiCredits } from "@/lib/ai-credits";
@@ -45,7 +45,7 @@ export default async function LandingEditorPage({ params }: { params: Promise<{ 
         initialLocationIds={(pageLocs ?? []).map((l) => l.location_id)}
         initialProductIds={(pageProds ?? []).map((p) => p.product_id)}
         aiCredits={aiCredits}
-        publicLink={creator.booking_slug ? appUrl(`/${creator.booking_slug}`).replace(/^https?:\/\//, "") : null}
+        publicLink={creator.booking_slug ? (await studioLinks(creator)).catalog.replace(/^https?:\/\//, "") : null}
       />
     </div>
   );

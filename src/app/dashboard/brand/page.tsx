@@ -2,6 +2,9 @@ import { requireCreator } from "@/lib/auth";
 import { BusinessNameForm } from "../forms";
 import { BrandLogoCard } from "@/components/brand-logo-card";
 import { getI18n } from "@/i18n/server";
+import { StudioAddressCard } from "@/components/studio-address-card";
+import { studioRootDomain } from "@/lib/domains/urls";
+import { appUrl } from "@/lib/env";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -26,6 +29,13 @@ export default async function BrandPage() {
         </div>
         <BusinessNameForm value={creator.business_name} />
       </section>
+
+      <StudioAddressCard
+        key={creator.booking_slug ?? "none"}
+        initialSlug={creator.booking_slug}
+        rootDomain={studioRootDomain()}
+        appOrigin={appUrl()}
+      />
 
       <BrandLogoCard key={creator.brand_logo_url ?? "none"} name={creator.business_name} initialUrl={creator.brand_logo_url} />
     </div>

@@ -5,11 +5,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { StudioBrand } from "@/components/studio-brand";
 import { studioMetadata } from "@/lib/studio-meta";
 import { getI18n } from "@/i18n/server";
+import { allowedOnHost, hostBrand } from "@/lib/domains/request";
 import { AccessForm } from "./form";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
-  return studioMetadata(t.auth.access.meta, null);
+  return studioMetadata(t.auth.access.meta, await hostBrand());
 }
 
 /** Destino del enlace de acceso que recibe el cliente por correo. */
@@ -27,7 +28,9 @@ export default async function AccessPage({
     ? await admin.from("clients").select("id, name, email, user_id, creator_id").eq("id", clientId).maybeSingle()
     : { data: null };
 
-  const matches = client && user.email && client.email === user.email.toLowerCase();
+  // El enlace de acceso llega a la dirección del estudio: si es de otro, no sirve aquí.
+  const matches =
+    client && user.email && client.email === user.email.toLowerCase() && (await allowedOnHost(client.creator_id));
   if (client && matches && client.user_id === user.id) redirect("/portal");
 
   const { data: creator } =

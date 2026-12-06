@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { requireCreator } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
 import { contractMarkdownToHtml } from "@/lib/contracts/markdown";
 import { formatSlotDateTime, safeTimeZone } from "@/lib/bookings/time";
 import { BackLink } from "@/components/back-home";
@@ -11,6 +10,7 @@ import { ContractEditor } from "@/components/bookings/contract-editor";
 import { getAiCredits } from "@/lib/ai-credits";
 import { CONTRACT_BADGE } from "@/components/bookings/contract-badge";
 import { deleteContract, voidContract } from "../../contract-actions";
+import { studioLinks } from "@/lib/domains/urls";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -33,7 +33,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       </div>
     );
   }
-  const link = appUrl(`/contrato/${contract.public_token}`);
+  const link = (await studioLinks(creator)).url(`/contrato/${contract.public_token}`);
 
   return (
     <div className="space-y-6">

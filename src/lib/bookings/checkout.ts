@@ -22,6 +22,7 @@ import {
   upsertCustomer,
   type AdminDb,
 } from "@/lib/bookings/server";
+import { studioLinks } from "@/lib/domains/urls";
 
 // Flujos de pago del módulo de Reservas (traídos de Dopa Booking:
 // /api/checkout y /api/upsell-checkout).
@@ -206,7 +207,8 @@ export async function startBookingCheckout(
     booking = data;
   }
 
-  const successUrl = extras.lines.length > 0 ? bookingConfirmationUrl(booking.id) : bookingExtrasUrl(booking.id);
+  const links = await studioLinks(creator);
+  const successUrl = extras.lines.length > 0 ? bookingConfirmationUrl(links, booking.id) : bookingExtrasUrl(links, booking.id);
 
   // 100 % de descuento y sin extras: nada que cobrar, se confirma ya.
   if (quote.totalCents <= 0) {
@@ -230,7 +232,7 @@ export async function startBookingCheckout(
     extras: extras.lines,
     orderIds,
     successUrl,
-    cancelUrl: landingUrl(creator.booking_slug, page.slug),
+    cancelUrl: landingUrl(links, page.slug),
   });
 
   let session: Stripe.Checkout.Session;
@@ -273,6 +275,7 @@ export async function startUpsellCheckout(
   const currency = extras.currency ?? "usd";
 
   const orderIds = await insertPendingOrders(db, booking, extras.lines, currency);
+  const upsellLinks = await studioLinks(creator);
   let session: Stripe.Checkout.Session;
   try {
     session = await stripe().checkout.sessions.create(
@@ -284,8 +287,8 @@ export async function startUpsellCheckout(
         currency,
         extras: extras.lines,
         orderIds,
-        successUrl: bookingConfirmationUrl(booking.id),
-        cancelUrl: bookingExtrasUrl(booking.id),
+        successUrl: bookingConfirmationUrl(upsellLinks, booking.id),
+        cancelUrl: bookingExtrasUrl(upsellLinks, booking.id),
       }),
     );
   } catch (err) {

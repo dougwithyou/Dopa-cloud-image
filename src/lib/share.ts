@@ -1,8 +1,9 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { appUrl, requireEnv } from "@/lib/env";
+import { requireEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allowedOnHost } from "@/lib/domains/request";
 
 /** Días que un visitante registrado puede volver sin rellenar el formulario. */
 const VISITOR_DAYS = 30;
@@ -11,8 +12,9 @@ export function newShareToken(): string {
   return randomBytes(16).toString("base64url"); // 22 caracteres, imposible de adivinar
 }
 
-export function shareUrl(token: string): string {
-  return appUrl(`/g/${token}`);
+/** Enlace público de la galería, en la dirección del estudio (`origin` de studioLinks). */
+export function shareUrl(origin: string, token: string): string {
+  return `${origin}/g/${token}`;
 }
 
 function cookieName(projectId: string) {
@@ -80,7 +82,7 @@ export async function findSharedGallery(token: string): Promise<SharedGallery | 
     admin.rpc("creator_portal_open", { p_creator_id: project.creator_id }),
     admin.from("creators").select("business_name, brand_logo_url").eq("id", project.creator_id).single(),
   ]);
-  if (!open || !creator) return null;
+  if (!open || !creator || !(await allowedOnHost(project.creator_id))) return null;
 
   return {
     id: project.id,

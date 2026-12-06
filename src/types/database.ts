@@ -843,6 +843,10 @@ export type Database = {
         Returns: { id: string; business_name: string; brand_logo_url: string | null }[];
       };
       my_storage_used: { Args: Record<string, never>; Returns: number };
+      resolve_studio_host: {
+        Args: { p_subdomain?: string | null; p_domain?: string | null };
+        Returns: { id: string; booking_slug: string; business_name: string; brand_logo_url: string | null }[];
+      };
       register_gallery_lead: {
         Args: { p_token: string; p_first_name: string; p_last_name: string; p_email: string; p_consent: boolean };
         Returns: { lead_id: string; project_id: string }[];

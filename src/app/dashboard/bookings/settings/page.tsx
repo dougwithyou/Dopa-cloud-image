@@ -1,6 +1,7 @@
 import { requireCreator } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
+import { studioRootDomain } from "@/lib/domains/urls";
 import { refreshConnectStatus } from "@/lib/connect";
 import { safeTimeZone } from "@/lib/bookings/time";
 import { BookingSettingsForm } from "@/components/bookings/settings-form";
@@ -47,6 +48,7 @@ export default async function BookingSettingsPage({ searchParams }: { searchPara
 
       <BookingSettingsForm
         appOrigin={appUrl("")}
+        rootDomain={studioRootDomain()}
         initial={{
           bookingSlug: creator.booking_slug ?? "",
           timezone: safeTimeZone(creator.timezone),

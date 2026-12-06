@@ -1,6 +1,7 @@
 import "server-only";
 import type { ContractRow } from "@/types/database";
 import { bookingsDb } from "@/lib/bookings/server";
+import { allowedOnHost } from "@/lib/domains/request";
 
 /** Contrato por su enlace público. Borradores y anulados no se muestran. */
 export async function loadPublicContract(token: string): Promise<
@@ -18,6 +19,6 @@ export async function loadPublicContract(token: string): Promise<
       ? db.from("customers").select("name, email").eq("id", contract.customer_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  if (!studio) return { error: "not_found" };
+  if (!studio || !(await allowedOnHost(studio.id))) return { error: "not_found" };
   return { contract, studio, customer };
 }

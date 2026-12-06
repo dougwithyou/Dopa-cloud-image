@@ -725,5 +725,20 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   await db.exec(`reset role;`);
 }
 
+// Dirección propia del estudio ({booking_slug}.hidopacloud.com)
+{
+  await db.exec(`reset role; update public.creators set booking_slug = 'estudio-a' where id = '${cA}';`);
+  await db.exec(`set role anon;`);
+  const host = await db.query(`select * from public.resolve_studio_host('Estudio-A')`);
+  check(
+    "Host: anon resuelve el estudio por su subdominio (solo datos públicos)",
+    host.rows.length === 1 && host.rows[0].id === cA && Object.keys(host.rows[0]).sort().join() === "booking_slug,brand_logo_url,business_name,id",
+    JSON.stringify(host.rows),
+  );
+  check("Host: subdominio desconocido no resuelve", (await db.query(`select * from public.resolve_studio_host('nadie')`)).rows.length === 0);
+  check("Host: sin subdominio no resuelve", (await db.query(`select * from public.resolve_studio_host(null, 'x.com')`)).rows.length === 0);
+  await db.exec(`reset role;`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

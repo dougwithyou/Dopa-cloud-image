@@ -6,6 +6,7 @@ import { invoiceNumberLabel, lineTotalCents, subtotalCents } from "@/lib/booking
 import { formatSlotDateTime, safeTimeZone } from "@/lib/bookings/time";
 import { getMessages } from "@/i18n/messages";
 import { InvoicePayButton } from "@/components/public/invoice-pay-button";
+import { allowedOnHost } from "@/lib/domains/request";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false } };
@@ -31,7 +32,7 @@ export default async function PublicInvoicePage({
     invoice.slot_id ? db.from("availability_slots").select("start_time").eq("id", invoice.slot_id).maybeSingle() : Promise.resolve({ data: null }),
     invoice.location_id ? db.from("locations").select("name").eq("id", invoice.location_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  if (!studio) notFound();
+  if (!studio || !(await allowedOnHost(invoice.creator_id))) notFound();
   // La factura se muestra en su propio idioma (el que eligió el estudio).
   const locale = invoice.locale;
   const p = getMessages(locale).bookings.invoices.public;

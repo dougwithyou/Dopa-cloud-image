@@ -7,7 +7,7 @@ import { getCreatorContext } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
 import { generateSlots, MAX_SLOTS_PER_BATCH } from "@/lib/bookings/slots";
 import { safeTimeZone, studioDateTimeToIso } from "@/lib/bookings/time";
-import { RESERVED_STUDIO_SLUGS } from "@/lib/bookings/reserved";
+import { RESERVED_SUBDOMAINS } from "@/lib/domains/host";
 
 // Acciones del panel de Reservas. Escriben con el cliente de la sesión: RLS
 // garantiza que cada creador solo toca sus filas.
@@ -208,7 +208,7 @@ export async function updateBookingSettings(_prev: ActionState, formData: FormDa
 
   const slugRaw = String(formData.get("bookingSlug") ?? "").trim().toLowerCase();
   if (slugRaw && !/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slugRaw)) return { error: s.slugInvalid };
-  if (slugRaw && RESERVED_STUDIO_SLUGS.has(slugRaw)) return { error: s.slugTaken };
+  if (slugRaw && RESERVED_SUBDOMAINS.has(slugRaw)) return { error: s.slugTaken };
 
   const tz = String(formData.get("timezone") ?? "").trim();
   if (!tz || safeTimeZone(tz) !== tz) return { error: s.invalidTimezone };

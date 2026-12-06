@@ -19,6 +19,16 @@ export const account = defineMessages(
       onLight: "Fondo claro",
       onDark: "Fondo oscuro",
       preview: "Así lo verán tus clientes",
+      addressTitle: "Tu dirección",
+      addressHelp:
+        "Tus clientes abren sus galerías, su portal y tus reservas en esta dirección, con tu marca. Es la misma dirección de tus reservas.",
+      addressNone: "Todavía no elegiste tu dirección. Mientras tanto, tus enlaces usan hidopacloud.com.",
+      addressPlaceholder: "tu-estudio",
+      addressSave: "Guardar dirección",
+      addressSaved: "Dirección guardada. Los enlaces nuevos que envíes ya la usan.",
+      addressChangeWarning:
+        "Si la cambias, los enlaces que ya enviaste con la dirección anterior dejan de abrir. Los enlaces de hidopacloud.com siguen funcionando.",
+      addressOpen: "Abrir",
     },
     billing: {
       meta: "Configuración",
@@ -116,6 +126,16 @@ export const account = defineMessages(
       onLight: "Light background",
       onDark: "Dark background",
       preview: "How your clients will see it",
+      addressTitle: "Your address",
+      addressHelp:
+        "Your clients open their galleries, their portal and your bookings at this address, with your brand. It's also your booking address.",
+      addressNone: "You haven't picked your address yet. Until then, your links use hidopacloud.com.",
+      addressPlaceholder: "your-studio",
+      addressSave: "Save address",
+      addressSaved: "Address saved. New links you send already use it.",
+      addressChangeWarning:
+        "If you change it, links you already sent with the old address stop opening. hidopacloud.com links keep working.",
+      addressOpen: "Open",
     },
     billing: {
       meta: "Settings",

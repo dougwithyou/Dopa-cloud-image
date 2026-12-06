@@ -1,7 +1,6 @@
 import { getI18n } from "@/i18n/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { appUrl } from "@/lib/env";
 import { calculateItems, LAB_ID, WhccError } from "@/lib/labs/whcc";
 import { normalizeQuantity } from "@/lib/print-offerings";
 import { PLANS } from "@/lib/plans";
@@ -300,8 +299,9 @@ export async function POST(req: NextRequest) {
         description: a.paymentDescription(order.reference, access.creator.business_name),
         metadata: { kind: "print_order", order_id: order.id },
       },
-      success_url: `${orderUrl(order.id)}&pagado=1`,
-      cancel_url: appUrl(`/tienda/${projectId}`),
+      // Vuelve a la misma dirección desde la que compra (la del estudio o la app).
+      success_url: `${orderUrl(req.nextUrl.origin, order.id)}&pagado=1`,
+      cancel_url: `${req.nextUrl.origin}/tienda/${projectId}`,
       locale: locale === "es" ? "es" : "en",
     },
     { idempotencyKey: `print-checkout-${order.id}` },

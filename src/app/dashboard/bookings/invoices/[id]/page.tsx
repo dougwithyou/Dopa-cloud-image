@@ -6,6 +6,7 @@ import { getI18n } from "@/i18n/server";
 import { invoiceNumberLabel } from "@/lib/bookings/pricing";
 import { formatSlotDateTime, formatStudioDate, safeTimeZone } from "@/lib/bookings/time";
 import { invoicePayUrl } from "@/lib/bookings/urls";
+import { studioLinks } from "@/lib/domains/urls";
 import { BackLink } from "@/components/back-home";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -40,7 +41,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     ? await supabase.from("availability_slots").select("start_time").eq("id", invoice.slot_id).maybeSingle()
     : { data: null };
   const editable = invoice.status === "draft" || invoice.status === "sent";
-  const payUrl = invoicePayUrl(invoice.token);
+  const payUrl = invoicePayUrl(await studioLinks(creator), invoice.token);
   const money = (c: number) =>
     new Intl.NumberFormat(locale === "es" ? "es-US" : "en-US", { style: "currency", currency: invoice.currency.toUpperCase() }).format(c / 100);
 

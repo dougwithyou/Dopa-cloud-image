@@ -4,6 +4,7 @@ import type { BookingProductRow, CreatorRow, DiscountCodeRow, LandingPageRow, Lo
 import { applyDiscount, isDiscountUsable, productCopy } from "@/lib/bookings/pricing";
 import { bookingsDb, resolveAutoDiscount } from "@/lib/bookings/server";
 import { RESERVED_STUDIO_SLUGS } from "@/lib/bookings/reserved";
+import { allowedOnHost } from "@/lib/domains/request";
 
 // Lecturas de las páginas públicas de Reservas (landing, catálogo, reserva,
 // confirmación). anon no puede leer las tablas: todo pasa por el servidor con
@@ -163,7 +164,7 @@ export async function loadBookingForPublicPage(bookingId: string) {
       ? db.from("landing_pages").select("id, creator_id, slug, meta_pixel_id, theme, template").eq("id", booking.landing_page_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  if (!studio) return null;
+  if (!studio || !(await allowedOnHost(studio.id))) return null;
 
   let extrasCents = 0;
   if (booking.stripe_checkout_session_id) {

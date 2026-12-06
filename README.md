@@ -163,9 +163,17 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook \
     "AllowedHeaders": ["*"],
     "ExposeHeaders": ["ETag"],
     "MaxAgeSeconds": 3600
+  },
+  {
+    "AllowedOrigins": ["*"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
   }
 ]
 ```
+
+   La segunda regla deja **leer** (ZIP y "Guardar en Fotos") desde la dirección de cada estudio (`{direccion}.hidopacloud.com` o su dominio). Las URL van firmadas y caducan, así que el origen `*` no expone nada; las subidas (PUT) siguen limitadas a la app.
 
 4. Opcional: crea una *Object lifecycle rule* que aborte los multipart incompletos tras 1 día, como respaldo del cron.
 

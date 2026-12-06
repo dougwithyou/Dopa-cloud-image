@@ -15,6 +15,15 @@ const emails = defineMessages(
       text: (client: string, creator: string, link: string) =>
         `Hola ${client}:\n\n${creator} preparó tu contenido en un portal privado.\nEntra aquí: ${link}\n\nEl enlace es personal y caduca en 24 horas.`,
     },
+    recovery: {
+      subject: (studio: string) => `Cambia tu contraseña · ${studio}`,
+      title: "Cambia tu contraseña",
+      bodyHtml: (studio: string) => `Pediste cambiar la contraseña con la que entras a tus galerías de ${studio}.`,
+      button: "Elegir contraseña nueva",
+      note: "El enlace caduca en 1 hora. Si no lo pediste, ignora este correo: tu contraseña sigue igual.",
+      text: (studio: string, link: string) =>
+        `Pediste cambiar la contraseña con la que entras a tus galerías de ${studio}.\nElige una nueva aquí: ${link}\n\nEl enlace caduca en 1 hora. Si no lo pediste, ignora este correo.`,
+    },
     trial: {
       subject: (app: string, date: string) => `Tu prueba de ${app} termina el ${date}`,
       title: "Tu prueba gratuita termina pronto",
@@ -79,6 +88,15 @@ const emails = defineMessages(
       noteHtml: (creator: string) => `This link is personal and expires in 24 hours. If it expired, ask ${creator} to send you access again.`,
       text: (client: string, creator: string, link: string) =>
         `Hi ${client},\n\n${creator} prepared your content in a private portal.\nOpen it here: ${link}\n\nThis link is personal and expires in 24 hours.`,
+    },
+    recovery: {
+      subject: (studio: string) => `Reset your password · ${studio}`,
+      title: "Reset your password",
+      bodyHtml: (studio: string) => `You asked to change the password you use to see your galleries from ${studio}.`,
+      button: "Choose a new password",
+      note: "This link expires in 1 hour. If you didn't ask for it, ignore this email: your password stays the same.",
+      text: (studio: string, link: string) =>
+        `You asked to change the password you use to see your galleries from ${studio}.\nChoose a new one here: ${link}\n\nThis link expires in 1 hour. If you didn't ask for it, ignore this email.`,
     },
     trial: {
       subject: (app: string, date: string) => `Your ${app} trial ends on ${date}`,

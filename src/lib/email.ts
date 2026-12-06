@@ -113,6 +113,20 @@ export async function sendClientAccessEmail(opts: {
   });
 }
 
+/** Cambio de contraseña de un cliente, desde la dirección de su fotógrafo y con su marca. */
+export async function sendClientRecoveryEmail(opts: { to: string; studio: EmailStudio; link: string; locale: Locale }) {
+  const m = emailText(opts.locale).recovery;
+  const html = layout(
+    opts.locale,
+    m.title,
+    `<p style="line-height:1.6">${m.bodyHtml(escapeHtml(opts.studio.name))}</p>
+     ${button(opts.link, m.button)}
+     <p style="color:#666;font-size:13px;line-height:1.5">${escapeHtml(m.note)}</p>`,
+    opts.studio,
+  );
+  await send({ to: opts.to, subject: m.subject(opts.studio.name), html, text: m.text(opts.studio.name, opts.link), studio: opts.studio });
+}
+
 export async function sendTrialEnding(opts: {
   to: string;
   businessName: string;

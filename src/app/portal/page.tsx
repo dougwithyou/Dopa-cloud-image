@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { signMediaUrls } from "@/lib/asset-variants";
 import { formatDate } from "@/lib/format";
 import { getI18n } from "@/i18n/server";
+import { getHostStudio } from "@/lib/domains/request";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -16,13 +17,16 @@ export default async function PortalPage() {
 
   // RLS limita los resultados a proyectos publicados del cliente autenticado
   // cuyo creador tiene la suscripción al día o está en periodo de gracia.
+  // En la dirección de un estudio, solo sus proyectos.
+  const host = await getHostStudio();
+  let query = supabase
+    .from("projects")
+    .select("id, title, type, creator_id, created_at, clients!inner(user_id)")
+    .eq("clients.user_id", user.id)
+    .eq("status", "published");
+  if (host) query = query.eq("creator_id", host.id);
   const [{ data: projects }, { data: creators }] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("id, title, type, creator_id, created_at, clients!inner(user_id)")
-      .eq("clients.user_id", user.id)
-      .eq("status", "published")
-      .order("created_at", { ascending: false }),
+    query.order("created_at", { ascending: false }),
     supabase.rpc("my_creators"),
   ]);
 

@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { getI18n } from "@/i18n/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { appUrl } from "@/lib/env";
 import { createEditorProduct, editorLink } from "@/lib/labs/whcc";
 import { signDownloadUrl } from "@/lib/r2";
 import { getStoreAccess, loadStoreProducts } from "@/lib/store";
@@ -113,8 +112,10 @@ export async function POST(req: NextRequest) {
   }
 
   // WHCC reemplaza %EDITOR_ID% por el producto; el token se acepta una sola vez.
-  const complete = appUrl(`/tienda/${body.projectId}/editor-listo?item=%EDITOR_ID%&t=${token}`);
-  const cancel = appUrl(access.galleryHref);
+  // Vuelve a la misma dirección desde la que compra (la del estudio o la app).
+  const origin = req.nextUrl.origin;
+  const complete = `${origin}/tienda/${body.projectId}/editor-listo?item=%EDITOR_ID%&t=${token}`;
+  const cancel = `${origin}${access.galleryHref}`;
   try {
     const url = await editorLink(configuredProductId, complete, cancel, { done: a.editorDone, back: a.editorBack });
     return NextResponse.json({ url, editorItemId });

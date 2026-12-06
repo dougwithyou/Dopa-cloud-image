@@ -26,6 +26,7 @@ const COMMON_ZONES = [
 export function BookingSettingsForm({
   initial,
   appOrigin,
+  rootDomain = null,
 }: {
   initial: {
     bookingSlug: string;
@@ -36,6 +37,8 @@ export function BookingSettingsForm({
     pixel: string;
   };
   appOrigin: string;
+  /** hidopacloud.com: la dirección se muestra como subdominio. */
+  rootDomain?: string | null;
 }) {
   const [state, action] = useActionState(updateBookingSettings, null);
   const s = useI18n().t.bookings.settings;
@@ -52,7 +55,7 @@ export function BookingSettingsForm({
         <div>
           <label className="label" htmlFor="bookingSlug">{s.slug}</label>
           <div className="flex items-center gap-1 rounded-xl bg-[#f4f4f7] pl-3 text-sm text-neutral-500 focus-within:ring-2 focus-within:ring-neutral-900/10">
-            <span className="shrink-0">{appOrigin.replace(/^https?:\/\//, "")}/</span>
+            {rootDomain ? null : <span className="shrink-0">{appOrigin.replace(/^https?:\/\//, "")}/</span>}
             <input
               className="input min-w-0 !bg-transparent !px-0"
               id="bookingSlug"
@@ -63,8 +66,10 @@ export function BookingSettingsForm({
               autoCapitalize="none"
               autoCorrect="off"
             />
+            {rootDomain ? <span className="shrink-0 pr-3">.{rootDomain}</span> : null}
           </div>
           <p className="mt-1 text-xs text-neutral-500">{s.slugHelp}</p>
+          {initial.bookingSlug ? <p className="mt-1 text-xs text-amber-700">{s.slugChangeWarning}</p> : null}
         </div>
         <div>
           <label className="label" htmlFor="timezone">{s.timezone}</label>

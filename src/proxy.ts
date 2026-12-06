@@ -1,38 +1,113 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import {
+  HOST_STUDIO_HEADER,
+  classifyHost,
+  encodeHostStudio,
+  rootDomainFrom,
+  studioRoute,
+  type HostStudio,
+} from "@/lib/domains/host";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/portal", "/acceso", "/preview", "/design", "/reset-password"];
 
+const ROOT_DOMAIN = rootDomainFrom(process.env.NEXT_PUBLIC_APP_URL);
+const APP_BASE = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+
+// Estudio de cada host, en memoria de la instancia (~60 s): un cambio de
+// dirección o de logo tarda como mucho eso en verse.
+const HOST_TTL_MS = 60_000;
+const hostCache = new Map<string, { studio: HostStudio | null; until: number }>();
+
+async function resolveHost(
+  supabase: ReturnType<typeof createServerClient>,
+  key: string,
+  args: { p_subdomain?: string; p_domain?: string },
+): Promise<HostStudio | null> {
+  const hit = hostCache.get(key);
+  if (hit && hit.until > Date.now()) return hit.studio;
+  const { data, error } = await supabase.rpc("resolve_studio_host", args);
+  if (error) {
+    console.error("[proxy] resolve_studio_host", error.message);
+    return hit?.studio ?? null; // ante un error, lo último conocido (sin guardar)
+  }
+  const row = (data as { id: string; booking_slug: string; business_name: string; brand_logo_url: string | null }[] | null)?.[0];
+  const studio = row ? { id: row.id, slug: row.booking_slug, name: row.business_name, logoUrl: row.brand_logo_url } : null;
+  if (hostCache.size > 5000) hostCache.clear();
+  hostCache.set(key, { studio, until: Date.now() + HOST_TTL_MS });
+  return studio;
+}
+
 /**
- * Refresca la sesión de Supabase en cada request y protege las rutas privadas.
- * La autorización real (RLS + comprobaciones en servidor) vive en las páginas
- * y Route Handlers; esto es solo la primera barrera.
+ * Refresca la sesión de Supabase en cada request, protege las rutas privadas y
+ * atiende la dirección propia de cada estudio ({slug}.hidopacloud.com): ahí
+ * muestra su catálogo en "/", deja pasar lo que ven sus clientes y manda el
+ * panel a la app. La autorización real (RLS + comprobaciones en servidor) vive
+ * en las páginas y Route Handlers; esto es solo la primera barrera.
  */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  // Nunca se confía en el encabezado del estudio si viene de afuera.
+  const forwarded = new Headers(request.headers);
+  forwarded.delete(HOST_STUDIO_HEADER);
+  let rewriteTo: URL | null = null;
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        },
+  let pendingCookies: { name: string; value: string; options: Parameters<NextResponse["cookies"]["set"]>[2] }[] = [];
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        pendingCookies = cookiesToSet;
       },
     },
-  );
+  });
+
+  const { pathname, search } = request.nextUrl;
+  const host = classifyHost(request.headers.get("host"), ROOT_DOMAIN);
+
+  if (host.kind !== "app") {
+    const studio =
+      host.kind === "subdomain"
+        ? await resolveHost(supabase, `s:${host.label}`, { p_subdomain: host.label })
+        : await resolveHost(supabase, `d:${host.domain}`, { p_domain: host.domain });
+    // Dirección sin estudio: a la página principal.
+    if (!studio) return NextResponse.redirect(APP_BASE, 307);
+    const route = studioRoute(pathname, studio.slug);
+    if (route.action === "app") return NextResponse.redirect(`${APP_BASE}${pathname}${search}`, 307);
+    if (route.action === "redirect") {
+      const url = request.nextUrl.clone();
+      url.pathname = route.pathname;
+      return NextResponse.redirect(url, 308);
+    }
+    if (route.action === "rewrite") {
+      rewriteTo = request.nextUrl.clone();
+      rewriteTo.pathname = route.pathname;
+    }
+    forwarded.set(HOST_STUDIO_HEADER, encodeHostStudio(studio));
+  }
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname, search } = request.nextUrl;
+  if (!user && PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = `?next=${encodeURIComponent(pathname + search)}`;
+    return NextResponse.redirect(url);
+  }
+
+  // La sesión refrescada (request.cookies.set actualiza el encabezado) llega a las páginas.
+  const cookie = request.headers.get("cookie");
+  if (cookie) forwarded.set("cookie", cookie);
+  else forwarded.delete("cookie");
+
+  const response = rewriteTo
+    ? NextResponse.rewrite(rewriteTo, { request: { headers: forwarded } })
+    : NextResponse.next({ request: { headers: forwarded } });
+  pendingCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
 
   // Id anónimo de visitante (sin datos personales) para contar visitantes
   // únicos en el embudo de las landings de Reservas.
@@ -44,12 +119,6 @@ export async function proxy(request: NextRequest) {
       httpOnly: true,
       path: "/",
     });
-  }
-  if (!user && PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = `?next=${encodeURIComponent(pathname + search)}`;
-    return NextResponse.redirect(url);
   }
 
   return response;

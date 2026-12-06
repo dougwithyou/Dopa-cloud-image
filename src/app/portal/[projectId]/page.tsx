@@ -4,6 +4,7 @@ import { loadProjectContent } from "@/lib/project-content";
 import { ProjectView } from "@/components/templates/project-view";
 import { loadStoreConfig } from "@/lib/store";
 import { getI18n } from "@/i18n/server";
+import { allowedOnHost } from "@/lib/domains/request";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -24,7 +25,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
     .eq("status", "published")
     .eq("clients.user_id", user.id)
     .maybeSingle();
-  if (!project) notFound();
+  if (!project || !(await allowedOnHost(project.creator_id))) notFound();
 
   const [content, { data: creators }, store] = await Promise.all([
     loadProjectContent(supabase, project.id),

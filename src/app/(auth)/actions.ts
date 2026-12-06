@@ -5,7 +5,10 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { homePathFor } from "@/lib/auth";
 import { appUrl, safeNextPath } from "@/lib/env";
-import { getI18n } from "@/i18n/server";
+import { getI18n, getLocale } from "@/i18n/server";
+import { headers } from "next/headers";
+import { getHostStudio } from "@/lib/domains/request";
+import { sendStudioRecovery } from "@/lib/client-recovery";
 import { LEGAL_VERSION } from "@/lib/legal";
 
 export type FormState = { error?: string; message?: string } | null;
@@ -64,6 +67,18 @@ export async function forgotPassword(_prev: FormState, formData: FormData): Prom
   const { e, Email } = await schemas();
   const parsed = Email.safeParse(formData.get("email"));
   if (!parsed.success) return { error: e.invalidEmail };
+
+  // En la dirección de un estudio: enlace a esa misma dirección y correo con su marca.
+  const studio = await getHostStudio();
+  if (studio) {
+    const host = (await headers()).get("host");
+    if (host) {
+      await sendStudioRecovery({ studio, email: parsed.data, origin: `https://${host}`, locale: await getLocale() }).catch((err) =>
+        console.error("[recovery] correo del estudio", err),
+      );
+    }
+    return { message: e.resetSent };
+  }
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(parsed.data, {

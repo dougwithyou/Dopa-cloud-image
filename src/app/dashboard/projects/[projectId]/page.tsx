@@ -26,6 +26,7 @@ import { MediaLibrary, type LibraryItem } from "./media-library";
 import { FeedGridEditor } from "./feed-grid-editor";
 import { BackLink } from "@/components/back-home";
 import { Folder, folderColor, StatusTab } from "@/components/dashboard/folder";
+import { studioLinks } from "@/lib/domains/urls";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -35,6 +36,7 @@ export async function generateMetadata() {
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
   const { supabase, creator } = await requireCreator();
+  const { origin } = await studioLinks(creator);
   const { t } = await getI18n();
   const P = t.project;
 
@@ -274,8 +276,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           {project.share_enabled && project.share_token ? (
             <div className="mt-4 space-y-2">
               <div className="flex flex-col gap-2 sm:flex-row">
-                <input readOnly value={shareUrl(project.share_token)} className="input flex-1 font-mono text-xs" aria-label={P.share.linkLabel} />
-                <CopyButton text={shareUrl(project.share_token)} className="btn-primary" label={P.share.copy} />
+                <input readOnly value={shareUrl(origin, project.share_token)} className="input flex-1 font-mono text-xs" aria-label={P.share.linkLabel} />
+                <CopyButton text={shareUrl(origin, project.share_token)} className="btn-primary" label={P.share.copy} />
               </div>
               <form action={regenerateShareLink}>
                 <input type="hidden" name="projectId" value={project.id} />

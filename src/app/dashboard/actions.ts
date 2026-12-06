@@ -72,7 +72,7 @@ type ClientForAccess = { id: string; name: string; email: string; user_id: strin
  */
 async function sendAccess(
   client: ClientForAccess,
-  creator: { business_name: string; locale: "en" | "es"; brand_logo_url?: string | null },
+  creator: { id: string; business_name: string; locale: "en" | "es"; booking_slug: string | null; brand_logo_url?: string | null },
   replyTo: string | undefined,
 ): Promise<boolean> {
   if (client.user_id) return true; // ya tiene cuenta: entra con su contraseña

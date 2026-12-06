@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { appUrl } from "@/lib/env";
 import { bookingsDb, fetchCreator, upsertCustomer } from "@/lib/bookings/server";
 import { sendContractSignedEmail } from "@/lib/bookings/email/send";
 import { renderContractPdf } from "@/lib/contracts/pdf";
@@ -9,6 +8,7 @@ import { renderContractVariables } from "@/lib/contracts/template";
 import { loadPublicContract } from "@/lib/contracts/server";
 import { jsonError, readJson } from "@/lib/bookings/http";
 import { isOwnMediaUrl } from "@/lib/bookings/media-rules";
+import { studioLinks } from "@/lib/domains/urls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -104,8 +104,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   }
   if (!updated) return jsonError(409, "already_signed");
 
-  const pdfLink = appUrl(`/api/contracts/${contract.public_token}/pdf`);
   const fullStudio = await fetchCreator(db, contract.creator_id);
+  const pdfLink = (await studioLinks(fullStudio ?? { id: contract.creator_id, booking_slug: null })).url(
+    `/api/contracts/${contract.public_token}/pdf`,
+  );
   if (fullStudio) {
     await sendContractSignedEmail({
       studio: fullStudio,

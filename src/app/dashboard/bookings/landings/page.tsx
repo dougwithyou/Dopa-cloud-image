@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
+import { studioLinks } from "@/lib/domains/urls";
 import { getTemplate } from "@/lib/landing/templates";
 import { pickText } from "@/lib/landing/copy";
 import { SubmitButton } from "@/components/submit-button";
@@ -33,7 +33,7 @@ export default async function LandingsPage() {
     .select("id, slug, template, status, headline_en, headline_es, hero_image_url, hero_focal_x, hero_focal_y, catalog_position, created_at")
     .order("catalog_position", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
-  const prefix = creator.booking_slug ? appUrl(`/${creator.booking_slug}`) : null;
+  const prefix = creator.booking_slug ? (await studioLinks(creator)).catalog : null;
   const list = pages ?? [];
   const plan = PLANS[creator.plan];
   const canAdd = canAddLanding(plan, list.length);
