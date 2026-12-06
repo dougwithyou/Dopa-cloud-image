@@ -871,5 +871,49 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   );
 }
 
+// ---------------------------------------------------------------------------
+// Página principal del estudio
+// ---------------------------------------------------------------------------
+{
+  await db.exec(`reset role;`);
+  await as(U.creatorA, async () => {
+    await db.query(
+      `update public.creators set home_title_es = 'Hola', home_instagram = 'hi.dopa_studio', home_whatsapp = '17865551234',
+         home_website = 'https://estudio.com', home_show_request = false, home_cover_focal_x = 30 where id = '${cA}'`,
+    );
+    const r = await db.query(`select home_title_es, home_instagram, home_show_request from public.creators where id = '${cA}'`);
+    check(
+      "Página principal: el fotógrafo edita sus textos y contacto",
+      r.rows[0]?.home_title_es === "Hola" && r.rows[0]?.home_instagram === "hi.dopa_studio" && r.rows[0]?.home_show_request === false,
+      JSON.stringify(r.rows),
+    );
+    check(
+      "Página principal: Instagram con espacios se rechaza",
+      /home_instagram/.test(await fails(`update public.creators set home_instagram = 'hi dopa' where id = '${cA}'`)),
+    );
+    check(
+      "Página principal: sitio web sin https se rechaza",
+      /home_website/.test(await fails(`update public.creators set home_website = 'http://estudio.com' where id = '${cA}'`)),
+    );
+    check(
+      "Página principal: WhatsApp solo dígitos",
+      /home_whatsapp/.test(await fails(`update public.creators set home_whatsapp = '+1 786' where id = '${cA}'`)),
+    );
+  });
+  await as(U.creatorB, async () => {
+    await db.query(`update public.creators set home_title_es = 'Intruso' where id = '${cA}'`);
+  });
+  const still = await db.query(`select home_title_es from public.creators where id = '${cA}'`);
+  check("Página principal: otro fotógrafo no la cambia", still.rows[0].home_title_es === "Hola");
+  const def = await db.query(
+    `select column_default from information_schema.columns where table_schema = 'public' and table_name = 'landing_pages' and column_name = 'show_in_catalog'`,
+  );
+  check("Página principal: las sesiones aparecen por defecto", def.rows[0]?.column_default === "true", JSON.stringify(def.rows));
+  check(
+    "Créditos de IA: se acepta home_copy",
+    (await fails(`insert into public.ai_usage (creator_id, feature) values ('${cA}', 'home_copy')`)) === null,
+  );
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

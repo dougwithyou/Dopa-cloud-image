@@ -88,6 +88,19 @@ export type CreatorRow = {
   brand_logo_url: string | null;
   /** Logo para fondos oscuros (opcional; si falta se usa brand_logo_url). */
   brand_logo_dark_url: string | null;
+  /** Página principal del estudio (todas sus sesiones): textos, portada y contacto. */
+  home_title_es: string | null;
+  home_title_en: string | null;
+  home_lead_es: string | null;
+  home_lead_en: string | null;
+  home_cover_url: string | null;
+  home_cover_focal_x: number;
+  home_cover_focal_y: number;
+  home_show_request: boolean;
+  home_instagram: string | null;
+  home_whatsapp: string | null;
+  home_email: string | null;
+  home_website: string | null;
   /** Solo servidor: comisión de la plataforma sobre cada reserva (%). */
   booking_platform_fee_percent: number;
   /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
@@ -184,7 +197,7 @@ export type StripeEventRow = {
   processed_at: string | null;
 }
 
-export type AiFeature = "landing_copy" | "contract_draft";
+export type AiFeature = "landing_copy" | "contract_draft" | "home_copy";
 
 export type AiUsageRow = {
   id: string;
@@ -409,6 +422,8 @@ export type LandingPageRow = {
   meta_pixel_id: string | null;
   discount_code_id: string | null;
   catalog_position: number | null;
+  /** false: publicada, pero solo por enlace (no sale en la página principal). */
+  show_in_catalog: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -647,6 +662,18 @@ export type Database = {
           | "provider_signature_url"
           | "brand_logo_url"
           | "brand_logo_dark_url"
+          | "home_title_es"
+          | "home_title_en"
+          | "home_lead_es"
+          | "home_lead_en"
+          | "home_cover_url"
+          | "home_cover_focal_x"
+          | "home_cover_focal_y"
+          | "home_show_request"
+          | "home_instagram"
+          | "home_whatsapp"
+          | "home_email"
+          | "home_website"
           | "booking_platform_fee_percent"
           | "booking_direct_charges"
           | "created_at"

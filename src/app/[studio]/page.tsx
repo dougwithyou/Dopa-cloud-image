@@ -7,7 +7,11 @@ import { bookingsDb } from "@/lib/bookings/server";
 import type { DiscountCodeRow } from "@/types/database";
 import { pickOptional, pickText } from "@/lib/landing/copy";
 import { applyDiscount, formatDiscountValue, isDiscountUsable } from "@/lib/bookings/pricing";
-import { loadCatalog, loadStudio } from "@/lib/bookings/public";
+import { loadCatalog, loadStudio, loadStudioHome } from "@/lib/bookings/public";
+import { contactLinks } from "@/lib/landing/studio-home";
+import { studioIcons } from "@/lib/studio-meta";
+import { StudioBrand } from "@/components/studio-brand";
+import { ContactLinks } from "@/components/public/catalog/ContactLinks";
 import { renderDuo } from "@/components/public/landing/Duo";
 import { Photo } from "@/components/public/landing/Photo";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
@@ -20,8 +24,25 @@ type Params = { params: Promise<{ studio: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const studio = await loadStudio((await params).studio);
   if (!studio) return {};
-  const t = await getTranslations({ namespace: "home" });
-  return { title: { absolute: t("metaTitle", { studio: studio.business_name }) }, description: t("lead") };
+  const loc = await getLocale();
+  const t = await getTranslations({ locale: loc, namespace: "home" });
+  const home = await loadStudioHome(studio.id);
+  const title = t("metaTitle", { studio: studio.business_name });
+  const description = (pickOptional(loc, home?.home_lead_en, home?.home_lead_es) ?? t("lead")).replace(/\*\*/g, "");
+  const icons = studioIcons({ name: studio.business_name, logoUrl: home?.brand_logo_url ?? null });
+  return {
+    title: { absolute: title },
+    description,
+    ...(icons ? { icons } : {}),
+    // Vista previa al compartir el enlace (WhatsApp, Instagram, iMessage).
+    openGraph: {
+      title,
+      description,
+      siteName: studio.business_name,
+      type: "website",
+      ...(home?.home_cover_url ? { images: [{ url: home.home_cover_url }] } : {}),
+    },
+  };
 }
 
 /**
@@ -38,7 +59,14 @@ export default async function SessionCatalogPage({ params }: Params) {
   const loc = await getLocale();
   const t = await getTranslations({ locale: loc, namespace: 'home' });
   const tl = await getTranslations({ locale: loc, namespace: 'landing' });
-  const pages = await loadCatalog(studio.id);
+  const [pages, home] = await Promise.all([loadCatalog(studio.id), loadStudioHome(studio.id)]);
+  const title = pickOptional(loc, home?.home_title_en, home?.home_title_es) ?? t('title');
+  const lead = pickOptional(loc, home?.home_lead_en, home?.home_lead_es) ?? t('lead');
+  const contacts = home ? contactLinks(home) : [];
+  const cover = home?.home_cover_url ?? null;
+  // Sin sesiones visibles el formulario se muestra igual: la página no queda vacía.
+  const showRequest = (home?.home_show_request ?? true) || pages.length === 0;
+  const brand = { name: studio.business_name, logoUrl: home?.brand_logo_url ?? null };
 
   // Auto-applied discounts (discount codes aren't publicly readable).
   const codeIds = pages.map((p) => p.discount_code_id).filter((v): v is string => Boolean(v));
@@ -57,19 +85,51 @@ export default async function SessionCatalogPage({ params }: Params) {
   return (
     <main className="min-h-screen bg-parchment text-ink">
       <div className="flex items-center justify-between px-[6vw] py-[22px]">
-        <span className="font-display text-[15px] font-black uppercase tracking-[0.04em]">{studio.business_name}</span>
+        {brand.logoUrl ? (
+          <StudioBrand brand={brand} size="md" tone="light" />
+        ) : (
+          <span className="font-display text-[15px] font-black uppercase tracking-[0.04em]">{studio.business_name}</span>
+        )}
         <span className="font-body text-[10px] uppercase tracking-[0.18em] [&_a]:border-ink/30">
           <LocaleSwitch />
         </span>
       </div>
 
-      <header className="max-w-[760px] px-[6vw] pb-7 pt-10">
-        <span className="font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">{t('eyebrow')}</span>
-        <h1 className="mt-3.5 font-display text-[clamp(38px,7vw,72px)] font-black leading-[1.02]">
-          {renderDuo(t('title'))}
-        </h1>
-        <p className="mt-4 max-w-[46ch] font-body text-[15px] font-light leading-[1.7] text-[#4b4239]">{t('lead')}</p>
-      </header>
+      {cover ? (
+        <header className="relative mb-8 flex min-h-[min(78svh,720px)] items-end overflow-hidden">
+          <div className="absolute inset-0">
+            <Photo
+              src={cover}
+              alt={studio.business_name}
+              seed={0}
+              priority
+              focal={{ x: Number(home?.home_cover_focal_x ?? 50), y: Number(home?.home_cover_focal_y ?? 50) }}
+              sizes="100vw"
+              className="h-full w-full"
+            />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/5 from-30% to-black/75" />
+          <div className="relative max-w-[820px] px-[6vw] pb-10 pt-24 text-[#f8f1e4]">
+            <span className="font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-[#f3d9a0]">{t('eyebrow')}</span>
+            <h1 className="mt-3.5 font-display text-[clamp(38px,7vw,72px)] font-black leading-[1.02] [--duo-color:#f3d9a0]">
+              {renderDuo(title)}
+            </h1>
+            <p className="mt-4 max-w-[46ch] whitespace-pre-line font-body text-[15px] font-light leading-[1.7] text-[#f8f1e4]/90">
+              {lead}
+            </p>
+            <ContactLinks links={contacts} tone="dark" className="mt-6" />
+          </div>
+        </header>
+      ) : (
+        <header className="max-w-[760px] px-[6vw] pb-7 pt-10">
+          <span className="font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">{t('eyebrow')}</span>
+          <h1 className="mt-3.5 font-display text-[clamp(38px,7vw,72px)] font-black leading-[1.02]">
+            {renderDuo(title)}
+          </h1>
+          <p className="mt-4 max-w-[46ch] whitespace-pre-line font-body text-[15px] font-light leading-[1.7] text-[#4b4239]">{lead}</p>
+          <ContactLinks links={contacts} className="mt-6" />
+        </header>
+      )}
 
       {pages.length === 0 ? (
         <p className="px-[6vw] pb-10 font-body text-sm text-ink/70">{t('placeholderBody')}</p>
@@ -136,6 +196,7 @@ export default async function SessionCatalogPage({ params }: Params) {
         </section>
       )}
 
+      {showRequest && (
       <section className="border-t border-ink/10 bg-parchment-dim px-[6vw] py-16">
         <div className="max-w-[760px]">
           <span className="font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">{t('requestEyebrow')}</span>
@@ -164,6 +225,14 @@ export default async function SessionCatalogPage({ params }: Params) {
           />
         </div>
       </section>
+      )}
+
+      {contacts.length > 0 && (
+        <section className="border-t border-ink/10 px-[6vw] py-10">
+          <p className="mb-4 font-display text-[22px] font-black leading-tight">{studio.business_name}</p>
+          <ContactLinks links={contacts} />
+        </section>
+      )}
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-[6vw] py-8 font-body text-[10px] uppercase tracking-[0.12em] text-[#7a7168]">
         <span>{studio.business_name}</span>

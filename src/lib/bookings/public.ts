@@ -43,13 +43,43 @@ export async function loadPublishedLanding(studioId: string, slug: string): Prom
   return data;
 }
 
-/** Landings publicadas del estudio, en el orden del catálogo. */
+export type StudioHome = Pick<
+  CreatorRow,
+  | "brand_logo_url"
+  | "home_title_es"
+  | "home_title_en"
+  | "home_lead_es"
+  | "home_lead_en"
+  | "home_cover_url"
+  | "home_cover_focal_x"
+  | "home_cover_focal_y"
+  | "home_show_request"
+  | "home_instagram"
+  | "home_whatsapp"
+  | "home_email"
+  | "home_website"
+>;
+
+/** Logo, textos, portada y contacto de la página principal del estudio. */
+export async function loadStudioHome(studioId: string): Promise<StudioHome | null> {
+  const { data } = await bookingsDb()
+    .from("creators")
+    .select(
+      "brand_logo_url, home_title_es, home_title_en, home_lead_es, home_lead_en, home_cover_url, home_cover_focal_x, home_cover_focal_y, home_show_request, home_instagram, home_whatsapp, home_email, home_website",
+    )
+    .eq("id", studioId)
+    .maybeSingle();
+  return data ?? null;
+}
+
+/** Landings publicadas del estudio que van en la página principal, en su orden. */
 export async function loadCatalog(studioId: string): Promise<LandingPageRow[]> {
   const { data } = await bookingsDb()
     .from("landing_pages")
     .select("*")
     .eq("creator_id", studioId)
     .eq("status", "published")
+    .eq("show_in_catalog", true)
     .order("catalog_position", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
   return data ?? [];

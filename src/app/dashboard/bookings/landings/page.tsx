@@ -49,6 +49,19 @@ export default async function LandingsPage() {
         <p className="mt-2 max-w-xl text-neutral-500">{l.help}</p>
       </div>
 
+      {prefix ? (
+        <section className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{t.bookings.home.cardTitle}</p>
+            <p className="truncate text-sm text-neutral-500">{prefix.replace(/^https?:\/\//, "")}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton text={prefix} label={t.bookings.home.copy} />
+            <Link href="/dashboard/bookings/home" className="btn-primary">{t.bookings.home.cardCustomize}</Link>
+          </div>
+        </section>
+      ) : null}
+
       {list.length > 0 ? (
         <ul className="space-y-3">
           {list.map((page) => {
