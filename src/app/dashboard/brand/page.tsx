@@ -37,7 +37,11 @@ export default async function BrandPage() {
         appOrigin={appUrl()}
       />
 
-      <BrandLogoCard key={creator.brand_logo_url ?? "none"} name={creator.business_name} initialUrl={creator.brand_logo_url} />
+      <BrandLogoCard
+        name={creator.business_name}
+        initialLight={creator.brand_logo_url}
+        initialDark={creator.brand_logo_dark_url}
+      />
     </div>
   );
 }

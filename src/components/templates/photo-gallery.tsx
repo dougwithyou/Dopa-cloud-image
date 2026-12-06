@@ -19,6 +19,7 @@ import {
   columnsFor,
   type GalleryDesign,
 } from "@/lib/gallery-design";
+import { isDarkColor, pickLogo } from "@/components/studio-brand";
 
 export interface GalleryScene {
   id: string;
@@ -337,6 +338,7 @@ export function PhotoGalleryTemplate({
   title,
   authorName,
   authorLogo = null,
+  authorLogoDark = null,
   date,
   items,
   scenes = [],
@@ -348,6 +350,8 @@ export function PhotoGalleryTemplate({
   authorName: string;
   /** Logo del fotógrafo (perfil de marca): va en el pie en lugar del nombre. */
   authorLogo?: string | null;
+  /** Logo para fondos oscuros (paleta "Noche"); si falta, el principal. */
+  authorLogoDark?: string | null;
   date: string;
   /** Todo el material del proyecto. */
   items: FeedMedia[];
@@ -364,6 +368,7 @@ export function PhotoGalleryTemplate({
 }) {
   const g = useI18n().t.gallery;
   const palette = PALETTES[design.palette];
+  const footerLogo = pickLogo({ logoUrl: authorLogo, logoDarkUrl: authorLogoDark }, isDarkColor(palette.bg) ? "dark" : "light");
   const [open, setOpen] = useState<number | null>(null);
   const [shopping, setShopping] = useState(false);
   /** Archivos del diálogo "Descargar" abierto (toda la galería o una foto). */
@@ -478,9 +483,9 @@ export function PhotoGalleryTemplate({
       </section>
 
       <footer className="flex flex-col items-center gap-4 py-12 text-center text-xs uppercase tracking-[0.3em]" style={{ color: palette.muted }}>
-        {authorLogo ? (
+        {footerLogo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={authorLogo} alt={authorName} className="h-12 max-w-[200px] object-contain" />
+          <img src={footerLogo} alt={authorName} className="h-12 max-w-[200px] object-contain" />
         ) : (
           authorName
         )}

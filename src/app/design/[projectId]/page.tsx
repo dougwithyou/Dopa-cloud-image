@@ -35,6 +35,7 @@ export default async function DesignPage({ params }: { params: Promise<{ project
       title={project.title}
       authorName={creator.business_name}
       authorLogo={creator.brand_logo_url}
+      authorLogoDark={creator.brand_logo_dark_url}
       date={formatDate(project.created_at, locale)}
       items={content.library}
       scenes={content.posts.map((p, i) => ({ id: p.id, title: sceneTitle(p.caption, i, t.gallery.scene), media: p.media }))}

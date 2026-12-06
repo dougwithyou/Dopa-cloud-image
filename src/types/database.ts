@@ -39,6 +39,8 @@ export type CreatorRow = {
   provider_signature_url: string | null;
   /** Logo de la marca (booking-media/{id}/logo/); si es null se usa business_name. */
   brand_logo_url: string | null;
+  /** Logo para fondos oscuros (opcional; si falta se usa brand_logo_url). */
+  brand_logo_dark_url: string | null;
   /** Solo servidor: comisión de la plataforma sobre cada reserva (%). */
   booking_platform_fee_percent: number;
   /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
@@ -597,6 +599,7 @@ export type Database = {
           | "provider_signer_name"
           | "provider_signature_url"
           | "brand_logo_url"
+          | "brand_logo_dark_url"
           | "booking_platform_fee_percent"
           | "booking_direct_charges"
           | "created_at"
@@ -840,7 +843,7 @@ export type Database = {
       client_visible_project_ids: { Args: Record<string, never>; Returns: string[] };
       my_creators: {
         Args: Record<string, never>;
-        Returns: { id: string; business_name: string; brand_logo_url: string | null }[];
+        Returns: { id: string; business_name: string; brand_logo_url: string | null; brand_logo_dark_url: string | null }[];
       };
       my_storage_used: { Args: Record<string, never>; Returns: number };
       resolve_studio_host: {

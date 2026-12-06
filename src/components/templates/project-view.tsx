@@ -18,6 +18,7 @@ export async function ProjectView({
   project,
   authorName,
   authorLogo = null,
+  authorLogoDark = null,
   posts,
   library,
   downloadBase,
@@ -27,6 +28,7 @@ export async function ProjectView({
   authorName: string;
   /** Logo del perfil de marca del fotógrafo. */
   authorLogo?: string | null;
+  authorLogoDark?: string | null;
   posts: FeedPostData[];
   library: FeedMedia[];
   /** Ruta de descarga para visitantes del enlace público. */
@@ -41,6 +43,7 @@ export async function ProjectView({
         title={project.title}
         authorName={authorName}
         authorLogo={authorLogo}
+        authorLogoDark={authorLogoDark}
         date={formatDate(project.created_at, locale)}
         items={library}
         scenes={posts.map((p, i) => ({ id: p.id, title: sceneTitle(p.caption, i, t.gallery.scene), media: p.media }))}

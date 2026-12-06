@@ -10,17 +10,21 @@ import { RESERVED_SUBDOMAINS } from "@/lib/domains/host";
 
 export type BrandState = { error?: string; message?: string } | null;
 
-/** Guarda (o quita, con null) el logo del estudio. Solo archivos propios de booking-media. */
-export async function saveBrandLogo(input: { logoUrl: string | null }): Promise<BrandState> {
+/**
+ * Guarda (o quita, con null) un logo del estudio: el de fondos claros o el de
+ * fondos oscuros. Solo archivos propios de booking-media.
+ */
+export async function saveBrandLogo(input: { logoUrl: string | null; variant: "light" | "dark" }): Promise<BrandState> {
   const ctx = await getCreatorContext();
   if (!ctx) redirect("/login");
   const { supabase, creator } = ctx;
   const t = (await getI18n()).t;
-  const parsed = z.object({ logoUrl: z.url().max(1000).nullable() }).safeParse(input);
+  const parsed = z.object({ logoUrl: z.url().max(1000).nullable(), variant: z.enum(["light", "dark"]) }).safeParse(input);
   if (!parsed.success) return { error: t.errors.invalidData };
   const url = parsed.data.logoUrl;
   if (url && !isOwnMediaUrl(url, creator.id, process.env.NEXT_PUBLIC_SUPABASE_URL)) return { error: t.errors.invalidData };
-  const { error } = await supabase.from("creators").update({ brand_logo_url: url }).eq("id", creator.id);
+  const fields = parsed.data.variant === "dark" ? { brand_logo_dark_url: url } : { brand_logo_url: url };
+  const { error } = await supabase.from("creators").update(fields).eq("id", creator.id);
   if (error) return { error: t.errors.couldNotSave };
   revalidatePath("/dashboard", "layout");
   return { message: url ? t.account.brand.saved : t.account.brand.removed };

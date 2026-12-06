@@ -35,7 +35,7 @@ import {
 // una reserva pagada se confirma aunque el correo falle.
 
 type Studio = Pick<CreatorRow, "id" | "user_id" | "business_name" | "timezone" | "booking_reply_to_email" | "booking_notification_email"> &
-  Partial<Pick<CreatorRow, "brand_logo_url">>;
+  Partial<Pick<CreatorRow, "brand_logo_url" | "brand_logo_dark_url">>;
 
 let resendClient: Resend | null = null;
 function resend(): Resend | null {
@@ -54,6 +54,11 @@ function fromFor(studio: Studio): string {
 
 /** Encabezado (sobre fondo oscuro): el logo del estudio si lo subió, o su nombre. */
 function studioHeaderHtml(studio: Studio, name: string): string {
+  // El logo para fondos oscuros va directo; el de fondos claros, sobre una placa blanca.
+  const dark = studio.brand_logo_dark_url;
+  if (dark && /^https:\/\//.test(dark)) {
+    return `<img src="${escapeHtml(dark)}" alt="${escapeHtml(name)}" height="40" style="display:block;height:40px;max-width:220px;width:auto;border:0;" />`;
+  }
   const logo = studio.brand_logo_url;
   if (logo && /^https:\/\//.test(logo)) {
     return `<span style="display:inline-block;background:#ffffff;border-radius:6px;padding:6px 10px;"><img src="${escapeHtml(logo)}" alt="${escapeHtml(name)}" height="36" style="display:block;height:36px;max-width:200px;width:auto;border:0;" /></span>`;

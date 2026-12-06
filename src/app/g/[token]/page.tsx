@@ -53,6 +53,7 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
         project={gallery}
         authorName={gallery.businessName}
         authorLogo={gallery.brandLogoUrl}
+        authorLogoDark={gallery.brandLogoDarkUrl}
         posts={content.posts}
         library={content.library}
         downloadBase={`/api/share/${token}/download/`}

@@ -146,6 +146,10 @@ await as(U.creatorA, async () => {
     `update public.creators set brand_logo_url = 'https://x.supabase.co/storage/v1/object/public/booking-media/a/logo/l.png' returning id`,
   );
   check("Creador puede poner el logo de su marca", logo.rows.length === 1);
+  const dark = await db.query(
+    `update public.creators set brand_logo_dark_url = 'https://x.supabase.co/storage/v1/object/public/booking-media/a/logo/d.png' returning id`,
+  );
+  check("Creador puede poner el logo para fondos oscuros", dark.rows.length === 1);
   check(
     "El logo debe ser una URL https",
     /violates check constraint/.test(await fails(`update public.creators set brand_logo_url = 'javascript:alert(1)'`)),
@@ -249,7 +253,10 @@ await as(U.clientA1, async () => {
   const mine = await db.query(`select * from public.my_creators()`);
   check(
     "my_creators() devuelve el nombre y el logo de su creador",
-    mine.rows.length === 1 && mine.rows[0].id === cA && mine.rows[0].brand_logo_url?.endsWith("/logo/l.png"),
+    mine.rows.length === 1 &&
+      mine.rows[0].id === cA &&
+      mine.rows[0].brand_logo_url?.endsWith("/logo/l.png") &&
+      mine.rows[0].brand_logo_dark_url?.endsWith("/logo/d.png"),
     JSON.stringify(mine.rows),
   );
   const clients = await db.query(`select id from public.clients`);
