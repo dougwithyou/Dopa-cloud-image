@@ -17,25 +17,33 @@ const APP_BASE = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").re
 // Estudio de cada host, en memoria de la instancia (~60 s): un cambio de
 // dirección o de logo tarda como mucho eso en verse.
 const HOST_TTL_MS = 60_000;
-const hostCache = new Map<string, { studio: HostStudio | null; until: number }>();
+type HostEntry = { studio: HostStudio | null; domainAllowed: boolean };
+const hostCache = new Map<string, HostEntry & { until: number }>();
 
 async function resolveHost(
   supabase: ReturnType<typeof createServerClient>,
   key: string,
   args: { p_subdomain?: string; p_domain?: string },
-): Promise<HostStudio | null> {
+): Promise<HostEntry> {
   const hit = hostCache.get(key);
-  if (hit && hit.until > Date.now()) return hit.studio;
+  if (hit && hit.until > Date.now()) return hit;
   const { data, error } = await supabase.rpc("resolve_studio_host", args);
   if (error) {
     console.error("[proxy] resolve_studio_host", error.message);
-    return hit?.studio ?? null; // ante un error, lo último conocido (sin guardar)
+    return hit ?? { studio: null, domainAllowed: true }; // ante un error, lo último conocido (sin guardar)
   }
-  const row = (data as { id: string; booking_slug: string; business_name: string; brand_logo_url: string | null }[] | null)?.[0];
-  const studio = row ? { id: row.id, slug: row.booking_slug, name: row.business_name, logoUrl: row.brand_logo_url } : null;
+  const row = (
+    data as
+      | { id: string; booking_slug: string; business_name: string; brand_logo_url: string | null; domain_allowed: boolean | null }[]
+      | null
+  )?.[0];
+  const entry: HostEntry = {
+    studio: row ? { id: row.id, slug: row.booking_slug, name: row.business_name, logoUrl: row.brand_logo_url } : null,
+    domainAllowed: row?.domain_allowed !== false,
+  };
   if (hostCache.size > 5000) hostCache.clear();
-  hostCache.set(key, { studio, until: Date.now() + HOST_TTL_MS });
-  return studio;
+  hostCache.set(key, { ...entry, until: Date.now() + HOST_TTL_MS });
+  return entry;
 }
 
 /**
@@ -68,12 +76,16 @@ export async function proxy(request: NextRequest) {
   const host = classifyHost(request.headers.get("host"), ROOT_DOMAIN);
 
   if (host.kind !== "app") {
-    const studio =
+    const { studio, domainAllowed } =
       host.kind === "subdomain"
         ? await resolveHost(supabase, `s:${host.label}`, { p_subdomain: host.label })
         : await resolveHost(supabase, `d:${host.domain}`, { p_domain: host.domain });
     // Dirección sin estudio: a la página principal.
     if (!studio) return NextResponse.redirect(APP_BASE, 307);
+    // Dominio propio de un plan que ya no lo incluye: al subdominio del estudio.
+    if (!domainAllowed && ROOT_DOMAIN) {
+      return NextResponse.redirect(`https://${studio.slug}.${ROOT_DOMAIN}${pathname}${search}`, 307);
+    }
     const route = studioRoute(pathname, studio.slug);
     if (route.action === "app") return NextResponse.redirect(`${APP_BASE}${pathname}${search}`, 307);
     if (route.action === "redirect") {

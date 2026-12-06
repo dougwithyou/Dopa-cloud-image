@@ -5,6 +5,9 @@ import { getI18n } from "@/i18n/server";
 import { StudioAddressCard } from "@/components/studio-address-card";
 import { studioRootDomain } from "@/lib/domains/urls";
 import { appUrl } from "@/lib/env";
+import { DomainCard } from "@/components/domain-card";
+import { PLANS } from "@/lib/plans";
+import { customDomainsConfigured } from "@/lib/domains/custom";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -12,8 +15,9 @@ export async function generateMetadata() {
 }
 
 export default async function BrandPage() {
-  const { creator } = await requireCreator();
+  const { creator, supabase } = await requireCreator();
   const b = (await getI18n()).t.account.brand;
+  const { data: domain } = await supabase.from("creator_domains").select("domain, status, dns").eq("creator_id", creator.id).maybeSingle();
 
   return (
     <div className="max-w-3xl space-y-8">
@@ -35,6 +39,13 @@ export default async function BrandPage() {
         initialSlug={creator.booking_slug}
         rootDomain={studioRootDomain()}
         appOrigin={appUrl()}
+      />
+
+      <DomainCard
+        initial={domain ?? null}
+        allowed={PLANS[creator.plan].customDomain}
+        hasAddress={Boolean(creator.booking_slug)}
+        configured={customDomainsConfigured()}
       />
 
       <BrandLogoCard

@@ -29,6 +29,8 @@ export interface Plan {
   landingLimit: number | null;
   /** Reservas manuales y cobros en efectivo u otro medio. */
   manualPayments: boolean;
+  /** Dominio propio para galerías, portal y reservas (p. ej. galeria.estudio.com). */
+  customDomain: boolean;
   /** Comisión de la plataforma sobre cada venta de sesiones (reservas, facturas y extras). */
   bookingFeePercent: number;
   /** lookup_key del precio normal en Stripe. */
@@ -56,6 +58,7 @@ export const PLANS: Record<PlanId, Plan> = {
     clientLimit: null,
     landingLimit: 1,
     manualPayments: false,
+    customDomain: false,
     bookingFeePercent: 12,
     lookupKey: "hidopa_entry_monthly_v2",
     legacyLookupKeys: ["hidopa_entry_monthly_v1"],
@@ -74,6 +77,7 @@ export const PLANS: Record<PlanId, Plan> = {
     clientLimit: null,
     landingLimit: null,
     manualPayments: true,
+    customDomain: true,
     bookingFeePercent: 0,
     lookupKey: "hidopa_medium_monthly_v2",
     legacyLookupKeys: ["hidopa_medium_monthly_v1"],
@@ -92,6 +96,7 @@ export const PLANS: Record<PlanId, Plan> = {
     clientLimit: null,
     landingLimit: null,
     manualPayments: true,
+    customDomain: true,
     bookingFeePercent: 0,
     lookupKey: "hidopa_high_monthly_v2",
     legacyLookupKeys: ["hidopa_high_monthly_v1"],

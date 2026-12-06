@@ -167,6 +167,19 @@ export async function sendPaymentFailed(opts: { to: string; businessName: string
   await send({ to: opts.to, subject: m.subject(APP_NAME), html, text: m.text(opts.businessName, opts.graceDays, manage) });
 }
 
+/** Aviso al fotógrafo: su dominio propio quedó activo (lo revisa el cron). */
+export async function sendDomainActiveEmail(opts: { to: string; businessName: string; domain: string; locale: Locale }) {
+  const m = emailText(opts.locale).domainActive;
+  const link = appUrl("/dashboard/brand");
+  const html = layout(
+    opts.locale,
+    m.title,
+    `<p style="line-height:1.6">${m.bodyHtml(escapeHtml(opts.businessName), escapeHtml(opts.domain))}</p>
+     ${button(link, m.button)}`,
+  );
+  await send({ to: opts.to, subject: m.subject(opts.domain), html, text: m.text(opts.businessName, opts.domain, link) });
+}
+
 // ---------------------------------------------------------------------------
 // Tienda de impresiones
 // ---------------------------------------------------------------------------

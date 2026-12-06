@@ -60,7 +60,7 @@ export const labels = defineMessages(
     },
     planHighlights: {
       entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "12 % de comisión por reserva", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
-      medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales", "50 créditos de IA al mes"],
+      medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales", "Tu propio dominio", "50 créditos de IA al mes"],
       high: ["Todo lo de Pro", "1 TB de almacenamiento", "200 créditos de IA al mes", "Ideal para agencias y equipos"],
     },
   },
@@ -123,7 +123,7 @@ export const labels = defineMessages(
     },
     planHighlights: {
       entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "12% fee per booking", "Card payments only", "10 AI credits a month"],
-      medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments", "50 AI credits a month"],
+      medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments", "Your own domain", "50 AI credits a month"],
       high: ["Everything in Pro", "1 TB of storage", "200 AI credits a month", "Ideal for agencies and teams"],
     },
   },

@@ -7,6 +7,8 @@ import { getCreatorContext } from "@/lib/auth";
 import { isOwnMediaUrl } from "@/lib/bookings/media-rules";
 import { getI18n } from "@/i18n/server";
 import { RESERVED_SUBDOMAINS } from "@/lib/domains/host";
+import { connectCustomDomain, getCustomDomain, refreshCustomDomain, removeCustomDomain } from "@/lib/domains/custom";
+import type { CreatorDomainRow } from "@/types/database";
 
 export type BrandState = { error?: string; message?: string } | null;
 
@@ -47,4 +49,51 @@ export async function saveStudioAddress(input: { slug: string }): Promise<BrandS
   if (error) return { error: error.code === "23505" ? s.slugTaken : t.errors.couldNotSave };
   revalidatePath("/dashboard", "layout");
   return { message: t.account.brand.addressSaved };
+}
+
+export type DomainView = {
+  domain: string;
+  status: "pending" | "active" | "error";
+  dns: { type: string; name: string; value: string }[];
+};
+
+export type DomainState = { domain: DomainView | null; error?: string; message?: string };
+
+function toView(row: CreatorDomainRow | null): DomainView | null {
+  return row ? { domain: row.domain, status: row.status, dns: row.dns } : null;
+}
+
+/** Conecta (o cambia) el dominio propio del estudio. */
+export async function connectDomain(input: { domain: string }): Promise<DomainState> {
+  const ctx = await getCreatorContext();
+  if (!ctx) redirect("/login");
+  const d = (await getI18n()).t.account.domain;
+  const res = await connectCustomDomain(ctx.creator, String(input.domain ?? "").slice(0, 300));
+  revalidatePath("/dashboard/brand");
+  if (res.error) return { domain: toView(res.domain), error: d.errors[res.error] };
+  return { domain: toView(res.domain), message: res.domain?.status === "active" ? d.nowActive : undefined };
+}
+
+/** Vuelve a comprobar el DNS del dominio. */
+export async function checkDomain(): Promise<DomainState> {
+  const ctx = await getCreatorContext();
+  if (!ctx) redirect("/login");
+  const d = (await getI18n()).t.account.domain;
+  const row = await getCustomDomain(ctx.creator.id);
+  if (!row) return { domain: null };
+  const res = await refreshCustomDomain(row, { notified: true });
+  revalidatePath("/dashboard/brand");
+  if (res.error) return { domain: toView(res.domain), error: d.errors[res.error] };
+  const active = res.domain?.status === "active";
+  return { domain: toView(res.domain), message: active ? d.nowActive : d.stillPending };
+}
+
+export async function removeDomain(): Promise<DomainState> {
+  const ctx = await getCreatorContext();
+  if (!ctx) redirect("/login");
+  const d = (await getI18n()).t.account.domain;
+  const res = await removeCustomDomain(ctx.creator.id);
+  revalidatePath("/dashboard/brand");
+  if (res.error) return { domain: toView(await getCustomDomain(ctx.creator.id)), error: d.errors[res.error] };
+  return { domain: null, message: d.removed };
 }

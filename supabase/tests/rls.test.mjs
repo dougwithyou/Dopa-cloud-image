@@ -739,11 +739,52 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   const host = await db.query(`select * from public.resolve_studio_host('Estudio-A')`);
   check(
     "Host: anon resuelve el estudio por su subdominio (solo datos públicos)",
-    host.rows.length === 1 && host.rows[0].id === cA && Object.keys(host.rows[0]).sort().join() === "booking_slug,brand_logo_url,business_name,id",
+    host.rows.length === 1 && host.rows[0].id === cA && Object.keys(host.rows[0]).sort().join() === "booking_slug,brand_logo_url,business_name,domain_allowed,id",
     JSON.stringify(host.rows),
   );
   check("Host: subdominio desconocido no resuelve", (await db.query(`select * from public.resolve_studio_host('nadie')`)).rows.length === 0);
   check("Host: sin subdominio no resuelve", (await db.query(`select * from public.resolve_studio_host(null, 'x.com')`)).rows.length === 0);
+  await db.exec(`reset role;`);
+
+  // Dominio propio
+  await db.exec(`insert into public.creator_domains (creator_id, domain, status) values ('${cA}', 'galeria.estudioa.com', 'pending')`);
+  await db.exec(`set role anon;`);
+  check(
+    "Dominio: pendiente no resuelve",
+    (await db.query(`select * from public.resolve_studio_host(null, 'galeria.estudioa.com')`)).rows.length === 0,
+  );
+  await db.exec(`reset role; update public.creator_domains set status = 'active' where creator_id = '${cA}'; set role anon;`);
+  await db.exec(`reset role; update public.creators set plan = 'medium' where id = '${cA}'; set role anon;`);
+  const active = await db.query(`select * from public.resolve_studio_host(null, 'Galeria.EstudioA.com')`);
+  check(
+    "Dominio: activo resuelve al estudio (Pro)",
+    active.rows.length === 1 && active.rows[0].id === cA && active.rows[0].domain_allowed === true,
+    JSON.stringify(active.rows),
+  );
+  await db.exec(`reset role; update public.creators set plan = 'entry' where id = '${cA}'; set role anon;`);
+  const starter = await db.query(`select * from public.resolve_studio_host(null, 'galeria.estudioa.com')`);
+  check(
+    "Dominio: en Starter resuelve pero no está permitido (va al subdominio)",
+    starter.rows.length === 1 && starter.rows[0].domain_allowed === false,
+    JSON.stringify(starter.rows),
+  );
+  check("Dominio: anon no lee la tabla", /permission denied/.test(await fails(`select * from public.creator_domains`)));
+  await db.exec(`reset role;`);
+  await as(U.creatorA, async () => {
+    const mine = await db.query(`select domain from public.creator_domains`);
+    check("Dominio: el creador lee el suyo", mine.rows.length === 1 && mine.rows[0].domain === "galeria.estudioa.com");
+    check(
+      "Dominio: el creador no lo puede cambiar directamente",
+      /permission denied/.test(await fails(`update public.creator_domains set status = 'active'`)),
+    );
+    check(
+      "Dominio: el creador no puede insertar uno",
+      /permission denied/.test(await fails(`insert into public.creator_domains (creator_id, domain) values ('${cA}', 'x.com')`)),
+    );
+  });
+  await as(U.creatorB, async () => {
+    check("Dominio: otro creador no lo ve", (await db.query(`select * from public.creator_domains`)).rows.length === 0);
+  });
   await db.exec(`reset role;`);
 }
 

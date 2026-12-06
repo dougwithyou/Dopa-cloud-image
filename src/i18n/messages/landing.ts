@@ -274,7 +274,7 @@ export const landing = defineMessages(
       },
       {
         q: "¿Qué no incluye Starter?",
-        a: "Starter trae todo, con límites: una página de reserva, 25 GB y solo cobros con tarjeta (sin reservas ni pagos manuales en efectivo). Pro quita esos límites.",
+        a: "Starter trae todo, con límites: una página de reserva, 25 GB y solo cobros con tarjeta (sin reservas ni pagos manuales en efectivo). Tus clientes te ven en tu-estudio.hidopacloud.com; tu propio dominio está en Pro. Pro quita esos límites.",
       },
       {
         q: "¿Cómo firma mi cliente el contrato?",
@@ -604,7 +604,7 @@ export const landing = defineMessages(
       },
       {
         q: "What does Starter leave out?",
-        a: "Starter has everything, with limits: one booking page, 25 GB and card payments only (no manual bookings or cash payments). Pro removes those limits.",
+        a: "Starter has everything, with limits: one booking page, 25 GB and card payments only (no manual bookings or cash payments). Your clients find you at your-studio.hidopacloud.com; your own domain is on Pro. Pro removes those limits.",
       },
       {
         q: "How does my client sign the contract?",

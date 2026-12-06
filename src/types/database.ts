@@ -1,6 +1,23 @@
 // Tipos escritos a mano a partir de supabase/migrations/*.sql.
 // Puedes regenerarlos con: npx supabase gen types typescript --project-id <id> > src/types/database.ts
 
+/** Registro DNS que hay que crear para conectar un dominio propio. */
+export type DnsRecord = { type: "A" | "CNAME" | "TXT"; name: string; value: string };
+
+/** Dominio propio del estudio (Pro y Agencia). Lo escribe solo el servidor. */
+export type CreatorDomainRow = {
+  id: string;
+  creator_id: string;
+  domain: string;
+  status: "pending" | "active" | "error";
+  dns: DnsRecord[];
+  last_error: string | null;
+  verified_at: string | null;
+  last_checked_at: string | null;
+  notified_at: string | null;
+  created_at: string;
+};
+
 export type SubscriptionStatus = "trialing" | "active" | "past_due" | "canceled" | "incomplete";
 export type PlanTier = "entry" | "medium" | "high";
 export type ProjectType = "photo_session" | "monthly_content";
@@ -697,6 +714,12 @@ export type Database = {
         Update: Partial<AiUsageRow>;
         Relationships: [];
       };
+      creator_domains: {
+        Row: CreatorDomainRow;
+        Insert: Optional<CreatorDomainRow, "id" | "status" | "dns" | "last_error" | "verified_at" | "last_checked_at" | "notified_at" | "created_at">;
+        Update: Partial<CreatorDomainRow>;
+        Relationships: [];
+      };
       platform_admins: {
         Row: PlatformAdminRow;
         Insert: Optional<PlatformAdminRow, "created_at">;
@@ -848,7 +871,7 @@ export type Database = {
       my_storage_used: { Args: Record<string, never>; Returns: number };
       resolve_studio_host: {
         Args: { p_subdomain?: string | null; p_domain?: string | null };
-        Returns: { id: string; booking_slug: string; business_name: string; brand_logo_url: string | null }[];
+        Returns: { id: string; booking_slug: string; business_name: string; brand_logo_url: string | null; domain_allowed: boolean }[];
       };
       register_gallery_lead: {
         Args: { p_token: string; p_first_name: string; p_last_name: string; p_email: string; p_consent: boolean };

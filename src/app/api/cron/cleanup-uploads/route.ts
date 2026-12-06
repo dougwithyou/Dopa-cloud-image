@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { abortMultipartUpload } from "@/lib/r2";
 import { generatePendingVariants } from "@/lib/asset-variants";
+import { markDomainNotified, recheckPendingDomains } from "@/lib/domains/custom";
+import { creatorEmail } from "@/lib/billing";
+import { sendDomainActiveEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 // Las versiones livianas de fotos pendientes se crean aquí, con tiempo acotado.
@@ -13,7 +16,8 @@ const STALE_HOURS = 24;
  * Cron diario (vercel.json): aborta subidas 'pending' abandonadas para liberar
  * el espacio reservado y las partes huérfanas en R2, y borra las publicaciones
  * que quedaron vacías. También crea las miniaturas y vistas previas que
- * falten (fotos subidas cuando falló la generación al momento).
+ * falten (fotos subidas cuando falló la generación al momento) y vuelve a
+ * comprobar los dominios propios pendientes (avisa por correo al activarse).
  * Vercel envía Authorization: Bearer <CRON_SECRET>.
  */
 export async function GET(req: NextRequest) {
@@ -54,7 +58,22 @@ export async function GET(req: NextRequest) {
     .map((p) => p.id);
   if (toDelete.length > 0) await admin.from("posts").delete().in("id", toDelete);
 
+  let domainsActivated = 0;
+  try {
+    for (const row of await recheckPendingDomains()) {
+      const { data: creator } = await admin.from("creators").select("*").eq("id", row.creator_id).maybeSingle();
+      const to = creator ? await creatorEmail(creator) : null;
+      if (creator && to) {
+        await sendDomainActiveEmail({ to, businessName: creator.business_name, domain: row.domain, locale: creator.locale });
+      }
+      await markDomainNotified(row.id);
+      domainsActivated++;
+    }
+  } catch (err) {
+    console.error("[cron] Dominios", err);
+  }
+
   const variants = await generatePendingVariants({ limit: 300, budgetMs: 240_000 });
 
-  return NextResponse.json({ cleaned, emptyPostsRemoved: toDelete.length, variants });
+  return NextResponse.json({ cleaned, emptyPostsRemoved: toDelete.length, domainsActivated, variants });
 }

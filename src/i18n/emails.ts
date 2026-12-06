@@ -34,6 +34,15 @@ const emails = defineMessages(
       text: (name: string, date: string, price: string, plan: string, link: string) =>
         `Hola ${name}: tu prueba termina el ${date}. Ese día se cobrará ${price} USD del plan ${plan}. Gestiona tu suscripción en ${link}`,
     },
+    domainActive: {
+      subject: (domain: string) => `Tu dominio ${domain} ya está activo`,
+      title: "Tu dominio está listo",
+      bodyHtml: (name: string, domain: string) =>
+        `Hola ${name}, <strong>${domain}</strong> ya está conectado. Desde ahora, las galerías, el portal y las reservas que envíes a tus clientes se abren en tu dominio, con tu marca.`,
+      button: "Ver Marca y dirección",
+      text: (name: string, domain: string, link: string) =>
+        `Hola ${name}: ${domain} ya está conectado. Los enlaces nuevos que envíes a tus clientes usan tu dominio. Revisa tu configuración en ${link}`,
+    },
     paymentFailed: {
       subject: (app: string) => `No pudimos procesar tu pago en ${app}`,
       title: "Problema con tu pago",
@@ -107,6 +116,15 @@ const emails = defineMessages(
       button: "Manage subscription",
       text: (name: string, date: string, price: string, plan: string, link: string) =>
         `Hi ${name}: your trial ends on ${date}. That day, ${price} USD for the ${plan} plan will be charged. Manage your subscription at ${link}`,
+    },
+    domainActive: {
+      subject: (domain: string) => `Your domain ${domain} is now active`,
+      title: "Your domain is ready",
+      bodyHtml: (name: string, domain: string) =>
+        `Hi ${name}, <strong>${domain}</strong> is now connected. From now on, the galleries, portal and bookings you send to your clients open on your domain, with your brand.`,
+      button: "Open Brand and address",
+      text: (name: string, domain: string, link: string) =>
+        `Hi ${name}: ${domain} is now connected. New links you send to your clients use your domain. See your settings at ${link}`,
     },
     paymentFailed: {
       subject: (app: string) => `We couldn't process your ${app} payment`,

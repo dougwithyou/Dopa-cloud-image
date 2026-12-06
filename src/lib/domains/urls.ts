@@ -1,5 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { appUrl } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PLANS, type PlanId } from "@/lib/plans";
 import { rootDomainFrom, studioOrigin } from "./host";
 
 /** Dominio raíz de los subdominios de estudios (null en local y en pruebas). */
@@ -24,8 +27,28 @@ export type StudioLinks = {
  * fotógrafo sigue en la app.
  */
 export async function studioLinks(creator: { id: string; booking_slug: string | null }): Promise<StudioLinks> {
-  const { origin, onStudioHost } = studioOrigin({ slug: creator.booking_slug, root: studioRootDomain(), appBase: appUrl() });
+  const domain = creator.booking_slug ? await activeCustomDomain(creator.id) : null;
+  const { origin, onStudioHost } = studioOrigin({ slug: creator.booking_slug, domain, root: studioRootDomain(), appBase: appUrl() });
   const url = (path: string) => `${origin}${path}`;
   const catalog = onStudioHost ? origin : url(`/${creator.booking_slug ?? "_"}`);
   return { origin, onStudioHost, url, catalog, landing: (landingSlug) => `${catalog}/${landingSlug}` };
 }
+
+/**
+ * Dominio propio activo del estudio, si su plan lo incluye (una consulta por
+ * request). Ante cualquier error, null: los enlaces usan el subdominio.
+ */
+const activeCustomDomain = cache(async (creatorId: string): Promise<string | null> => {
+  if (!studioRootDomain()) return null;
+  try {
+    const admin = createAdminClient();
+    const [{ data: d }, { data: c }] = await Promise.all([
+      admin.from("creator_domains").select("domain, status").eq("creator_id", creatorId).maybeSingle(),
+      admin.from("creators").select("plan").eq("id", creatorId).maybeSingle(),
+    ]);
+    if (!d || d.status !== "active" || !c || !PLANS[c.plan as PlanId]?.customDomain) return null;
+    return d.domain;
+  } catch {
+    return null;
+  }
+});
