@@ -10,6 +10,8 @@ test("normaliza y valida el dominio", () => {
   assert.equal(normalizeDomain("ana.hidopacloud.com"), null);
   assert.equal(normalizeDomain("hidopacloud.com"), null);
   assert.equal(normalizeDomain("x.vercel.app"), null);
+  assert.equal(normalizeDomain("book.hidopastudio.com"), null);
+  assert.equal(normalizeDomain("gallery.hidopastudio.com"), "gallery.hidopastudio.com");
   assert.equal(normalizeDomain("-mal.com"), null);
   assert.equal(normalizeDomain("con espacio.com"), null);
   assert.equal(normalizeDomain("1.2.3.4"), null);

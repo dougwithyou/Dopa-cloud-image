@@ -8,7 +8,9 @@ const FALLBACK_A = "76.76.21.21";
 const FALLBACK_CNAME = "cname.vercel-dns.com";
 
 /** Dominios de la plataforma: no se pueden conectar como dominio propio. */
-const BLOCKED_SUFFIXES = ["hidopacloud.com", "vercel.app", "vercel.com", "hidopastudio.com"];
+const BLOCKED_SUFFIXES = ["hidopacloud.com", "vercel.app", "vercel.com"];
+/** Direcciones exactas que ya usa otra app (el resto de su dominio sí se puede usar). */
+const BLOCKED_HOSTS = new Set(["book.hidopastudio.com"]);
 
 /**
  * Normaliza lo que escribe el fotógrafo ("https://Galeria.Estudio.com/") y
@@ -25,6 +27,7 @@ export function normalizeDomain(input: string): string | null {
   if (d.length > 253 || !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(d)) return null;
   if (!/\.[a-z]{2,}$/.test(d)) return null;
   if (BLOCKED_SUFFIXES.some((s) => d === s || d.endsWith(`.${s}`))) return null;
+  if (BLOCKED_HOSTS.has(d)) return null;
   return d;
 }
 
