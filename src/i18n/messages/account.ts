@@ -62,6 +62,7 @@ export const account = defineMessages(
       guideTitle: "¿Cómo lo hago en mi proveedor?",
       guides: [
         ["GoDaddy", "Mis productos → tu dominio → DNS → Agregar registro nuevo."],
+        ["Hostinger", "hPanel → Dominios → tu dominio → DNS / Nameservers → Administrar registros DNS. No uses «Subdominios» del hosting."],
         ["Namecheap", "Domain List → Manage → Advanced DNS → Add new record."],
         ["Squarespace", "Dominios → tu dominio → Configuración DNS → Agregar registro."],
         ["Cloudflare", "DNS → Registros → Agregar registro. Deja el proxy apagado (nube gris, “Solo DNS”)."],
@@ -216,6 +217,7 @@ export const account = defineMessages(
       guideTitle: "How do I do this with my provider?",
       guides: [
         ["GoDaddy", "My Products → your domain → DNS → Add New Record."],
+        ["Hostinger", "hPanel → Domains → your domain → DNS / Nameservers → Manage DNS records. Don’t use the hosting “Subdomains” option."],
         ["Namecheap", "Domain List → Manage → Advanced DNS → Add New Record."],
         ["Squarespace", "Domains → your domain → DNS Settings → Add record."],
         ["Cloudflare", "DNS → Records → Add record. Keep the proxy off (grey cloud, “DNS only”)."],
