@@ -40,7 +40,6 @@ export const SCREENS = {
   invoice: { name: "invoice", width: 480, height: 751 },
   feedCal: { name: "feed-cal", width: 480, height: 572 },
   booking: { name: "booking", width: 600, height: 1298 },
-  aiLanding: { name: "ai-landing", width: 600, height: 1298 },
   aiContract: { name: "ai-contract", width: 600, height: 1298 },
   feed: { name: "feed", width: 600, height: 1298 },
   gallery: { name: "gallery", width: 600, height: 1298 },
