@@ -6,6 +6,23 @@
 
 export const publicMessages = {
   "es": {
+    "portfolio": {
+      "metaTitle": "Portafolio · {studio}",
+      "metaDescription": "Fotografías de {studio}.",
+      "eyebrow": "Portafolio",
+      "title": "Nuestro **trabajo**",
+      "all": "Todo",
+      "photos": "{count} fotos",
+      "open": "Ver foto",
+      "close": "Cerrar",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "ctaEyebrow": "¿Te gusta lo que ves?",
+      "ctaTitle": "Reserva tu **sesión**",
+      "cta": "Ver sesiones",
+      "nav": "Portafolio",
+      "sessions": "Sesiones"
+    },
     "home": {
       "metaTitle": "{studio} — Sesiones de fotos",
       "eyebrow": "Reserva tu sesión",
@@ -240,6 +257,23 @@ export const publicMessages = {
     }
   },
   "en": {
+    "portfolio": {
+      "metaTitle": "Portfolio · {studio}",
+      "metaDescription": "Photography by {studio}.",
+      "eyebrow": "Portfolio",
+      "title": "Our **work**",
+      "all": "All",
+      "photos": "{count} photos",
+      "open": "View photo",
+      "close": "Close",
+      "prev": "Previous",
+      "next": "Next",
+      "ctaEyebrow": "Like what you see?",
+      "ctaTitle": "Book your **session**",
+      "cta": "See sessions",
+      "nav": "Portfolio",
+      "sessions": "Sessions"
+    },
     "home": {
       "metaTitle": "{studio} — Photo sessions",
       "eyebrow": "Book your session",

@@ -27,6 +27,7 @@ import { FeedGridEditor } from "./feed-grid-editor";
 import { BackLink } from "@/components/back-home";
 import { Folder, folderColor, StatusTab } from "@/components/dashboard/folder";
 import { studioLinks } from "@/lib/domains/urls";
+import { PortfolioPicker } from "@/components/portfolio/portfolio-picker";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -117,6 +118,17 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   }));
   const isFeed = project.type === "monthly_content";
 
+  // "Añadir al portafolio": fotos listas de esta galería, carpetas y cuáles ya están.
+  const pickerPhotos = files
+    .filter((f) => f.kind === "photo" && f.upload_status === "complete" && f.url)
+    .map((f) => ({ id: f.id, url: f.url!, name: f.file_name }));
+  const [{ data: portfolioSections }, { data: portfolioItems }] = await Promise.all([
+    supabase.from("portfolio_sections").select("id, title").order("position").order("created_at"),
+    supabase.from("portfolio_items").select("source_asset_id").not("source_asset_id", "is", null),
+  ]);
+  const inGallery = new Set(pickerPhotos.map((x) => x.id));
+  const inPortfolio = (portfolioItems ?? []).map((r) => r.source_asset_id).filter((v): v is string => !!v && inGallery.has(v));
+
   const uploadBlocked = canUpload(creator)
     ? undefined
     : P.uploadBlocked;
@@ -147,6 +159,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                     <ChartIcon className="h-4 w-4" /> {P.statsButton}
                   </Link>
                 ) : null}
+                <PortfolioPicker photos={pickerPhotos} sections={portfolioSections ?? []} inPortfolio={inPortfolio} />
               </div>
             </div>
           </Folder>

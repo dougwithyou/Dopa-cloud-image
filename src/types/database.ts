@@ -18,6 +18,32 @@ export type CreatorDomainRow = {
   created_at: string;
 };
 
+/** Carpeta del portafolio del estudio (Bodas, Familia…). */
+export type PortfolioSectionRow = {
+  id: string;
+  creator_id: string;
+  title: string;
+  slug: string;
+  position: number;
+  visible: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Foto del portafolio: copia de las versiones livianas de una foto de galería. */
+export type PortfolioItemRow = {
+  id: string;
+  creator_id: string;
+  section_id: string;
+  source_asset_id: string | null;
+  thumb_key: string;
+  preview_key: string;
+  width: number;
+  height: number;
+  position: number;
+  created_at: string;
+};
+
 /** Foto marcada como favorita por el cliente del proyecto o un visitante del enlace. */
 export type GalleryFavoriteRow = {
   id: string;
@@ -890,6 +916,8 @@ export type Database = {
         Update: Partial<CreatorDomainRow>;
         Relationships: [];
       };
+      portfolio_sections: SimpleTable<PortfolioSectionRow, "id" | "position" | "visible" | "created_at" | "updated_at">;
+      portfolio_items: SimpleTable<PortfolioItemRow, "id" | "source_asset_id" | "position" | "created_at">;
       platform_settings: SimpleTable<PlatformSettingRow, "updated_at">;
       referral_codes: SimpleTable<ReferralCodeRow, "kind" | "commission_percent" | "created_at">;
       waitlist_entries: SimpleTable<

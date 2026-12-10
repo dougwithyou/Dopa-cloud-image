@@ -985,5 +985,68 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   check("Ajustes: el registro empieza con lista de espera", mode.rows[0]?.value === "waitlist", JSON.stringify(mode.rows));
 }
 
+// ---------------------------------------------------------------------------
+// Portafolio: carpetas y fotos del estudio
+// ---------------------------------------------------------------------------
+{
+  await db.exec(`reset role;`);
+  const asset = (
+    await db.query(
+      `insert into public.assets (project_id, creator_id, kind, r2_key, file_name, mime_type, size_bytes, upload_status) values ('${pA1pub}','${cA}','photo','kp1','p.jpg','image/jpeg',100,'complete') returning id`,
+    )
+  ).rows[0].id;
+  let secId = null;
+  await as(U.creatorA, async () => {
+    const sec = await db.query(`insert into public.portfolio_sections (creator_id, title, slug) values ('${cA}', 'Bodas', 'bodas') returning id`);
+    secId = sec.rows[0].id;
+    check("Portafolio: el dueño crea una carpeta", Boolean(secId));
+    check(
+      "Portafolio: el slug no se repite en el estudio",
+      /portfolio_sections_slug_key/.test(await fails(`insert into public.portfolio_sections (creator_id, title, slug) values ('${cA}', 'Bodas 2', 'bodas')`)),
+    );
+    check(
+      "Portafolio: no crea carpetas para otro estudio",
+      (await fails(`insert into public.portfolio_sections (creator_id, title, slug) values ('${cB}', 'X', 'x')`)) !== null,
+    );
+    await db.query(
+      `insert into public.portfolio_items (creator_id, section_id, source_asset_id, thumb_key, preview_key, width, height) values ('${cA}', '${secId}', '${asset}', 'portfolio/a/1-thumb.webp', 'portfolio/a/1-preview.webp', 800, 1200)`,
+    );
+    check(
+      "Portafolio: la misma foto no entra dos veces en la carpeta",
+      /portfolio_items_source_key/.test(
+        await fails(
+          `insert into public.portfolio_items (creator_id, section_id, source_asset_id, thumb_key, preview_key, width, height) values ('${cA}', '${secId}', '${asset}', 'portfolio/a/2-thumb.webp', 'portfolio/a/2-preview.webp', 800, 1200)`,
+        ),
+      ),
+    );
+    check(
+      "Portafolio: las claves deben ser del portafolio",
+      (await fails(
+        `insert into public.portfolio_items (creator_id, section_id, thumb_key, preview_key, width, height) values ('${cA}', '${secId}', 'k1', 'k1', 800, 1200)`,
+      )) !== null,
+    );
+    await db.query(`update public.portfolio_sections set title = 'Bodas y civiles', visible = false where id = '${secId}'`);
+    check("Portafolio: el dueño edita su carpeta", (await db.query(`select title from public.portfolio_sections`)).rows[0]?.title === "Bodas y civiles");
+  });
+  await as(U.creatorB, async () => {
+    check("Portafolio: otro estudio no ve carpetas", (await db.query(`select * from public.portfolio_sections`)).rows.length === 0);
+    check("Portafolio: otro estudio no ve fotos", (await db.query(`select * from public.portfolio_items`)).rows.length === 0);
+    await db.query(`delete from public.portfolio_sections`);
+  });
+  check("Portafolio: otro estudio no puede borrar", (await db.query(`select count(*)::int n from public.portfolio_sections`)).rows[0].n === 1);
+  await db.exec(`set role anon;`);
+  check("Portafolio: anon no lee", /permission denied/.test(await fails(`select * from public.portfolio_items`)));
+  await db.exec(`reset role;`);
+  await db.query(`delete from public.assets where id = '${asset}'`);
+  check(
+    "Portafolio: la foto sigue si se borra la original",
+    (await db.query(`select source_asset_id from public.portfolio_items`)).rows[0]?.source_asset_id === null,
+  );
+  await as(U.creatorA, async () => {
+    await db.query(`delete from public.portfolio_sections where id = '${secId}'`);
+  });
+  check("Portafolio: borrar la carpeta borra sus fotos", (await db.query(`select count(*)::int n from public.portfolio_items`)).rows[0].n === 0);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

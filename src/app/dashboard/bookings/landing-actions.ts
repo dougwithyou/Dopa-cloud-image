@@ -7,7 +7,7 @@ import { getCreatorContext } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
 import { getTemplate } from "@/lib/landing/templates";
 import { DEFAULT_SECTION_ORDER } from "@/lib/landing/sections";
-import { LANDING_SLUG as SLUG, slugify } from "@/lib/landing/slug";
+import { LANDING_SLUG as SLUG, RESERVED_LANDING_SLUGS, slugify } from "@/lib/landing/slug";
 import { studioDateTimeToIso } from "@/lib/bookings/time";
 import { PLANS, canAddLanding } from "@/lib/plans";
 
@@ -42,7 +42,9 @@ export async function createLanding(_prev: ActionState, formData: FormData): Pro
   const template = String(formData.get("template") ?? "general");
   const tpl = getTemplate(template);
   const headline = String(formData.get("headline") ?? "").trim().slice(0, 200);
-  const slug = slugify(String(formData.get("slug") ?? "") || headline || tpl?.value || "sesion");
+  const base = slugify(String(formData.get("slug") ?? "") || headline || tpl?.value || "sesion");
+  // "portfolio" es la página del portafolio del estudio.
+  const slug = RESERVED_LANDING_SLUGS.has(base) ? `${base}-session` : base;
   if (!SLUG.test(slug)) return { error: t.bookings.editor.errors.slug };
 
   const { count } = await supabase.from("landing_pages").select("id", { count: "exact", head: true });
@@ -178,7 +180,7 @@ const url = z.url().max(1000).nullable();
 
 const LandingInput = z.object({
   id: Id,
-  slug: z.string().regex(SLUG),
+  slug: z.string().regex(SLUG).refine((v) => !RESERVED_LANDING_SLUGS.has(v)),
   template: z.string().max(40),
   status: z.enum(["draft", "published", "archived"]),
   copy: z.record(

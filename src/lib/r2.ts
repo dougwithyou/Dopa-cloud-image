@@ -2,6 +2,7 @@ import "server-only";
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
+  CopyObjectCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
@@ -169,6 +170,12 @@ export async function putObject(key: string, body: Buffer, contentType: string):
       CacheControl: "private, max-age=31536000, immutable",
     }),
   );
+}
+
+/** Copia un objeto dentro del bucket (sin bajarlo al servidor). */
+export async function copyObject(from: string, to: string): Promise<void> {
+  const source = `${bucket()}/${from.split("/").map(encodeURIComponent).join("/")}`;
+  await r2().send(new CopyObjectCommand({ Bucket: bucket(), CopySource: source, Key: to }));
 }
 
 export async function deleteObject(key: string): Promise<void> {

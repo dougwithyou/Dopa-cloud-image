@@ -8,6 +8,7 @@ import type { DiscountCodeRow } from "@/types/database";
 import { pickOptional, pickText } from "@/lib/landing/copy";
 import { applyDiscount, formatDiscountValue, isDiscountUsable } from "@/lib/bookings/pricing";
 import { loadCatalog, loadStudio, loadStudioHome } from "@/lib/bookings/public";
+import { hasPublicPortfolio } from "@/lib/portfolio/server";
 import { contactLinks } from "@/lib/landing/studio-home";
 import { studioIcons } from "@/lib/studio-meta";
 import { requestOrigin, sharePreview, shareStamp } from "@/lib/share-image";
@@ -69,7 +70,12 @@ export default async function SessionCatalogPage({ params }: Params) {
   const loc = await getLocale();
   const t = await getTranslations({ locale: loc, namespace: 'home' });
   const tl = await getTranslations({ locale: loc, namespace: 'landing' });
-  const [pages, home] = await Promise.all([loadCatalog(studio.id), loadStudioHome(studio.id)]);
+  const [pages, home, showPortfolio, tp] = await Promise.all([
+    loadCatalog(studio.id),
+    loadStudioHome(studio.id),
+    hasPublicPortfolio(studio.id),
+    getTranslations({ locale: loc, namespace: 'portfolio' }),
+  ]);
   const title = pickOptional(loc, home?.home_title_en, home?.home_title_es) ?? t('title');
   const lead = pickOptional(loc, home?.home_lead_en, home?.home_lead_es) ?? t('lead');
   const contacts = home ? contactLinks(home) : [];
@@ -94,13 +100,18 @@ export default async function SessionCatalogPage({ params }: Params) {
 
   return (
     <main className="min-h-screen bg-parchment text-ink">
-      <div className="flex items-center justify-between px-[6vw] py-[22px]">
+      <div className="flex items-center justify-between gap-4 px-[6vw] py-[22px]">
         {brand.logoUrl ? (
           <StudioBrand brand={brand} size="md" tone="light" />
         ) : (
           <span className="font-display text-[15px] font-black uppercase tracking-[0.04em]">{studio.business_name}</span>
         )}
-        <span className="font-body text-[10px] uppercase tracking-[0.18em] [&_a]:border-ink/30">
+        <span className="flex items-center gap-5 font-body text-[10px] uppercase tracking-[0.18em] [&_a]:border-ink/30">
+          {showPortfolio ? (
+            <Link href={`/${slug}/portfolio`} className="font-semibold hover:text-gold">
+              {tp('nav')}
+            </Link>
+          ) : null}
           <LocaleSwitch />
         </span>
       </div>
