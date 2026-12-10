@@ -8,6 +8,7 @@ import { createCheckoutSession } from "@/lib/billing";
 import { PLAN_IDS } from "@/lib/plans";
 import { hasSubscription } from "@/lib/subscription";
 import { getI18n } from "@/i18n/server";
+import { applyGrowthOnCreate, onboardingEligibility } from "@/lib/growth/server";
 
 export type OnboardingState = { error?: string } | null;
 
@@ -31,13 +32,16 @@ export async function startTrial(_prev: OnboardingState, formData: FormData): Pr
   // privilegios por columna en el esquema), así que se usa la service role.
   const admin = createAdminClient();
   if (!creator) {
+    // Lista de espera: solo con invitación, código de embajador o registro abierto.
+    const elig = await onboardingEligibility(user);
+    if (!elig.allowed) redirect("/onboarding");
     const { data, error } = await admin
       .from("creators")
       .insert({ user_id: user.id, business_name: parsed.data.businessName, plan: parsed.data.plan, locale })
       .select("*")
       .single();
     if (error) return { error: o.errCreate };
-    creator = data;
+    creator = await applyGrowthOnCreate(data, elig);
   } else {
     const { data, error } = await admin
       .from("creators")

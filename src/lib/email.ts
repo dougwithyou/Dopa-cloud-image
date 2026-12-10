@@ -298,3 +298,78 @@ export async function sendNewSaleToCreator(opts: {
     text: m.text(opts.reference, gallery, opts.totalLabel, opts.earningsLabel),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Crecimiento: lista de espera, embajadores y referidos
+// ---------------------------------------------------------------------------
+
+export async function sendWaitlistJoined(opts: { to: string; name: string; position: number; statusUrl: string; boostDays: number; locale: Locale }) {
+  const m = emailText(opts.locale).waitlistJoined;
+  const html = layout(
+    opts.locale,
+    m.title,
+    `<p style="line-height:1.6">${m.bodyHtml(escapeHtml(opts.name), opts.position)}</p>
+     <p style="line-height:1.6">${m.shareHtml(opts.boostDays)}</p>
+     ${button(opts.statusUrl, m.button)}`,
+  );
+  await send({ to: opts.to, subject: m.subject(APP_NAME), html, text: m.text(opts.name, opts.position, opts.statusUrl) });
+}
+
+export async function sendWaitlistInvite(opts: { to: string; name: string; link: string; trialDays: number; locale: Locale }) {
+  const m = emailText(opts.locale).waitlistInvite;
+  const html = layout(
+    opts.locale,
+    m.title,
+    `<p style="line-height:1.6">${m.bodyHtml(escapeHtml(opts.name))}</p>
+     ${m.perksHtml(opts.trialDays)}
+     ${button(opts.link, m.button)}
+     <p style="line-height:1.6;color:#666;font-size:13px">${m.note}</p>`,
+  );
+  await send({ to: opts.to, subject: m.subject(APP_NAME), html, text: m.text(opts.name, opts.trialDays, opts.link) });
+}
+
+export async function sendAmbassadorReceived(opts: { to: string; name: string; locale: Locale }) {
+  const m = emailText(opts.locale).ambassadorReceived;
+  const html = layout(opts.locale, m.title, `<p style="line-height:1.6">${m.bodyHtml(escapeHtml(opts.name))}</p>`);
+  await send({ to: opts.to, subject: m.subject(APP_NAME), html, text: m.text(opts.name) });
+}
+
+export async function sendAmbassadorApproved(opts: {
+  to: string;
+  name: string;
+  tierLabel: string;
+  planName: string;
+  code: string;
+  percent: number;
+  hasAccount: boolean;
+  locale: Locale;
+}) {
+  const m = emailText(opts.locale).ambassadorApproved;
+  const link = appUrl("/dashboard/referidos");
+  const html = layout(
+    opts.locale,
+    m.title,
+    `<p style="line-height:1.6">${m.bodyHtml(escapeHtml(opts.name), escapeHtml(opts.tierLabel), escapeHtml(opts.planName), opts.percent)}</p>
+     <p style="line-height:1.6">${m.codeHtml(escapeHtml(opts.code))}</p>
+     ${m.rulesHtml}
+     ${opts.hasAccount ? button(link, m.button) : `<p style="line-height:1.6">${m.newAccountNote}</p>`}`,
+  );
+  await send({
+    to: opts.to,
+    subject: m.subject(APP_NAME),
+    html,
+    text: m.text(opts.name, opts.tierLabel, opts.code, opts.percent, link),
+  });
+}
+
+export async function sendReferralReward(opts: { to: string; name: string; amount: string; locale: Locale }) {
+  const m = emailText(opts.locale).referralReward;
+  const link = appUrl("/dashboard/referidos");
+  const html = layout(
+    opts.locale,
+    m.title,
+    `<p style="line-height:1.6">${m.bodyHtml(escapeHtml(opts.name), escapeHtml(opts.amount))}</p>
+     ${button(link, m.button)}`,
+  );
+  await send({ to: opts.to, subject: m.subject, html, text: m.text(opts.name, opts.amount, link) });
+}

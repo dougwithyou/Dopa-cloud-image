@@ -105,6 +105,13 @@ export type CreatorRow = {
   booking_platform_fee_percent: number;
   /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
   booking_direct_charges: boolean;
+  /** Solo servidor: código de referido con el que llegó. */
+  referred_by_code: string | null;
+  /** Solo servidor: fundador (precio de promoción para siempre). */
+  founder: boolean;
+  /** Solo servidor: programa de embajadores. */
+  ambassador_tier: AmbassadorTier | null;
+  ambassador_active: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -205,6 +212,96 @@ export type AiUsageRow = {
   feature: AiFeature;
   created_at: string;
 }
+
+export type AmbassadorTier = "ambassador" | "educator";
+export type ReferralKind = "member" | AmbassadorTier;
+export type WaitlistSpecialty = "family" | "weddings" | "portraits" | "newborn" | "events" | "boudoir" | "commercial" | "other";
+export type WaitlistStatus = "pending" | "approved" | "rejected" | "joined";
+
+export type PlatformSettingRow = {
+  key: string;
+  value: unknown;
+  updated_at: string;
+};
+
+export type ReferralCodeRow = {
+  code: string;
+  creator_id: string;
+  kind: ReferralKind;
+  commission_percent: number;
+  created_at: string;
+};
+
+export type WaitlistEntryRow = {
+  id: string;
+  email: string;
+  name: string;
+  instagram: string | null;
+  portfolio_url: string | null;
+  specialty: WaitlistSpecialty;
+  city: string | null;
+  current_tools: string | null;
+  sessions_per_month: "1-4" | "5-10" | "11-20" | "20+" | null;
+  pain: string | null;
+  locale: "es" | "en";
+  share_code: string;
+  referred_by: string | null;
+  status: WaitlistStatus;
+  source: "waitlist" | "ambassador";
+  invite_token: string | null;
+  invited_at: string | null;
+  joined_at: string | null;
+  joined_creator_id: string | null;
+  admin_notes: string | null;
+  created_at: string;
+};
+
+export type AmbassadorApplicationRow = {
+  id: string;
+  name: string;
+  email: string;
+  instagram: string;
+  followers: number;
+  audience: "photographers" | "clients" | "both";
+  teaches: boolean;
+  specialty: string | null;
+  city: string | null;
+  links: string | null;
+  content_plan: string;
+  locale: "es" | "en";
+  status: "pending" | "approved" | "rejected";
+  tier: AmbassadorTier | null;
+  code: string | null;
+  active: boolean;
+  admin_notes: string | null;
+  creator_id: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+};
+
+export type ReferralRow = {
+  id: string;
+  code: string;
+  referrer_creator_id: string;
+  referred_creator_id: string;
+  status: "signed_up" | "paying";
+  first_paid_at: string | null;
+  reward_granted_at: string | null;
+  created_at: string;
+};
+
+export type ReferralCommissionRow = {
+  id: string;
+  referral_id: string;
+  referrer_creator_id: string;
+  stripe_invoice_id: string;
+  amount_paid_cents: number;
+  percent: number;
+  commission_cents: number;
+  currency: string;
+  paid_out_at: string | null;
+  created_at: string;
+};
 
 export type PlatformAdminRow = {
   user_id: string;
@@ -676,6 +773,10 @@ export type Database = {
           | "home_website"
           | "booking_platform_fee_percent"
           | "booking_direct_charges"
+          | "referred_by_code"
+          | "founder"
+          | "ambassador_tier"
+          | "ambassador_active"
           | "created_at"
           | "updated_at"
         >;
@@ -789,6 +890,34 @@ export type Database = {
         Update: Partial<CreatorDomainRow>;
         Relationships: [];
       };
+      platform_settings: SimpleTable<PlatformSettingRow, "updated_at">;
+      referral_codes: SimpleTable<ReferralCodeRow, "kind" | "commission_percent" | "created_at">;
+      waitlist_entries: SimpleTable<
+        WaitlistEntryRow,
+        | "id"
+        | "instagram"
+        | "portfolio_url"
+        | "city"
+        | "current_tools"
+        | "sessions_per_month"
+        | "pain"
+        | "locale"
+        | "referred_by"
+        | "status"
+        | "source"
+        | "invite_token"
+        | "invited_at"
+        | "joined_at"
+        | "joined_creator_id"
+        | "admin_notes"
+        | "created_at"
+      >;
+      ambassador_applications: SimpleTable<
+        AmbassadorApplicationRow,
+        "id" | "teaches" | "specialty" | "city" | "links" | "locale" | "status" | "tier" | "code" | "active" | "admin_notes" | "creator_id" | "reviewed_at" | "created_at"
+      >;
+      referrals: SimpleTable<ReferralRow, "id" | "status" | "first_paid_at" | "reward_granted_at" | "created_at">;
+      referral_commissions: SimpleTable<ReferralCommissionRow, "id" | "currency" | "paid_out_at" | "created_at">;
       platform_admins: {
         Row: PlatformAdminRow;
         Insert: Optional<PlatformAdminRow, "created_at">;

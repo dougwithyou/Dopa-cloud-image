@@ -1,7 +1,8 @@
 import "server-only";
 import type Stripe from "stripe";
 import { stripe, planFromPrice } from "@/lib/stripe";
-import { priceIdForPlan, promoCouponForPlan } from "@/lib/stripe-catalog";
+import { compCouponForTier, founderCouponForPlan, priceIdForPlan, promoCouponForPlan } from "@/lib/stripe-catalog";
+import { compCouponParams, trialDaysFor } from "@/lib/growth/program";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appUrl, portalGracePeriodDays } from "@/lib/env";
 import { PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
@@ -32,10 +33,18 @@ async function ensureCustomer(creator: CreatorRow, email: string | undefined): P
   return customer.id;
 }
 
+/** El cupón de embajador cubre este plan (el embajador: Starter y Pro; el educador: todos). */
+function compCovers(creator: CreatorRow, plan: PlanId): boolean {
+  if (!creator.ambassador_active || !creator.ambassador_tier) return false;
+  return compCouponParams(creator.ambassador_tier).applies_to.products.includes(PLANS[plan].stripeProductId);
+}
+
 /**
- * Checkout de suscripción con 30 días de prueba y tarjeta obligatoria.
- * Si el creador ya tuvo una suscripción (p. ej. canceló y vuelve), no se
- * vuelve a regalar la prueba.
+ * Checkout de suscripción con prueba gratis y tarjeta obligatoria (30 días;
+ * 60 para fundadores y 45 si llegó con el enlace de otro fotógrafo). Si el
+ * creador ya tuvo una suscripción (p. ej. canceló y vuelve), no se vuelve a
+ * regalar la prueba. Fundadores: precio de lanzamiento para siempre.
+ * Embajadores activos: el plan gratis mientras participen.
  */
 export async function createCheckoutSession(
   creator: CreatorRow,
@@ -43,31 +52,43 @@ export async function createCheckoutSession(
   email: string | undefined,
 ): Promise<string> {
   const customer = await ensureCustomer(creator, email);
-  const [price, coupon] = await Promise.all([priceIdForPlan(plan), promoCouponForPlan(plan)]);
+  const comp = compCovers(creator, plan) && creator.ambassador_tier ? await compCouponForTier(creator.ambassador_tier) : null;
+  const [price, coupon] = await Promise.all([
+    priceIdForPlan(plan),
+    creator.founder ? founderCouponForPlan(plan) : promoCouponForPlan(plan),
+  ]);
   const trialEligible = !creator.stripe_subscription_id;
+  const trialDays = trialDaysFor({ founder: creator.founder, referred: Boolean(creator.referred_by_code) }, TRIAL_DAYS);
 
-  // Promo de los primeros PROMO_MONTHS cobros. Con prueba, el cupón se aplica
-  // 3 días antes de que termine (webhook trial_will_end) para que no se gaste
-  // durante la prueba; sin prueba, va directo en el checkout. Stripe no deja
-  // combinar `discounts` con `allow_promotion_codes`.
+  // Promo (o precio de fundador). Con prueba, el cupón se aplica 3 días antes
+  // de que termine (webhook trial_will_end) para que no se gaste durante la
+  // prueba; sin prueba, va directo en el checkout. Stripe no deja combinar
+  // `discounts` con `allow_promotion_codes`. El embajador lleva su cupón
+  // desde el inicio (si se pausa, vuelve el de fundador si lo es).
+  const discounts = comp
+    ? { discounts: [{ coupon: comp }] }
+    : trialEligible
+      ? { allow_promotion_codes: true }
+      : { discounts: [{ coupon }] };
   const session = await stripe().checkout.sessions.create({
     mode: "subscription",
     customer,
     client_reference_id: creator.id,
     line_items: [{ price, quantity: 1 }],
     payment_method_collection: "always",
-    ...(trialEligible ? { allow_promotion_codes: true } : { discounts: [{ coupon }] }),
+    ...discounts,
     subscription_data: {
       ...(trialEligible
         ? {
-            trial_period_days: TRIAL_DAYS,
+            trial_period_days: trialDays,
             trial_settings: { end_behavior: { missing_payment_method: "cancel" } },
           }
         : {}),
       metadata: {
         creator_id: creator.id,
         plan,
-        ...(trialEligible ? { promo_coupon: coupon } : { promo_applied: "1" }),
+        ...(trialEligible && !comp ? { promo_coupon: coupon } : { promo_applied: "1" }),
+        ...(creator.founder ? { founder: "1" } : {}),
       },
     },
     metadata: { creator_id: creator.id, plan },
@@ -76,6 +97,28 @@ export async function createCheckoutSession(
   });
   if (!session.url) throw new Error("Stripe no devolvió la URL de Checkout");
   return session.url;
+}
+
+/**
+ * Activa o pausa el beneficio de embajador en la suscripción actual. Al
+ * pausarlo, un fundador vuelve a su precio de fundador. Sin suscripción no
+ * hace nada (el cupón se pone al suscribirse).
+ */
+export async function setAmbassadorDiscount(creator: CreatorRow, active: boolean): Promise<void> {
+  if (!creator.stripe_subscription_id) return;
+  const sub = await stripe().subscriptions.retrieve(creator.stripe_subscription_id, { expand: ["items.data.price"] });
+  if (sub.status === "canceled" || sub.status === "incomplete_expired") return;
+  const price = sub.items.data[0]?.price;
+  const plan = (price && planFromPrice(price)) || creator.plan;
+  if (active && creator.ambassador_tier && compCovers({ ...creator, ambassador_active: true }, plan)) {
+    const comp = await compCouponForTier(creator.ambassador_tier);
+    await stripe().subscriptions.update(sub.id, { discounts: [{ coupon: comp }], metadata: { promo_applied: "1" } });
+    return;
+  }
+  if (!active) {
+    const founder = creator.founder ? await founderCouponForPlan(plan) : null;
+    await stripe().subscriptions.update(sub.id, { discounts: founder ? [{ coupon: founder }] : "" });
+  }
 }
 
 export async function createPortalSession(creator: CreatorRow): Promise<string> {

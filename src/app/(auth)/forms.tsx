@@ -31,11 +31,21 @@ export function LoginForm({ next }: { next?: string }) {
   );
 }
 
-export function SignupForm({ defaultEmail = "" }: { defaultEmail?: string }) {
+export function SignupForm({
+  defaultEmail = "",
+  invite = null,
+  refCode = null,
+}: {
+  defaultEmail?: string;
+  invite?: string | null;
+  refCode?: string | null;
+}) {
   const a = useI18n().t.auth;
   const [state, action] = useActionState(signup, null);
   return (
     <form action={action} className="space-y-4">
+      {invite ? <input type="hidden" name="invite" value={invite} /> : null}
+      {refCode ? <input type="hidden" name="ref" value={refCode} /> : null}
       <div>
         <label className="label" htmlFor="email">{a.email}</label>
         <input className="input" id="email" name="email" type="email" autoComplete="email" defaultValue={defaultEmail} required />

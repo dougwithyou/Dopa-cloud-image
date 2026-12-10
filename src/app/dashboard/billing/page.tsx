@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { PLANS, PROMO_MONTHS, formatPrice, formatPromoPrice } from "@/lib/plans";
 import { trialDaysLeft } from "@/lib/subscription";
@@ -121,6 +122,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </form>
         </section>
       ) : null}
+
+      <section className="card flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm">{t.growth.referrals.billingCard}</p>
+        <Link href="/dashboard/referidos" className="btn-secondary whitespace-nowrap">
+          {t.growth.referrals.billingCta}
+        </Link>
+      </section>
 
       <section className="card p-6">
         <h2 className="mb-4 font-semibold">{b.business}</h2>

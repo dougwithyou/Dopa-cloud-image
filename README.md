@@ -120,7 +120,7 @@ Para recibir webhooks en local:
 ```bash
 stripe login
 stripe listen --forward-to localhost:3000/api/stripe/webhook \
-  --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.payment_failed
+  --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.payment_failed,invoice.paid
 # Copia el whsec_... que imprime a STRIPE_WEBHOOK_SECRET
 ```
 
@@ -195,7 +195,7 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook \
 
    Al terminar imprime `STRIPE_PRICE_*` y `STRIPE_PORTAL_CONFIGURATION_ID`. Cópialos a tu `.env`.
 3. **Webhook en producción:** *Developers → Webhooks → Add endpoint* → `https://tu-dominio/api/stripe/webhook` con estos eventos:
-   `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_failed`.
+   `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_failed`, `invoice.paid`.
    (`expired` y `async_payment_succeeded` los usan la tienda de impresiones y el módulo de Reservas.)
    Copia el *Signing secret* a `STRIPE_WEBHOOK_SECRET`.
 4. *Settings → Billing → Subscriptions and emails*:
@@ -216,6 +216,7 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook \
   3. Siempre vuelve a leer la suscripción desde la API de Stripe, porque los eventos pueden llegar desordenados.
 - **`customer.subscription.trial_will_end`**: Stripe lo envía 3 días antes del fin de la prueba. La app manda el recordatorio con la fecha y el importe del cobro.
 - **`invoice.payment_failed`**: pasa la suscripción a `past_due`, bloquea las subidas y avisa al creador.
+- **`invoice.paid`**: programa de referidos. Con el primer pago de un referido, quien lo invitó recibe un mes gratis (saldo en Stripe); si el código es de embajador, cada factura de sus primeros 12 meses suma la comisión.
 
 Para probar los flujos usa la tarjeta `4242 4242 4242 4242`. Para adelantar el fin de una prueba, usa **Test clocks** de Stripe o `stripe trigger customer.subscription.trial_will_end`.
 

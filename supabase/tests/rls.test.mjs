@@ -915,5 +915,75 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   );
 }
 
+// ---------------------------------------------------------------------------
+// Crecimiento: lista de espera, embajadores y referidos
+// ---------------------------------------------------------------------------
+{
+  await db.exec(`reset role;`);
+  await db.query(`insert into public.referral_codes (code, creator_id, kind, commission_percent) values ('ANAPHOTO', '${cA}', 'ambassador', 20)`);
+  await db.query(`insert into public.referral_codes (code, creator_id) values ('BETO22', '${cB}')`);
+  const rf = await db.query(
+    `insert into public.referrals (code, referrer_creator_id, referred_creator_id) values ('ANAPHOTO', '${cA}', '${cB}') returning id`,
+  );
+  await db.query(
+    `insert into public.referral_commissions (referral_id, referrer_creator_id, stripe_invoice_id, amount_paid_cents, percent, commission_cents)
+       values ('${rf.rows[0].id}', '${cA}', 'in_1', 1799, 20, 360)`,
+  );
+  await db.query(
+    `insert into public.waitlist_entries (email, name, specialty, share_code) values ('foto@mail.com', 'Foto', 'family', 'ABC123')`,
+  );
+  check(
+    "Lista de espera: el mismo correo no entra dos veces",
+    /waitlist_entries_email_key/.test(
+      await fails(`insert into public.waitlist_entries (email, name, specialty, share_code) values ('FOTO@mail.com', 'Otra', 'family', 'ABC124')`),
+    ),
+  );
+  check(
+    "Lista de espera: Instagram inválido se rechaza",
+    /instagram/.test(
+      await fails(`insert into public.waitlist_entries (email, name, specialty, share_code, instagram) values ('b@mail.com', 'B', 'family', 'ABC125', 'mi cuenta')`),
+    ),
+  );
+  check(
+    "Referidos: nadie se refiere a sí mismo",
+    /referrals_not_self/.test(
+      await fails(`insert into public.referrals (code, referrer_creator_id, referred_creator_id) values ('BETO22', '${cA}', '${cA}')`),
+    ),
+  );
+  await db.query(
+    `insert into public.ambassador_applications (name, email, instagram, followers, audience, content_plan) values ('Ana', 'ana@mail.com', 'ana.foto', 12000, 'photographers', 'Reels')`,
+  );
+  check(
+    "Embajadores: aprobar exige nivel",
+    /ambassador_applications_tier/.test(await fails(`update public.ambassador_applications set status = 'approved'`)),
+  );
+
+  await as(U.creatorA, async () => {
+    const codes = await db.query(`select code from public.referral_codes`);
+    check("Referidos: el fotógrafo ve solo su código", codes.rows.length === 1 && codes.rows[0].code === "ANAPHOTO", JSON.stringify(codes.rows));
+    const refs = await db.query(`select id from public.referrals`);
+    check("Referidos: quien invita ve a sus referidos", refs.rows.length === 1);
+    const com = await db.query(`select commission_cents from public.referral_commissions`);
+    check("Referidos: quien invita ve sus comisiones", com.rows.length === 1 && com.rows[0].commission_cents === 360);
+    check("Referidos: el fotógrafo no crea códigos", (await fails(`insert into public.referral_codes (code, creator_id) values ('OTRO11', '${cA}')`)) !== null);
+    check("Referidos: el fotógrafo no se suma comisiones",
+      (await fails(`update public.referral_commissions set commission_cents = 99999`)) !== null);
+    check("Fundadores: el fotógrafo no se marca fundador", (await fails(`update public.creators set founder = true where id = '${cA}'`)) !== null);
+    check("Embajadores: el fotógrafo no se activa solo",
+      (await fails(`update public.creators set ambassador_active = true where id = '${cA}'`)) !== null);
+    check("Lista de espera: el fotógrafo no la lee", (await fails(`select * from public.waitlist_entries`)) !== null);
+    check("Embajadores: el fotógrafo no lee solicitudes", (await fails(`select * from public.ambassador_applications`)) !== null);
+    check("Ajustes: el fotógrafo no los lee", (await fails(`select * from public.platform_settings`)) !== null);
+  });
+  await as(U.creatorB, async () => {
+    const refs = await db.query(`select id from public.referrals`);
+    check("Referidos: el referido no ve el registro de quien lo invitó", refs.rows.length === 0);
+    const com = await db.query(`select id from public.referral_commissions`);
+    check("Referidos: otro fotógrafo no ve comisiones ajenas", com.rows.length === 0);
+  });
+  const mode = await db.query(`select value from public.platform_settings where key = 'registration_mode'`);
+  check("Ajustes: el registro empieza con lista de espera", mode.rows[0]?.value === "waitlist", JSON.stringify(mode.rows));
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

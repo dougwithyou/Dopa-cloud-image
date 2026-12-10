@@ -10,6 +10,8 @@ import { headers } from "next/headers";
 import { getHostStudio } from "@/lib/domains/request";
 import { sendStudioRecovery } from "@/lib/client-recovery";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { normalizeCode } from "@/lib/growth/program";
+import { codeOpensSignup, findInvite, findReferralCode, getRegistrationMode, refCookie } from "@/lib/growth/server";
 
 export type FormState = { error?: string; message?: string } | null;
 
@@ -47,13 +49,30 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   if (formData.get("accept_terms") !== "on") return { error: e.acceptTerms };
 
+  // Lista de espera: sin invitación ni código de embajador no se crean cuentas.
+  const inviteRaw = formData.get("invite");
+  const invite = await findInvite(typeof inviteRaw === "string" ? inviteRaw : null);
+  const refRaw = formData.get("ref");
+  const refCode = normalizeCode(typeof refRaw === "string" ? refRaw : null) ?? (await refCookie());
+  const referral = await findReferralCode(refCode);
+  if ((await getRegistrationMode()) === "waitlist" && !invite && !codeOpensSignup(referral)) {
+    const q = new URLSearchParams({ email: parsed.data.email, ...(refCode ? { ref: refCode } : {}) });
+    redirect(`/unete?${q}`);
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
     options: {
       emailRedirectTo: appUrl("/auth/confirm?next=/onboarding"),
-      // Constancia de que aceptó los Términos y la Privacidad (y qué versión).
-      data: { terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() },
+      // Constancia de que aceptó los Términos y la Privacidad (y qué versión),
+      // y con qué invitación o código llegó (se usa al crear su cuenta).
+      data: {
+        terms_version: LEGAL_VERSION,
+        terms_accepted_at: new Date().toISOString(),
+        ...(invite?.invite_token ? { invite_token: invite.invite_token } : {}),
+        ...(referral ? { ref_code: referral.code } : {}),
+      },
     },
   });
   if (error) return { error: error.message };

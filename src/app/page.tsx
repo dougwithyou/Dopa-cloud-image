@@ -45,6 +45,8 @@ import {
 } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
 import { PLATFORM_ICONS } from "@/lib/studio-meta";
+import { getRegistrationMode } from "@/lib/growth/server";
+import { FOUNDER_TRIAL_DAYS } from "@/lib/growth/program";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -156,8 +158,12 @@ export default async function Home() {
   const { supabase, user } = await getSession();
   if (user) redirect(await homePathFor(supabase, user));
   const graceDays = portalGracePeriodDays();
-  const { t } = await getI18n();
+  const [{ t }, mode] = await Promise.all([getI18n(), getRegistrationMode()]);
   const L = t.landing;
+  const G = t.growth.home;
+  // Con lista de espera, cada "crear cuenta" lleva a /unete.
+  const waitlist = mode === "waitlist";
+  const signupHref = waitlist ? "/unete" : "/signup";
   const faqs = L.faqs(TRIAL_DAYS, graceDays, PROMO_MONTHS);
 
   const pill = (label: string, i: number) => (
@@ -209,8 +215,8 @@ export default async function Home() {
             <Link href="/login" className="btn-secondary hidden px-4 whitespace-nowrap md:inline-flex">
               {L.signIn}
             </Link>
-            <Link href="/signup" className="btn-primary h-11 px-4 whitespace-nowrap shadow-[0_0_0_1px_rgb(255_255_255/0.22)] sm:px-5">
-              {L.tryFree}
+            <Link href={signupHref} className="btn-primary h-11 px-4 whitespace-nowrap shadow-[0_0_0_1px_rgb(255_255_255/0.22)] sm:px-5">
+              {waitlist ? G.join : L.tryFree}
             </Link>
             <MobileMenu
               links={NAV.map((n) => ({ href: n.href, label: L.nav[n.key] }))}
@@ -236,7 +242,7 @@ export default async function Home() {
               <span className="home-grad-text">{L.hero.titleB}</span>
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-lg text-white/70">{L.hero.lead}</p>
-            <form action="/signup" method="get" className="home-grad-border mx-auto mt-8 flex max-w-md items-center gap-2 rounded-full p-1.5">
+            <form action={signupHref} method="get" className="home-grad-border mx-auto mt-8 flex max-w-md items-center gap-2 rounded-full p-1.5">
               <label htmlFor="hero-email" className="sr-only">
                 {L.hero.emailLabel}
               </label>
@@ -249,10 +255,10 @@ export default async function Home() {
                 className="min-w-0 flex-1 bg-transparent px-4 py-2.5 text-[16px] text-white placeholder:text-white/45 focus:outline-none"
               />
               <button type="submit" className="shrink-0 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-950 transition hover:bg-dash-yellow">
-                {L.hero.cta}
+                {waitlist ? G.heroCta : L.hero.cta}
               </button>
             </form>
-            <p className="mt-4 text-sm text-white/50">{L.hero.note(TRIAL_DAYS)}</p>
+            <p className="mt-4 text-sm text-white/50">{waitlist ? G.heroNote(FOUNDER_TRIAL_DAYS) : L.hero.note(TRIAL_DAYS)}</p>
           </div>
 
           <div className="relative mx-auto mt-12 h-[290px] max-w-4xl sm:mt-16 sm:h-[470px]">
@@ -290,7 +296,7 @@ export default async function Home() {
               <span className="text-neutral-400">{L.statement.titleB}</span>
             </h2>
             <p className="mx-auto mt-5 max-w-md text-neutral-600">{L.statement.lead}</p>
-            <Link href="/signup" className="btn-primary mt-8 px-7 py-3.5 text-base">
+            <Link href={signupHref} className="btn-primary mt-8 px-7 py-3.5 text-base">
               {L.statement.cta} <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </Reveal>
@@ -366,7 +372,7 @@ export default async function Home() {
               />
             </div>
             <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
-              <Link href="/signup" className="btn-primary py-3.5">
+              <Link href={signupHref} className="btn-primary py-3.5">
                 {L.bookings.cta} <ArrowRightIcon className="h-4 w-4" />
               </Link>
             </div>
@@ -430,7 +436,7 @@ export default async function Home() {
               <SparklesIcon className="mt-0.5 h-4 w-4 shrink-0 text-dash-yellow" /> {L.ai.note}
             </p>
             <Link
-              href="/signup"
+              href={signupHref}
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-neutral-950 transition hover:bg-dash-yellow"
             >
               {L.ai.cta} <ArrowRightIcon className="h-4 w-4" />
@@ -504,7 +510,7 @@ export default async function Home() {
 
           <div className="relative mt-10 flex justify-start">
             <Link
-              href="/signup"
+              href={signupHref}
               className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-white hover:text-neutral-950"
             >
               {L.content.cta} <ArrowRightIcon className="h-4 w-4" />
@@ -610,7 +616,7 @@ export default async function Home() {
                 ))}
               </ol>
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Link href="/signup" className="btn-primary py-3">
+                <Link href={signupHref} className="btn-primary py-3">
                   {L.prints.cta} <ArrowRightIcon className="h-4 w-4" />
                 </Link>
                 <span className="text-xs text-neutral-500">{L.prints.note}</span>
@@ -652,7 +658,7 @@ export default async function Home() {
                     <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase backdrop-blur">{a.tag}</span>
                     <h3 className="mt-3 text-xl font-semibold tracking-tight">{a.title}</h3>
                     <p className="mt-1 text-sm text-white/80">{a.text}</p>
-                    <Link href="/signup" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold tracking-[0.1em] text-neutral-950 uppercase">
+                    <Link href={signupHref} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold tracking-[0.1em] text-neutral-950 uppercase">
                       {L.audience.cta}
                       <span className="flex h-6 w-6 items-center justify-center rounded-full border border-neutral-950">
                         <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -707,7 +713,7 @@ export default async function Home() {
                         </li>
                       ))}
                     </ul>
-                    <Link href="/signup" className="btn-primary mt-8 py-3">
+                    <Link href={signupHref} className="btn-primary mt-8 py-3">
                       {L.pricing.cta}
                     </Link>
                   </div>
@@ -718,6 +724,9 @@ export default async function Home() {
           <p className="mt-8 text-sm text-neutral-500">
             {t.labels.planPromo.note(TRIAL_DAYS, PROMO_MONTHS)} {t.labels.planPromo.changeNote}
           </p>
+          {waitlist ? (
+            <p className="mx-auto mt-3 w-fit rounded-full bg-dash-yellow-soft px-4 py-2 text-sm">{G.founderNote}</p>
+          ) : null}
         </section>
 
         {/* Preguntas frecuentes (cuadrícula numerada) */}
@@ -751,8 +760,8 @@ export default async function Home() {
           <div className="relative">
             <h2 className="mx-auto max-w-2xl text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-7xl">{L.final.title}</h2>
             <p className="mx-auto mt-5 max-w-md text-white/65">{L.final.lead(APP_NAME, TRIAL_DAYS)}</p>
-            <Link href="/signup" className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-semibold text-neutral-950 transition hover:bg-dash-yellow">
-              {L.final.cta} <ArrowRightIcon className="h-4 w-4" />
+            <Link href={signupHref} className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-semibold text-neutral-950 transition hover:bg-dash-yellow">
+              {waitlist ? G.finalCta : L.final.cta} <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
         </section>
@@ -786,8 +795,13 @@ export default async function Home() {
                 </Link>
               </li>
               <li>
-                <Link href="/signup" className="hover:text-white">
-                  {L.footer.signUp}
+                <Link href={signupHref} className="hover:text-white">
+                  {waitlist ? G.waitlist : L.footer.signUp}
+                </Link>
+              </li>
+              <li>
+                <Link href="/embajadores" className="hover:text-white">
+                  {G.ambassadors}
                 </Link>
               </li>
               <li className="flex items-center gap-3">

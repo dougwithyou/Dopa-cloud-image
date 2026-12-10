@@ -7,6 +7,7 @@ import { sendPaymentFailed, sendTrialEnding } from "@/lib/email";
 import { requireEnv, portalGracePeriodDays } from "@/lib/env";
 import { PLANS, formatPrice, formatPromoPrice } from "@/lib/plans";
 import { fulfillOrder, markOrderPaid } from "@/lib/print-fulfillment";
+import { handleReferralInvoicePaid } from "@/lib/growth/server";
 import { bookingSessionKind, handleBookingSessionCompleted, handleBookingSessionExpired } from "@/lib/bookings/webhook";
 
 export const runtime = "nodejs";
@@ -140,6 +141,12 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         trialEndsAt: new Date(subscription.trial_end * 1000),
         locale: creator.locale,
       });
+      return;
+    }
+
+    case "invoice.paid": {
+      // Referidos: mes gratis para quien invitó o comisión del embajador.
+      await handleReferralInvoicePaid(event.data.object);
       return;
     }
 

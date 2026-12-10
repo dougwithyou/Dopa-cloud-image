@@ -43,6 +43,59 @@ const emails = defineMessages(
       text: (name: string, domain: string, link: string) =>
         `Hola ${name}: ${domain} ya está conectado. Los enlaces nuevos que envíes a tus clientes usan tu dominio. Revisa tu configuración en ${link}`,
     },
+    waitlistJoined: {
+      subject: (app: string) => `Estás en la lista de espera de ${app}`,
+      title: "¡Ya tienes tu lugar!",
+      bodyHtml: (name: string, position: number) =>
+        `Hola ${name}, gracias por sumarte. Hoy estás en el lugar <strong>#${position}</strong>. Vamos abriendo cuentas por tandas y te escribiremos en cuanto sea tu turno.`,
+      shareHtml: (days: number) =>
+        `¿Quieres entrar antes? Comparte tu enlace con otros fotógrafos: cada persona que se sume con él te adelanta ${days} días en la lista.`,
+      button: "Ver mi lugar y mi enlace",
+      text: (name: string, position: number, link: string) =>
+        `Hola ${name}: estás en el lugar #${position} de la lista de espera. Comparte tu enlace para subir de lugar: ${link}`,
+    },
+    waitlistInvite: {
+      subject: (app: string) => `Tu invitación a ${app} está lista`,
+      title: "Es tu turno",
+      bodyHtml: (name: string) =>
+        `Hola ${name}, ya puedes crear tu cuenta. Como entras entre los primeros, eres <strong>fundador</strong>:`,
+      perksHtml: (days: number) =>
+        `<ul style="line-height:1.7;padding-left:20px"><li>${days} días de prueba gratis.</li><li>El precio de lanzamiento para siempre, mientras mantengas tu suscripción.</li><li>Acceso directo para darnos ideas y comentarios.</li></ul>`,
+      button: "Crear mi cuenta",
+      note: "La invitación es personal y funciona con este correo.",
+      text: (name: string, days: number, link: string) =>
+        `Hola ${name}: ya puedes crear tu cuenta. Como fundador tienes ${days} días gratis y el precio de lanzamiento para siempre. Crea tu cuenta aquí: ${link}`,
+    },
+    ambassadorReceived: {
+      subject: (app: string) => `Recibimos tu solicitud de embajador de ${app}`,
+      title: "Gracias por tu solicitud",
+      bodyHtml: (name: string) =>
+        `Hola ${name}, revisaremos tu perfil y te responderemos por correo en unos días. Mientras tanto, sigue creando: eso es justo lo que buscamos.`,
+      text: (name: string) =>
+        `Hola ${name}: recibimos tu solicitud para ser embajador. La revisaremos y te responderemos por correo en unos días.`,
+    },
+    ambassadorApproved: {
+      subject: (app: string) => `¡Bienvenido al programa de embajadores de ${app}!`,
+      title: "Ya eres parte del equipo",
+      bodyHtml: (name: string, tier: string, plan: string, percent: number) =>
+        `Hola ${name}, te aprobamos como <strong>${tier}</strong>: tienes el plan ${plan} gratis mientras participes y ganas el ${percent} % de lo que paguen los fotógrafos que se sumen con tu código durante sus primeros 12 meses.`,
+      codeHtml: (code: string) => `Tu código es <strong style="font-size:18px;letter-spacing:1px">${code}</strong>.`,
+      rulesHtml:
+        `<p style="line-height:1.6">Lo que te pedimos:</p><ul style="line-height:1.7;padding-left:20px"><li>Un reel al mes y algunas historias mostrando cómo usas la plataforma.</li><li>Indicar siempre que es una colaboración (por ejemplo "Colaboración pagada" o #ad).</li><li>Revisamos el programa cada 90 días.</li></ul>`,
+      button: "Abrir mi panel",
+      newAccountNote: "Si aún no tienes cuenta, te llega otro correo con tu invitación para crearla.",
+      text: (name: string, tier: string, code: string, percent: number, link: string) =>
+        `Hola ${name}: te aprobamos como ${tier}. Tu código es ${code} y ganas el ${percent} % de los pagos de tus referidos durante 12 meses. Te pedimos un reel al mes, historias e indicar siempre que es una colaboración pagada. Tu panel: ${link}`,
+    },
+    referralReward: {
+      subject: "Ganaste un mes gratis",
+      title: "¡Gracias por recomendarnos!",
+      bodyHtml: (name: string, amount: string) =>
+        `Hola ${name}, un fotógrafo que invitaste ya es cliente. Sumamos <strong>${amount}</strong> de saldo a tu cuenta: se descuenta solo de tu próximo cobro.`,
+      button: "Ver mis referidos",
+      text: (name: string, amount: string, link: string) =>
+        `Hola ${name}: un fotógrafo que invitaste ya es cliente. Sumamos ${amount} de saldo a tu cuenta para tu próximo cobro. ${link}`,
+    },
     paymentFailed: {
       subject: (app: string) => `No pudimos procesar tu pago en ${app}`,
       title: "Problema con tu pago",
@@ -125,6 +178,59 @@ const emails = defineMessages(
       button: "Open Brand and address",
       text: (name: string, domain: string, link: string) =>
         `Hi ${name}: ${domain} is now connected. New links you send to your clients use your domain. See your settings at ${link}`,
+    },
+    waitlistJoined: {
+      subject: (app: string) => `You're on the ${app} waitlist`,
+      title: "You've got your spot!",
+      bodyHtml: (name: string, position: number) =>
+        `Hi ${name}, thanks for joining. Today you're at spot <strong>#${position}</strong>. We're opening accounts in batches and we'll email you as soon as it's your turn.`,
+      shareHtml: (days: number) =>
+        `Want in sooner? Share your link with other photographers: every person who joins with it moves you up ${days} days.`,
+      button: "See my spot and link",
+      text: (name: string, position: number, link: string) =>
+        `Hi ${name}: you're at spot #${position} on the waitlist. Share your link to move up: ${link}`,
+    },
+    waitlistInvite: {
+      subject: (app: string) => `Your ${app} invitation is ready`,
+      title: "It's your turn",
+      bodyHtml: (name: string) =>
+        `Hi ${name}, you can now create your account. Since you're among the first, you're a <strong>founder</strong>:`,
+      perksHtml: (days: number) =>
+        `<ul style="line-height:1.7;padding-left:20px"><li>${days}-day free trial.</li><li>The launch price forever, as long as you keep your subscription.</li><li>A direct line to share ideas and feedback.</li></ul>`,
+      button: "Create my account",
+      note: "This invitation is personal and works with this email.",
+      text: (name: string, days: number, link: string) =>
+        `Hi ${name}: you can now create your account. As a founder you get ${days} free days and the launch price forever. Create your account here: ${link}`,
+    },
+    ambassadorReceived: {
+      subject: (app: string) => `We got your ${app} ambassador application`,
+      title: "Thanks for applying",
+      bodyHtml: (name: string) =>
+        `Hi ${name}, we'll review your profile and reply by email within a few days. Meanwhile, keep creating: that's exactly what we're looking for.`,
+      text: (name: string) =>
+        `Hi ${name}: we got your ambassador application. We'll review it and reply by email within a few days.`,
+    },
+    ambassadorApproved: {
+      subject: (app: string) => `Welcome to the ${app} ambassador program!`,
+      title: "You're on the team",
+      bodyHtml: (name: string, tier: string, plan: string, percent: number) =>
+        `Hi ${name}, you're approved as <strong>${tier}</strong>: you get the ${plan} plan free while you take part, and you earn ${percent}% of what photographers who join with your code pay during their first 12 months.`,
+      codeHtml: (code: string) => `Your code is <strong style="font-size:18px;letter-spacing:1px">${code}</strong>.`,
+      rulesHtml:
+        `<p style="line-height:1.6">What we ask:</p><ul style="line-height:1.7;padding-left:20px"><li>One reel a month and a few stories showing how you use the platform.</li><li>Always disclose the partnership (for example "Paid partnership" or #ad).</li><li>We review the program every 90 days.</li></ul>`,
+      button: "Open my dashboard",
+      newAccountNote: "If you don't have an account yet, you'll get another email with your invitation to create it.",
+      text: (name: string, tier: string, code: string, percent: number, link: string) =>
+        `Hi ${name}: you're approved as ${tier}. Your code is ${code} and you earn ${percent}% of your referrals' payments for 12 months. We ask for one reel a month, stories, and to always disclose the paid partnership. Your dashboard: ${link}`,
+    },
+    referralReward: {
+      subject: "You earned a free month",
+      title: "Thanks for recommending us!",
+      bodyHtml: (name: string, amount: string) =>
+        `Hi ${name}, a photographer you invited is now a customer. We added <strong>${amount}</strong> of credit to your account: it comes off your next charge automatically.`,
+      button: "See my referrals",
+      text: (name: string, amount: string, link: string) =>
+        `Hi ${name}: a photographer you invited is now a customer. We added ${amount} of credit to your account for your next charge. ${link}`,
     },
     paymentFailed: {
       subject: (app: string) => `We couldn't process your ${app} payment`,

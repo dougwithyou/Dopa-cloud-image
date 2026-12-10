@@ -10,7 +10,7 @@ export const RESERVED_SUBDOMAINS = new Set([
 ]);
 
 /** Rutas del panel del fotógrafo: en la dirección de un estudio llevan a la app. */
-const APP_ONLY = new Set(["dashboard", "onboarding", "design", "preview", "signup", "admin"]);
+const APP_ONLY = new Set(["dashboard", "onboarding", "design", "preview", "signup", "admin", "unete", "embajadores", "r"]);
 
 /**
  * Dominio raíz para los subdominios de estudios, a partir de la URL de la app

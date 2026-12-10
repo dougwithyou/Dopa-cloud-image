@@ -3,6 +3,7 @@ import { requireCreator } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
 import { isPlatformAdmin, loadAdminDashboard } from "@/lib/admin/data";
 import { AdminView } from "@/components/admin/admin-view";
+import { AdminGrowthNav } from "@/components/admin/growth-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +16,10 @@ export async function generateMetadata() {
 export default async function AdminPage() {
   const { user } = await requireCreator();
   if (!(await isPlatformAdmin(user.id))) notFound();
-  return <AdminView dashboard={await loadAdminDashboard()} />;
+  return (
+    <div className="space-y-6">
+      <AdminGrowthNav current="panel" />
+      <AdminView dashboard={await loadAdminDashboard()} />
+    </div>
+  );
 }

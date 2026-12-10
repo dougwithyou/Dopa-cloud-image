@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { APP_NAME } from "@/lib/env";
 import { PLANS, PLAN_IDS, promoCouponParams, type Plan, type PlanId } from "@/lib/plans";
+import { compCouponParams, founderCouponParams, type AmbassadorTier } from "@/lib/growth/program";
 
 /**
  * Catálogo de suscripciones en Stripe a partir de src/lib/plans.ts: producto,
@@ -128,4 +129,41 @@ export async function priceIdForPlan(plan: PlanId): Promise<string> {
 /** Id del cupón de promoción de un plan. */
 export async function promoCouponForPlan(plan: PlanId): Promise<string> {
   return (await ensureBillingCatalog())[plan].couponId;
+}
+
+// ---------------------------------------------------------------------------
+// Cupones del programa de crecimiento (fundadores y embajadores)
+// ---------------------------------------------------------------------------
+
+const extraCoupons = new Map<string, Promise<string>>();
+
+/** Crea el cupón con id fijo si no existe (una vez por proceso). */
+function ensureFixedCoupon(params: Stripe.CouponCreateParams & { id: string }): Promise<string> {
+  let pending = extraCoupons.get(params.id);
+  if (!pending) {
+    pending = (async () => {
+      await ensureBillingCatalog(); // los productos deben existir para applies_to
+      try {
+        return (await stripe().coupons.retrieve(params.id)).id;
+      } catch (err) {
+        if (!missing(err)) throw err;
+        return (await stripe().coupons.create(params)).id;
+      }
+    })().catch((err) => {
+      extraCoupons.delete(params.id);
+      throw err;
+    });
+    extraCoupons.set(params.id, pending);
+  }
+  return pending;
+}
+
+/** Cupón de fundador del plan: el precio de promoción para siempre. */
+export function founderCouponForPlan(plan: PlanId): Promise<string> {
+  return ensureFixedCoupon(founderCouponParams(PLANS[plan]));
+}
+
+/** Cupón de embajador o educador: 100 % mientras esté activo. */
+export function compCouponForTier(tier: AmbassadorTier): Promise<string> {
+  return ensureFixedCoupon(compCouponParams(tier));
 }
