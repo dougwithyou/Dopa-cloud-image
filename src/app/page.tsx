@@ -8,7 +8,7 @@ import { Folder, type FolderColor } from "@/components/dashboard/folder";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ChipIcon, FloatingChip, SCREENS, ScreenCard, ScreenPhone, Shot, SquiggleLine } from "@/components/landing/visuals";
-import { GradientRibbon } from "@/components/landing/home-visuals";
+import { ContractStepMock, GalleryStepMock, GradientRibbon, LandingStepMock, SlotsStepMock } from "@/components/landing/home-visuals";
 import { ContractDraftDemo, PromptBuildDemo } from "@/components/landing/ai-demo";
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { PhotoFan } from "@/components/landing/photo-fan";
@@ -305,20 +305,20 @@ export default async function Home() {
             steps={L.how.steps}
             dots={DOT}
             visuals={[
-              <div key="landing" className="relative">
-                <ScreenCard screen={SCREENS.landing} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] -rotate-2" />
-                <FloatingChip className="absolute -right-4 -bottom-5 text-neutral-950">
+              <div key="landing" className="relative -rotate-2 scale-[0.86] sm:scale-100">
+                <LandingStepMock text={L.mock.steps} />
+                <FloatingChip className="absolute -top-5 -right-5 text-neutral-950">
                   <ChipIcon kind="check" /> {L.mock.published}
                 </FloatingChip>
               </div>,
-              <div key="slots" className="relative">
-                <ScreenCard screen={SCREENS.slots} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] rotate-2" />
+              <div key="slots" className="relative rotate-2 scale-[0.86] sm:scale-100">
+                <SlotsStepMock text={L.mock.steps} />
                 <FloatingChip className="absolute -bottom-6 -left-3 text-neutral-950">
                   <ChipIcon kind="check" /> {L.hero.chips.booked}
                 </FloatingChip>
               </div>,
-              <div key="contract" className="relative">
-                <ScreenCard screen={SCREENS.contract} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] -rotate-1" />
+              <div key="contract" className="relative -rotate-1 scale-[0.86] sm:scale-100">
+                <ContractStepMock text={L.mock.steps} />
                 <FloatingChip tone="dark" className="absolute -top-9 -right-4 ring-1 ring-white/15">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-dash-blue text-white">
                     <SignatureIcon className="h-4 w-4" />
@@ -326,8 +326,8 @@ export default async function Home() {
                   {L.hero.chips.signed}
                 </FloatingChip>
               </div>,
-              <div key="gallery" className="relative">
-                <ScreenCard screen={SCREENS.galleryTop} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] rotate-2" />
+              <div key="gallery" className="relative rotate-2 scale-[0.86] sm:scale-100">
+                <GalleryStepMock text={L.mock.steps} />
                 <FloatingChip className="absolute -bottom-8 -left-6 text-neutral-950">
                   <ChipIcon kind="download" /> {L.hero.chips.delivered}
                 </FloatingChip>

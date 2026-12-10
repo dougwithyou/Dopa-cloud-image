@@ -33,10 +33,6 @@ export function Shot({ n, className = "" }: { n: number; className?: string }) {
 export type Screen = { name: string; width: number; height: number };
 
 export const SCREENS = {
-  landing: { name: "landing", width: 560, height: 804 },
-  slots: { name: "slots", width: 560, height: 912 },
-  contract: { name: "contract", width: 560, height: 761 },
-  galleryTop: { name: "gallery-top", width: 560, height: 1120 },
   invoice: { name: "invoice", width: 480, height: 751 },
   feedCal: { name: "feed-cal", width: 480, height: 572 },
   booking: { name: "booking", width: 600, height: 1298 },
