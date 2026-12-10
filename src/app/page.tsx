@@ -161,9 +161,9 @@ export default async function Home() {
   const [{ t }, mode] = await Promise.all([getI18n(), getRegistrationMode()]);
   const L = t.landing;
   const G = t.growth.home;
-  // Con lista de espera, cada "crear cuenta" lleva a /unete.
+  // Con lista de espera, cada "crear cuenta" lleva a /join.
   const waitlist = mode === "waitlist";
-  const signupHref = waitlist ? "/unete" : "/signup";
+  const signupHref = waitlist ? "/join" : "/signup";
   const faqs = L.faqs(TRIAL_DAYS, graceDays, PROMO_MONTHS);
 
   const pill = (label: string, i: number) => (
@@ -800,7 +800,7 @@ export default async function Home() {
                 </Link>
               </li>
               <li>
-                <Link href="/embajadores" className="hover:text-white">
+                <Link href="/ambassadors" className="hover:text-white">
                   {G.ambassadors}
                 </Link>
               </li>

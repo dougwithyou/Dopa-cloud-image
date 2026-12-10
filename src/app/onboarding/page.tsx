@@ -33,7 +33,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         <div className="card mt-6 p-6 sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight">{g.title}</h1>
           <p className="mt-2 text-neutral-600">{g.lead}</p>
-          <Link href={`/unete${q}`} className="btn-primary mt-6 inline-flex px-6 py-3">
+          <Link href={`/join${q}`} className="btn-primary mt-6 inline-flex px-6 py-3">
             {g.cta}
           </Link>
           <p className="mt-6 text-sm text-neutral-500">{g.haveInvite}</p>

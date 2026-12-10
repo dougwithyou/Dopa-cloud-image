@@ -34,7 +34,7 @@ export async function joinWaitlist(_prev: JoinState, formData: FormData): Promis
   const j = t.growth.join;
 
   // Campo trampa para bots: las personas no lo ven.
-  if (text(formData.get("company"), 100)) redirect("/unete");
+  if (text(formData.get("company"), 100)) redirect("/join");
 
   const name = text(formData.get("name"), 120);
   if (!name) return { error: j.errName };
@@ -60,7 +60,7 @@ export async function joinWaitlist(_prev: JoinState, formData: FormData): Promis
       to: existing.email,
       name: existing.name,
       position: positions.get(existing.id) ?? 1,
-      statusUrl: appUrl(`/unete/estado/${existing.share_code}`),
+      statusUrl: appUrl(`/join/status/${existing.share_code}`),
       boostDays: WAITLIST_BOOST_DAYS,
       locale: existing.locale,
     }).catch((err) => console.error("[waitlist] correo", err));
@@ -109,10 +109,10 @@ export async function joinWaitlist(_prev: JoinState, formData: FormData): Promis
     to: email,
     name,
     position: positions.get(entryId) ?? 1,
-    statusUrl: appUrl(`/unete/estado/${shareCode}`),
+    statusUrl: appUrl(`/join/status/${shareCode}`),
     boostDays: WAITLIST_BOOST_DAYS,
     locale,
   }).catch((err) => console.error("[waitlist] correo", err));
 
-  redirect(`/unete/estado/${shareCode}?nuevo=1`);
+  redirect(`/join/status/${shareCode}?new=1`);
 }

@@ -57,7 +57,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   const referral = await findReferralCode(refCode);
   if ((await getRegistrationMode()) === "waitlist" && !invite && !codeOpensSignup(referral)) {
     const q = new URLSearchParams({ email: parsed.data.email, ...(refCode ? { ref: refCode } : {}) });
-    redirect(`/unete?${q}`);
+    redirect(`/join?${q}`);
   }
 
   const supabase = await createClient();

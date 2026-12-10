@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
+  // Enlaces anteriores en español de la lista de espera y embajadores.
+  async redirects() {
+    return [
+      { source: "/unete", destination: "/join", permanent: true },
+      { source: "/unete/estado/:code", destination: "/join/status/:code", permanent: true },
+      { source: "/embajadores", destination: "/ambassadors", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

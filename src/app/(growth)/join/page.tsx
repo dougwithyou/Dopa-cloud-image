@@ -58,7 +58,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
       </section>
       <p className="text-center text-sm text-neutral-600">
         {j.ambassadorCta}{" "}
-        <Link href="/embajadores" className="font-semibold text-neutral-900 underline underline-offset-2">
+        <Link href="/ambassadors" className="font-semibold text-neutral-900 underline underline-offset-2">
           {j.ambassadorLink}
         </Link>
         <span className="mx-2 text-neutral-300">·</span>

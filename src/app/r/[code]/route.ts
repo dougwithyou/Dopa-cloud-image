@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
     return NextResponse.redirect(url, 307);
   }
   const open = (await getRegistrationMode()) === "open" || codeOpensSignup(ref);
-  url.pathname = open ? "/signup" : "/unete";
+  url.pathname = open ? "/signup" : "/join";
   url.searchParams.set("ref", ref.code);
   const res = NextResponse.redirect(url, 307);
   res.cookies.set(REF_COOKIE, ref.code, { maxAge: REF_COOKIE_MAX_AGE, path: "/", sameSite: "lax", httpOnly: true, secure: true });

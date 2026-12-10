@@ -71,7 +71,7 @@ export default async function AmbassadorsPage() {
 
       <p className="text-center text-sm text-neutral-600">
         {a.waitlistCta}{" "}
-        <Link href="/unete" className="font-semibold text-neutral-900 underline underline-offset-2">
+        <Link href="/join" className="font-semibold text-neutral-900 underline underline-offset-2">
           {a.waitlistLink}
         </Link>
       </p>

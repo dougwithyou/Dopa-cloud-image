@@ -29,7 +29,7 @@ export default async function SignupPage({
   // Con lista de espera, sin invitación ni código de embajador: a la lista.
   if ((await getRegistrationMode()) === "waitlist" && !invite && !codeOpensSignup(referral)) {
     const q = new URLSearchParams({ ...(email.success ? { email: email.data } : {}), ...(refCode ? { ref: refCode } : {}) });
-    redirect(`/unete${q.size ? `?${q}` : ""}`);
+    redirect(`/join${q.size ? `?${q}` : ""}`);
   }
 
   const trialDays = trialDaysFor({ founder: Boolean(invite), referred: Boolean(referral) }, TRIAL_DAYS);

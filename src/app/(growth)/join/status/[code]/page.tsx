@@ -19,7 +19,7 @@ export default async function WaitlistStatusPage({
   searchParams,
 }: {
   params: Promise<{ code: string }>;
-  searchParams: Promise<{ nuevo?: string }>;
+  searchParams: Promise<{ new?: string; nuevo?: string }>;
 }) {
   const code = normalizeCode((await params).code);
   if (!code) notFound();
@@ -33,8 +33,9 @@ export default async function WaitlistStatusPage({
   const { t } = await getI18n();
   const s = t.growth.status;
   const first = entry.name.split(/\s+/)[0] || entry.name;
-  const isNew = (await searchParams).nuevo === "1";
-  const link = appUrl(`/unete?ref=${entry.share_code}`);
+  const sp = await searchParams;
+  const isNew = sp.new === "1" || sp.nuevo === "1";
+  const link = appUrl(`/join?ref=${entry.share_code}`);
   const standings = entry.status === "pending" ? await waitlistStandings() : null;
   const position = standings?.positions.get(entry.id) ?? null;
   const referrals = standings?.referrals.get(entry.id) ?? 0;
