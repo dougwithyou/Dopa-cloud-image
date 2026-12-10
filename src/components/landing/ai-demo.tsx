@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckIcon, SparklesIcon } from "@/components/icons";
+import { CheckIcon, SignatureIcon, SparklesIcon } from "@/components/icons";
 import { Shot } from "@/components/landing/visuals";
+import { SignatureScribble } from "@/components/landing/home-visuals";
 
 /*
  * Demos de la sección "IA" de la portada: una caja de prompt que se escribe
  * sola, el botón "Generar" y el resultado que aparece por partes (una página
- * de reserva). Arrancan al verse en pantalla, se pausan fuera
+ * de reserva o un contrato). Arrancan al verse en pantalla, se pausan fuera
  * de ella y se repiten. Con "reducir movimiento" se ven completas y quietas.
  */
 
@@ -275,6 +276,106 @@ export function PromptBuildDemo({
       >
         {text.langs}
       </span>
+    </div>
+  );
+}
+
+export type ContractDemoText = {
+  promptLabel: string;
+  contractPrompt: string;
+  generate: string;
+  generating: string;
+  contractTitle: string;
+  clauses: readonly { title: string; text: string }[];
+  signed: string;
+};
+
+/** Resalta los datos que faltan, que la IA deja entre [corchetes]. */
+function withBlanks(text: string) {
+  return text.split(/(\[[^\]]+\])/).map((part, i) =>
+    part.startsWith("[") ? (
+      <mark
+        key={i}
+        className="rounded bg-dash-yellow-soft px-1 text-neutral-950"
+      >
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** Prompt → contrato escrito por cláusulas, y al final la firma. */
+export function ContractDraftDemo({
+  text,
+  className = "",
+}: {
+  text: ContractDemoText;
+  className?: string;
+}) {
+  const steps = text.clauses.length + 1;
+  const { ref, typed, generating, shown } = useDemo(
+    text.contractPrompt.length,
+    steps,
+  );
+  const signed = shown >= steps;
+  return (
+    <div
+      ref={ref}
+      className={`relative rounded-[30px] bg-white/[0.06] p-3 ring-1 ring-white/10 sm:p-4 ${className}`}
+      aria-hidden
+    >
+      <PromptBox
+        label={text.promptLabel}
+        prompt={text.contractPrompt}
+        typed={typed}
+        generating={generating}
+        done={shown > 0}
+        generate={text.generate}
+        generatingLabel={text.generating}
+      />
+      <div
+        className={`mt-3 rounded-[22px] bg-white p-4 text-neutral-950 transition ${generating ? "ai-pulse" : ""}`}
+      >
+        <p className="text-sm font-semibold">{text.contractTitle}</p>
+        <div className="relative">
+          <Skeleton on={shown === 0} className="inset-x-0 top-1">
+            <div className="space-y-5">
+              {text.clauses.map((clause) => (
+                <Bars key={clause.title} widths={["30%", "85%"]} />
+              ))}
+            </div>
+          </Skeleton>
+          <ol className="mt-3 space-y-2.5">
+            {text.clauses.map((clause, i) => (
+              <li key={clause.title} className={step(shown >= i + 1)}>
+                <p className="text-[12px] font-semibold">{clause.title}</p>
+                <p className="text-[12px] leading-snug text-neutral-600">
+                  {withBlanks(clause.text)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="mt-3 flex items-end justify-between gap-3 border-t border-black/10 pt-2">
+          <span
+            className="block overflow-hidden transition-[width] duration-[1200ms] ease-out"
+            style={{ width: signed ? "9rem" : "0rem" }}
+          >
+            <SignatureScribble className="h-8 w-36 text-dash-blue" />
+          </span>
+          <span
+            className={`flex items-center gap-1.5 rounded-full bg-neutral-950 py-1 pr-3 pl-1 text-[11px] font-semibold text-white ${step(signed)}`}
+            style={{ transitionDelay: signed ? "0.9s" : "0s" }}
+          >
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-dash-blue">
+              <SignatureIcon className="h-3 w-3" />
+            </span>
+            {text.signed}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

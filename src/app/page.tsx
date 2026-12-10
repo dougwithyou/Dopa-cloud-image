@@ -9,7 +9,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ChipIcon, FloatingChip, SCREENS, ScreenCard, ScreenPhone, Shot, SquiggleLine } from "@/components/landing/visuals";
 import { GradientRibbon } from "@/components/landing/home-visuals";
-import { PromptBuildDemo } from "@/components/landing/ai-demo";
+import { ContractDraftDemo, PromptBuildDemo } from "@/components/landing/ai-demo";
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { PhotoFan } from "@/components/landing/photo-fan";
 import { HowSteps } from "@/components/landing/how-steps";
@@ -401,7 +401,7 @@ export default async function Home() {
             {
               block: L.ai.contract,
               dot: "bg-dash-blue text-neutral-950",
-              demo: <ScreenPhone screen={SCREENS.aiContract} locale={locale} alt="" className="mx-auto w-[78%] max-w-[300px] -rotate-2" />,
+              demo: <ContractDraftDemo text={{ ...L.ai.demo, promptLabel: L.ai.demo.contractLabel }} />,
             },
           ].map(({ block, dot, demo }, i) => (
             <div key={block.title} className="relative mt-12 grid items-center gap-8 sm:mt-16 lg:grid-cols-2 lg:gap-14">

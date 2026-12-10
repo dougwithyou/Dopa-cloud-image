@@ -1,4 +1,4 @@
-/* Cinta decorativa de la portada (solo SVG). */
+/* Cinta decorativa de la portada y firma de la demo de contratos (solo SVG). */
 
 /** Cinta gruesa con el degradado amarillo → azul, de fondo. */
 export function GradientRibbon({ className = "", id = "ribbon" }: { className?: string; id?: string }) {
@@ -21,3 +21,19 @@ export function GradientRibbon({ className = "", id = "ribbon" }: { className?: 
     </svg>
   );
 }
+
+/** Firma a mano alzada (SVG). */
+export function SignatureScribble({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 200 60" fill="none" className={className} aria-hidden>
+      <path
+        d="M6 44c10-2 16-30 26-30 9 0-4 34 8 34 10 0 12-22 20-22 7 0 2 16 10 16 9 0 13-26 24-26 8 0 3 22 12 22 10 0 18-12 30-14 10-2 20 4 40 0"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+

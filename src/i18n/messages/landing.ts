@@ -125,6 +125,16 @@ export const landing = defineMessages(
         price: "$150",
         book: "Reservar",
         langs: "ES · EN",
+        contractLabel: "Describe el contrato",
+        contractPrompt: "Contrato para sesión de quince años, $450 con 50% de depósito, entrega en 3 semanas, cancelación con 7 días.",
+        contractTitle: "Contrato de servicios",
+        clauses: [
+          { title: "1. Servicios", text: "Sesión de quince años de [duración] en [locación]." },
+          { title: "2. Pago", text: "Total de $450. Un depósito del 50% aparta la fecha." },
+          { title: "3. Entrega", text: "Galería en línea en un máximo de 3 semanas." },
+          { title: "4. Cancelación", text: "Con al menos 7 días de aviso, la sesión se reprograma." },
+        ],
+        signed: "Firmado",
       },
       srSummary:
         "Ejemplo: escribes “Mini sesiones de Navidad para familias, 20 minutos, $150” y la IA escribe la página de reserva completa. Para contratos, describes la sesión y la IA redacta el borrador con sus cláusulas.",
@@ -425,6 +435,16 @@ export const landing = defineMessages(
         price: "$150",
         book: "Book now",
         langs: "EN · ES",
+        contractLabel: "Describe the contract",
+        contractPrompt: "Contract for a quinceañera session, $450 with a 50% deposit, delivery in 3 weeks, 7-day cancellation.",
+        contractTitle: "Service agreement",
+        clauses: [
+          { title: "1. Services", text: "Quinceañera session of [duration] at [location]." },
+          { title: "2. Payment", text: "Total of $450. A 50% deposit holds the date." },
+          { title: "3. Delivery", text: "Online gallery within 3 weeks at most." },
+          { title: "4. Cancellation", text: "With at least 7 days' notice, the session is rescheduled." },
+        ],
+        signed: "Signed",
       },
       srSummary:
         "Example: you type “Christmas mini sessions for families, 20 minutes, $150” and AI writes the whole booking page. For contracts, you describe the session and AI drafts it with its clauses.",
