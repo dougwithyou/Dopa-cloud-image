@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { hasVariant, socialFileName, variantKey, VARIANT_SPECS } from "./image-variants.ts";
-import { renderVariants } from "./image-render.ts";
+import { hasVariant, SHARE_CARD, shareCrop, socialFileName, variantKey, VARIANT_SPECS } from "./image-variants.ts";
+import { renderShareCard, renderVariants } from "./image-render.ts";
 
 test("la clave de cada versión vive en variants/, al lado del original", () => {
   const key = "creators/c1/projects/p1/photos/a1-boda.jpg";
@@ -62,4 +62,23 @@ test("no agranda las fotos pequeñas", async () => {
   assert.equal((await sharp(v.preview).metadata()).width, 600);
   assert.equal((await sharp(v.thumb).metadata()).width, 600);
   assert.equal((await sharp(v.social).metadata()).width, 600);
+});
+
+test("shareCrop: horizontal centrada; vertical hacia el tercio de arriba; nunca se sale", () => {
+  assert.deepEqual(shareCrop(3000, 1000), { left: 548, top: 0, width: 1905, height: 1000 });
+  assert.deepEqual(shareCrop(2000, 1333), { left: 0, top: 142, width: 2000, height: 1050 });
+  assert.deepEqual(shareCrop(1333, 2000), { left: 0, top: 370, width: 1333, height: 700 });
+  // Horizontal pero menos ancha que la vista previa: franja centrada.
+  assert.deepEqual(shareCrop(400, 300), { left: 0, top: 45, width: 400, height: 210 });
+  const c = shareCrop(100, 5000);
+  assert.ok(c.top >= 0 && c.top + c.height <= 5000);
+});
+
+test("renderShareCard: JPEG de 1200×630 liviano", async () => {
+  const photo = await sharp({ create: { width: 1333, height: 2000, channels: 3, background: { r: 200, g: 120, b: 60 } } }).jpeg().toBuffer();
+  const card = await renderShareCard(photo);
+  const m = await sharp(card).metadata();
+  assert.equal(m.format, "jpeg");
+  assert.deepEqual([m.width, m.height], [SHARE_CARD.width, SHARE_CARD.height]);
+  assert.ok(card.length < 300_000);
 });

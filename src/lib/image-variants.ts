@@ -11,6 +11,26 @@ export const VARIANT_SPECS = {
   social: { maxSize: 2000, quality: 88, ext: "jpg", contentType: "image/jpeg" },
 } as const;
 
+/** Tamaño de la vista previa al compartir un enlace (WhatsApp, iMessage, Facebook…). */
+export const SHARE_CARD = { width: 1200, height: 630 } as const;
+
+/**
+ * Recorte de una foto para la vista previa al compartir (proporción de
+ * SHARE_CARD). En una foto vertical la franja queda centrada a un 36 % de la
+ * altura, donde suelen estar las caras; en una horizontal, centrada.
+ */
+export function shareCrop(width: number, height: number): { left: number; top: number; width: number; height: number } {
+  const ratio = SHARE_CARD.width / SHARE_CARD.height;
+  if (width / height > ratio) {
+    const w = Math.round(height * ratio);
+    return { left: Math.round((width - w) / 2), top: 0, width: w, height };
+  }
+  const h = Math.min(height, Math.round(width / ratio));
+  const center = width < height ? height * 0.36 : height / 2;
+  const top = Math.round(Math.min(Math.max(center - h / 2, 0), height - h));
+  return { left: 0, top, width, height: h };
+}
+
 export type VariantName = keyof typeof VARIANT_SPECS;
 export const VARIANT_NAMES = Object.keys(VARIANT_SPECS) as VariantName[];
 

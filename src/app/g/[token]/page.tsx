@@ -3,8 +3,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { findSharedGallery, hasVisitorAccess } from "@/lib/share";
 import { loadProjectContent } from "@/lib/project-content";
 import { signMediaUrls } from "@/lib/asset-variants";
-import { parseDesign } from "@/lib/gallery-design";
 import { cache } from "react";
+import { headers } from "next/headers";
+import { findGalleryCover, shareCoverPath } from "@/lib/share-cover";
+import { SHARE_CARD } from "@/lib/image-variants";
 import { studioMetadata } from "@/lib/studio-meta";
 import { StudioBrand } from "@/components/studio-brand";
 import { ProjectView } from "@/components/templates/project-view";
@@ -18,12 +20,35 @@ import { recordView, resolveGalleryViewer, viewerFavorites } from "@/lib/gallery
 export const dynamic = "force-dynamic";
 // La misma consulta sirve a la metadata y a la página.
 const loadGallery = cache(findSharedGallery);
+const loadCover = cache(async (token: string) => {
+  const gallery = await loadGallery(token);
+  return gallery ? findGalleryCover(gallery) : null;
+});
+
+/** Origen del enlace tal como se compartió ({slug}.hidopacloud.com, dominio propio o la app). */
+async function requestOrigin(): Promise<string | null> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return null;
+  const proto = h.get("x-forwarded-proto")?.split(",")[0] ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const { token } = await params;
-  const [{ t }, gallery] = await Promise.all([getI18n(), loadGallery(token)]);
+  const [{ t }, gallery, cover, origin] = await Promise.all([getI18n(), loadGallery(token), loadCover(token), requestOrigin()]);
   const brand = gallery ? { name: gallery.businessName, logoUrl: gallery.brandLogoUrl } : null;
-  return studioMetadata(gallery?.title ?? t.portal.share.meta, brand, { robots: { index: false, follow: false } });
+  const title = gallery?.title ?? t.portal.share.meta;
+  if (!gallery) return studioMetadata(title, null, { robots: { index: false, follow: false } });
+  const description = t.portal.share.metaDescription(gallery.businessName);
+  // Vista previa al compartir el enlace (WhatsApp, iMessage, Facebook): la foto de portada.
+  const image = cover && origin ? { url: `${origin}${shareCoverPath(token, cover)}`, ...SHARE_CARD, alt: title } : null;
+  return studioMetadata(title, brand, {
+    description,
+    robots: { index: false, follow: false },
+    openGraph: { title, description, siteName: gallery.businessName, type: "website", ...(image ? { images: [image] } : {}) },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image.url] } : {}) },
+  });
 }
 
 /**
@@ -74,16 +99,7 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
   }
 
   // Formulario de acceso, con la foto de portada de fondo.
-  const design = parseDesign(gallery.design);
-  const coverQuery = admin
-    .from("assets")
-    .select("id, kind, r2_key, variants_at")
-    .eq("project_id", gallery.id)
-    .eq("kind", "photo")
-    .eq("upload_status", "complete");
-  const { data: coverRow } = design.coverAssetId
-    ? await coverQuery.eq("id", design.coverAssetId).maybeSingle()
-    : await coverQuery.order("created_at").limit(1).maybeSingle();
+  const coverRow = await loadCover(token);
   // Va desenfocada de fondo: basta la miniatura liviana.
   const coverUrl = coverRow ? (await signMediaUrls(coverRow, { stableForDay: true })).thumbUrl : null;
 

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { VARIANT_SPECS, type VariantName } from "./image-variants.ts";
+import { SHARE_CARD, shareCrop, VARIANT_SPECS, type VariantName } from "./image-variants.ts";
 
 /**
  * Crea las versiones a partir de la foto original. La decodifica una sola vez
@@ -27,4 +27,23 @@ export async function renderVariants(input: Buffer): Promise<Record<VariantName,
       .toBuffer(),
   ]);
   return { preview: previewBuf, thumb: thumbBuf, social: socialBuf };
+}
+
+/**
+ * Imagen de la vista previa de un enlace: la foto enderezada, recortada a
+ * 1200×630 (ver shareCrop) y en JPEG liviano sin metadatos: WhatsApp no
+ * muestra imágenes pesadas.
+ */
+export async function renderShareCard(input: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(input, { failOn: "none", limitInputPixels: 300_000_000 })
+    .rotate()
+    .resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true })
+    .toColourspace("srgb")
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } })
+    .extract(shareCrop(info.width, info.height))
+    .resize(SHARE_CARD)
+    .jpeg({ quality: 78, mozjpeg: true })
+    .toBuffer();
 }

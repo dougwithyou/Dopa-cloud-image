@@ -17,6 +17,7 @@ export const portal = defineMessages(
     },
     share: {
       meta: "Galería",
+      metaDescription: (business: string) => `Galería de fotos de ${business}`,
       unavailableTitle: "Este enlace no está disponible",
       unavailableText:
         "La galería ya no se comparte por enlace o la dirección es incorrecta. Pide un enlace nuevo a quien te la envió.",
@@ -51,6 +52,7 @@ export const portal = defineMessages(
     },
     share: {
       meta: "Gallery",
+      metaDescription: (business: string) => `Photo gallery by ${business}`,
       unavailableTitle: "This link isn't available",
       unavailableText: "The gallery is no longer shared by link or the address is wrong. Ask whoever sent it for a new link.",
       lead: "Leave your details to view the gallery.",
