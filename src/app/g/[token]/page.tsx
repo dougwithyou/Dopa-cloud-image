@@ -14,6 +14,7 @@ import { GateForm } from "./gate-form";
 import { loadStoreConfig } from "@/lib/store";
 import { LanguageSwitch } from "@/components/language-switch";
 import { getI18n } from "@/i18n/server";
+import { getMessages } from "@/i18n/messages";
 import { after } from "next/server";
 import { recordView, resolveGalleryViewer, viewerFavorites } from "@/lib/gallery-activity/viewer";
 
@@ -40,7 +41,8 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const brand = gallery ? { name: gallery.businessName, logoUrl: gallery.brandLogoUrl } : null;
   const title = gallery?.title ?? t.portal.share.meta;
   if (!gallery) return studioMetadata(title, null, { robots: { index: false, follow: false } });
-  const description = t.portal.share.metaDescription(gallery.businessName);
+  // En el idioma del fotógrafo: WhatsApp y compañía no dicen el suyo.
+  const description = getMessages(gallery.locale).portal.share.metaDescription(gallery.businessName);
   // Vista previa al compartir el enlace (WhatsApp, iMessage, Facebook): la foto de portada.
   const image = cover && origin ? { url: `${origin}${shareCoverPath(token, cover)}`, ...SHARE_CARD, alt: title } : null;
   return studioMetadata(title, brand, {
