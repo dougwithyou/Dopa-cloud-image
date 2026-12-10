@@ -10,6 +10,7 @@ import { applyDiscount, formatDiscountValue, isDiscountUsable } from "@/lib/book
 import { loadCatalog, loadStudio, loadStudioHome } from "@/lib/bookings/public";
 import { contactLinks } from "@/lib/landing/studio-home";
 import { studioIcons } from "@/lib/studio-meta";
+import { requestOrigin, sharePreview, shareStamp } from "@/lib/share-image";
 import { StudioBrand } from "@/components/studio-brand";
 import { ContactLinks } from "@/components/public/catalog/ContactLinks";
 import { renderDuo } from "@/components/public/landing/Duo";
@@ -22,26 +23,35 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ studio: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const studio = await loadStudio((await params).studio);
+  const slug = (await params).studio;
+  const studio = await loadStudio(slug);
   if (!studio) return {};
   const loc = await getLocale();
-  const t = await getTranslations({ locale: loc, namespace: "home" });
-  const home = await loadStudioHome(studio.id);
+  const [t, en, home, origin] = await Promise.all([
+    getTranslations({ locale: loc, namespace: "home" }),
+    getTranslations({ locale: "en", namespace: "home" }),
+    loadStudioHome(studio.id),
+    requestOrigin(),
+  ]);
   const title = t("metaTitle", { studio: studio.business_name });
   const description = (pickOptional(loc, home?.home_lead_en, home?.home_lead_es) ?? t("lead")).replace(/\*\*/g, "");
   const icons = studioIcons({ name: studio.business_name, logoUrl: home?.brand_logo_url ?? null });
+  // Vista previa al compartir el enlace (WhatsApp, iMessage…): en inglés, con la portada.
+  const cover = home?.home_cover_url;
+  const imageUrl =
+    cover && origin
+      ? `${origin}/api/og/${slug}?v=${shareStamp(cover, home.home_cover_focal_x, home.home_cover_focal_y)}`
+      : null;
   return {
     title: { absolute: title },
     description,
     ...(icons ? { icons } : {}),
-    // Vista previa al compartir el enlace (WhatsApp, Instagram, iMessage).
-    openGraph: {
-      title,
-      description,
+    ...sharePreview({
+      title: en("metaTitle", { studio: studio.business_name }),
+      description: (pickOptional("en", home?.home_lead_en, home?.home_lead_es) ?? en("lead")).replace(/\*\*/g, ""),
       siteName: studio.business_name,
-      type: "website",
-      ...(home?.home_cover_url ? { images: [{ url: home.home_cover_url }] } : {}),
-    },
+      imageUrl,
+    }),
   };
 }
 

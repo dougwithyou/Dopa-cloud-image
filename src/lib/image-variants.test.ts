@@ -70,6 +70,11 @@ test("shareCrop: horizontal centrada; vertical hacia el tercio de arriba; nunca 
   assert.deepEqual(shareCrop(1333, 2000), { left: 0, top: 370, width: 1333, height: 700 });
   // Horizontal pero menos ancha que la vista previa: franja centrada.
   assert.deepEqual(shareCrop(400, 300), { left: 0, top: 45, width: 400, height: 210 });
+  // Con punto de enfoque: la franja se centra ahí, sin salirse.
+  assert.deepEqual(shareCrop(1333, 2000, { x: 50, y: 80 }), { left: 0, top: 1250, width: 1333, height: 700 });
+  assert.deepEqual(shareCrop(1333, 2000, { x: 50, y: 10 }), { left: 0, top: 0, width: 1333, height: 700 });
+  assert.deepEqual(shareCrop(3000, 1000, { x: 20, y: 50 }), { left: 0, top: 0, width: 1905, height: 1000 });
+  assert.deepEqual(shareCrop(3000, 1000, { x: 90, y: 50 }), { left: 1095, top: 0, width: 1905, height: 1000 });
   const c = shareCrop(100, 5000);
   assert.ok(c.top >= 0 && c.top + c.height <= 5000);
 });

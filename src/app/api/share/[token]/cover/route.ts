@@ -2,6 +2,7 @@ import { findSharedGallery } from "@/lib/share";
 import { findGalleryCover } from "@/lib/share-cover";
 import { getObjectBuffer } from "@/lib/r2";
 import { hasVariant, variantKey } from "@/lib/image-variants";
+import { shareImageResponse } from "@/lib/share-image";
 
 export const dynamic = "force-dynamic";
 
@@ -24,16 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
       ? variantKey(cover.r2_key, "preview")
       : cover.r2_key;
   try {
-    // sharp se carga solo aquí.
-    const { renderShareCard } = await import("@/lib/image-render");
-    const image = await renderShareCard(await getObjectBuffer(source));
-    return new Response(new Uint8Array(image), {
-      headers: {
-        "Content-Type": "image/jpeg",
-        "Content-Length": String(image.length),
-        "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
-      },
-    });
+    return await shareImageResponse(await getObjectBuffer(source));
   } catch (err) {
     console.error("[share-cover]", gallery?.id, err instanceof Error ? err.message : err);
     return new Response(null, { status: 404 });

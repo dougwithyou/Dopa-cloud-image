@@ -4,9 +4,8 @@ import { findSharedGallery, hasVisitorAccess } from "@/lib/share";
 import { loadProjectContent } from "@/lib/project-content";
 import { signMediaUrls } from "@/lib/asset-variants";
 import { cache } from "react";
-import { headers } from "next/headers";
 import { findGalleryCover, shareCoverPath } from "@/lib/share-cover";
-import { SHARE_CARD } from "@/lib/image-variants";
+import { requestOrigin, sharePreview } from "@/lib/share-image";
 import { studioMetadata } from "@/lib/studio-meta";
 import { StudioBrand } from "@/components/studio-brand";
 import { ProjectView } from "@/components/templates/project-view";
@@ -26,30 +25,19 @@ const loadCover = cache(async (token: string) => {
   return gallery ? findGalleryCover(gallery) : null;
 });
 
-/** Origen del enlace tal como se compartió ({slug}.hidopacloud.com, dominio propio o la app). */
-async function requestOrigin(): Promise<string | null> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (!host) return null;
-  const proto = h.get("x-forwarded-proto")?.split(",")[0] ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const { token } = await params;
   const [{ t }, gallery, cover, origin] = await Promise.all([getI18n(), loadGallery(token), loadCover(token), requestOrigin()]);
   const brand = gallery ? { name: gallery.businessName, logoUrl: gallery.brandLogoUrl } : null;
   const title = gallery?.title ?? t.portal.share.meta;
   if (!gallery) return studioMetadata(title, null, { robots: { index: false, follow: false } });
-  // En el idioma del fotógrafo: WhatsApp y compañía no dicen el suyo.
-  const description = getMessages(gallery.locale).portal.share.metaDescription(gallery.businessName);
-  // Vista previa al compartir el enlace (WhatsApp, iMessage, Facebook): la foto de portada.
-  const image = cover && origin ? { url: `${origin}${shareCoverPath(token, cover)}`, ...SHARE_CARD, alt: title } : null;
+  // La vista previa al compartir va siempre en inglés, con la foto de portada.
+  const description = getMessages("en").portal.share.metaDescription(gallery.businessName);
+  const imageUrl = cover && origin ? `${origin}${shareCoverPath(token, cover)}` : null;
   return studioMetadata(title, brand, {
     description,
     robots: { index: false, follow: false },
-    openGraph: { title, description, siteName: gallery.businessName, type: "website", ...(image ? { images: [image] } : {}) },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image.url] } : {}) },
+    ...sharePreview({ title, description, siteName: gallery.businessName, imageUrl }),
   });
 }
 

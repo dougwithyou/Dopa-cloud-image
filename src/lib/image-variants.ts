@@ -16,19 +16,25 @@ export const SHARE_CARD = { width: 1200, height: 630 } as const;
 
 /**
  * Recorte de una foto para la vista previa al compartir (proporción de
- * SHARE_CARD). En una foto vertical la franja queda centrada a un 36 % de la
- * altura, donde suelen estar las caras; en una horizontal, centrada.
+ * SHARE_CARD). Con punto de enfoque (0–100, el que eligió el fotógrafo) la
+ * franja se centra ahí; sin él, en una foto vertical queda a un 36 % de la
+ * altura, donde suelen estar las caras, y en una horizontal, centrada.
  */
-export function shareCrop(width: number, height: number): { left: number; top: number; width: number; height: number } {
+export function shareCrop(
+  width: number,
+  height: number,
+  focal?: { x: number; y: number } | null,
+): { left: number; top: number; width: number; height: number } {
   const ratio = SHARE_CARD.width / SHARE_CARD.height;
+  const clamp = (v: number, max: number) => Math.round(Math.min(Math.max(v, 0), max));
   if (width / height > ratio) {
     const w = Math.round(height * ratio);
-    return { left: Math.round((width - w) / 2), top: 0, width: w, height };
+    const center = focal ? (width * focal.x) / 100 : width / 2;
+    return { left: clamp(center - w / 2, width - w), top: 0, width: w, height };
   }
   const h = Math.min(height, Math.round(width / ratio));
-  const center = width < height ? height * 0.36 : height / 2;
-  const top = Math.round(Math.min(Math.max(center - h / 2, 0), height - h));
-  return { left: 0, top, width, height: h };
+  const center = focal ? (height * focal.y) / 100 : width < height ? height * 0.36 : height / 2;
+  return { left: 0, top: clamp(center - h / 2, height - h), width, height: h };
 }
 
 export type VariantName = keyof typeof VARIANT_SPECS;

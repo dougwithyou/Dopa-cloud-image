@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale } from "@/i18n/server";
+import { pickText } from "@/lib/landing/copy";
+import { requestOrigin, sharePreview, shareStamp } from "@/lib/share-image";
 import { LandingPageView } from "@/components/public/landing/LandingPageView";
 import {
   loadAutoDiscount,
@@ -24,10 +26,25 @@ async function load(studioSlug: string, landingSlug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { studio, landing } = await params;
-  const found = await load(studio, landing);
+  const [found, loc, origin] = await Promise.all([load(studio, landing), getLocale(), requestOrigin()]);
   if (!found) return {};
-  const title = (found.page.headline_es || found.page.headline_en || found.studio.business_name).replace(/\*\*/g, "");
-  return { title: { absolute: `${title} · ${found.studio.business_name}` } };
+  const { page, studio: s } = found;
+  const clean = (v: string | null) => (v ?? "").replace(/\*\*/g, "").trim();
+  const name = s.business_name;
+  const tab = clean(pickText(loc, page.headline_en, page.headline_es)) || name;
+  // Vista previa al compartir el enlace (WhatsApp, iMessage…): en inglés, con la foto principal.
+  const title = `${clean(page.headline_en) || clean(page.headline_es) || name} · ${name}`;
+  const description =
+    clean(page.subheadline_en) || clean(page.subheadline_es) || clean(page.eyebrow_en) || `Book your session with ${name}`;
+  const imageUrl =
+    page.hero_image_url && origin
+      ? `${origin}/api/og/${studio}/${page.slug}?v=${shareStamp(page.hero_image_url, page.hero_focal_x, page.hero_focal_y)}`
+      : null;
+  return {
+    title: { absolute: `${tab} · ${name}` },
+    description,
+    ...sharePreview({ title, description, siteName: name, imageUrl }),
+  };
 }
 
 /** Landing pública de una sesión: /{estudio}/{landing}. */
