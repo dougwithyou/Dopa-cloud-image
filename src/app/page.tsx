@@ -7,22 +7,13 @@ import { PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatPrice, formatPromoPric
 import { Folder, type FolderColor } from "@/components/dashboard/folder";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
-import { ChipIcon, FloatingChip, PhoneMock, Shot, SquiggleLine } from "@/components/landing/visuals";
-import {
-  BookingPhone,
-  ContractMini,
-  GalleryMini,
-  GradientRibbon,
-  InvoiceMini,
-  LandingMini,
-  SlotsMini,
-} from "@/components/landing/home-visuals";
+import { ChipIcon, FloatingChip, SCREENS, ScreenCard, ScreenPhone, Shot, SquiggleLine } from "@/components/landing/visuals";
+import { GradientRibbon } from "@/components/landing/home-visuals";
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { PhotoFan } from "@/components/landing/photo-fan";
 import { HowSteps } from "@/components/landing/how-steps";
 import { ProcessWave } from "@/components/landing/process-wave";
-import { ContractDraftDemo, PromptBuildDemo } from "@/components/landing/ai-demo";
-import { FeedPostPhone, MiniCalendar, SharedFolderMock } from "@/components/landing/content-visuals";
+import { SharedFolderMock } from "@/components/landing/content-visuals";
 import { Reveal } from "@/components/public/landing/Reveal";
 import {
   ArrowRightIcon,
@@ -81,7 +72,7 @@ const FEATURE_CARDS = [
   { Icon: ChartIcon, tone: "bg-white text-neutral-950", isNew: true },
 ] as const;
 
-const AUDIENCE_SHOTS = [0, 1, 3];
+const AUDIENCE_SHOTS = [1, 8, 9];
 
 const PLAN_COLOR: Record<PlanId, FolderColor> = { entry: "gray", medium: "yellow", high: "blue" };
 
@@ -158,7 +149,7 @@ export default async function Home() {
   const { supabase, user } = await getSession();
   if (user) redirect(await homePathFor(supabase, user));
   const graceDays = portalGracePeriodDays();
-  const [{ t }, mode] = await Promise.all([getI18n(), getRegistrationMode()]);
+  const [{ t, locale }, mode] = await Promise.all([getI18n(), getRegistrationMode()]);
   const L = t.landing;
   const G = t.growth.home;
   // Con lista de espera, cada "crear cuenta" lleva a /join.
@@ -313,20 +304,20 @@ export default async function Home() {
             steps={L.how.steps}
             dots={DOT}
             visuals={[
-              <div key="landing" className="relative w-[72%] max-w-[300px]">
-                <LandingMini title={L.mock.session} className="-rotate-2" />
+              <div key="landing" className="relative">
+                <ScreenCard screen={SCREENS.landing} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] -rotate-2" />
                 <FloatingChip className="absolute -right-4 -bottom-5 text-neutral-950">
                   <ChipIcon kind="check" /> {L.mock.published}
                 </FloatingChip>
               </div>,
-              <div key="slots" className="relative w-[76%] max-w-[310px]">
-                <SlotsMini day={L.mock.day} times={L.mock.times} className="rotate-2" />
+              <div key="slots" className="relative">
+                <ScreenCard screen={SCREENS.slots} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] rotate-2" />
                 <FloatingChip className="absolute -bottom-6 -left-3 text-neutral-950">
                   <ChipIcon kind="check" /> {L.hero.chips.booked}
                 </FloatingChip>
               </div>,
-              <div key="contract" className="relative w-[66%] max-w-[270px]">
-                <ContractMini title={L.mock.contract} signedBy={L.mock.signedBy} className="-rotate-1" />
+              <div key="contract" className="relative">
+                <ScreenCard screen={SCREENS.contract} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] -rotate-1" />
                 <FloatingChip tone="dark" className="absolute -top-9 -right-4 ring-1 ring-white/15">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-dash-blue text-white">
                     <SignatureIcon className="h-4 w-4" />
@@ -334,8 +325,8 @@ export default async function Home() {
                   {L.hero.chips.signed}
                 </FloatingChip>
               </div>,
-              <div key="gallery" className="relative w-[66%] max-w-[270px]">
-                <GalleryMini title={L.mock.gallery} count={L.mock.photos} className="rotate-2" />
+              <div key="gallery" className="relative">
+                <ScreenCard screen={SCREENS.galleryTop} locale={locale} alt="" className="h-[230px] sm:h-[280px] lg:h-[290px] rotate-2" />
                 <FloatingChip className="absolute -bottom-8 -left-6 text-neutral-950">
                   <ChipIcon kind="download" /> {L.hero.chips.delivered}
                 </FloatingChip>
@@ -378,8 +369,8 @@ export default async function Home() {
             </div>
             <Reveal className="relative mx-auto h-[540px] w-full max-w-[440px] overflow-hidden rounded-[30px] bg-dash-bg sm:h-[580px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <SquiggleLine className="absolute -top-10 -right-40 w-[520px] text-white" />
-              <BookingPhone text={L.mock} className="absolute top-8 left-1/2 w-[64%] min-w-[220px] max-w-[270px] -translate-x-1/2 rotate-2" />
-              <InvoiceMini title={L.mock.invoice} lines={L.mock.invoiceLines} paid={L.mock.paid} className="absolute top-[30%] right-2 w-[50%] max-w-[210px] rotate-3" />
+              <ScreenPhone screen={SCREENS.booking} locale={locale} alt="" className="absolute top-8 left-[8%] w-[56%] min-w-[200px] max-w-[250px] -rotate-2" />
+              <ScreenCard screen={SCREENS.invoice} locale={locale} alt="" className="absolute top-[24%] right-3 w-[46%] max-w-[200px] rotate-3" />
               <FloatingChip className="absolute bottom-5 left-3">
                 <ChipIcon kind="check" /> {L.hero.chips.booked}
               </FloatingChip>
@@ -405,11 +396,11 @@ export default async function Home() {
           </div>
 
           {[
-            { block: L.ai.landing, dot: "bg-dash-yellow text-neutral-950", demo: <PromptBuildDemo text={L.ai.demo} /> },
+            { block: L.ai.landing, dot: "bg-dash-yellow text-neutral-950", demo: <ScreenPhone screen={SCREENS.aiLanding} locale={locale} alt="" className="mx-auto w-[78%] max-w-[300px] rotate-2" /> },
             {
               block: L.ai.contract,
               dot: "bg-dash-blue text-neutral-950",
-              demo: <ContractDraftDemo text={{ ...L.ai.demo, promptLabel: L.ai.demo.contractLabel }} />,
+              demo: <ScreenPhone screen={SCREENS.aiContract} locale={locale} alt="" className="mx-auto w-[78%] max-w-[300px] -rotate-2" />,
             },
           ].map(({ block, dot, demo }, i) => (
             <div key={block.title} className="relative mt-12 grid items-center gap-8 sm:mt-16 lg:grid-cols-2 lg:gap-14">
@@ -476,19 +467,8 @@ export default async function Home() {
             <div className="relative">
               <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-neutral-950/60 uppercase">{L.content.after.label}</p>
               <div className="relative mx-auto w-fit pr-10 sm:pr-24">
-                <FeedPostPhone
-                  account={L.content.after.account}
-                  caption={L.content.after.caption}
-                  copyLabel={L.content.after.copy}
-                  scheduled={L.content.after.scheduled}
-                  tabs={L.content.after.tabs}
-                  className="w-[250px] sm:w-[270px]"
-                />
-                <MiniCalendar
-                  month={L.content.after.month}
-                  weekdays={L.content.after.weekdays}
-                  className="absolute top-28 right-0 w-[150px] rotate-3 sm:w-[190px]"
-                />
+                <ScreenPhone screen={SCREENS.feed} locale={locale} alt="" className="w-[230px] sm:w-[260px]" />
+                <ScreenCard screen={SCREENS.feedCal} locale={locale} alt="" className="absolute top-28 right-0 w-[160px] rotate-3 sm:w-[210px]" />
               </div>
             </div>
           </div>
@@ -542,7 +522,7 @@ export default async function Home() {
                         </li>
                       ))}
                     </ul>
-                    <PhoneMock caption={L.mock.photos} className="absolute -right-6 -bottom-44 w-[52%] max-w-[250px] min-w-[180px] rotate-6 sm:-bottom-32" />
+                    <ScreenPhone screen={SCREENS.gallery} locale={locale} alt="" className="absolute -right-6 -bottom-44 w-[52%] max-w-[250px] min-w-[180px] rotate-6 sm:-bottom-32" />
                   </div>
                 );
               }

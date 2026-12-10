@@ -92,7 +92,7 @@ export function HowSteps({
           })}
         </ol>
 
-        <div className="relative h-[220px] shrink-0 sm:h-[320px] lg:h-[420px]" aria-hidden>
+        <div className="relative h-[250px] shrink-0 sm:h-[320px] lg:h-[420px]" aria-hidden>
           {visuals.map((visual, i) => (
             <div
               key={i}

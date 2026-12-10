@@ -1,68 +1,74 @@
 import { CheckIcon, DownloadIcon } from "@/components/icons";
 
 /*
- * Ilustraciones de la página principal hechas solo con CSS: "fotos" abstractas
- * (degradados con sol, horizonte o colinas) y un teléfono con un feed. Así la
- * página no depende de fotos de stock.
+ * Fotos reales de Hi Dopa Studio (en /public/landing/photos, ya optimizadas) y
+ * capturas reales de la plataforma para los mockups de la página principal.
  */
 
-const SHOTS: string[] = [
-  // Atardecer
-  "radial-gradient(circle at 70% 32%, #fff6d8 0 9%, transparent 10%), linear-gradient(180deg, #f9d77a 0%, #f2a65a 48%, #8a5a78 49%, #4b3556 100%)",
-  // Mar
-  "radial-gradient(circle at 28% 30%, #ffffff 0 7%, transparent 8%), linear-gradient(180deg, #d7eefe 0%, #8ccaf5 52%, #2f7fbf 53%, #1d4e7a 100%)",
-  // Arena y dunas
-  "radial-gradient(120% 60% at 20% 100%, #c79a62 0 50%, transparent 51%), radial-gradient(120% 55% at 90% 100%, #ddb57f 0 50%, transparent 51%), linear-gradient(180deg, #f7ecd9, #ecd3ad)",
-  // Noche
-  "radial-gradient(circle at 75% 25%, #f6c143 0 6%, transparent 7%), radial-gradient(140% 60% at 50% 110%, #2b2b35 0 50%, transparent 51%), linear-gradient(180deg, #3d3d4d, #16161c)",
-  // Retrato (silueta)
-  "radial-gradient(circle at 50% 38%, #f3d2c4 0 13%, transparent 14%), radial-gradient(60% 45% at 50% 100%, #2a2a30 0 60%, transparent 61%), linear-gradient(160deg, #fcf1d5, #f6c143)",
-  // Cielo y colinas
-  "radial-gradient(130% 50% at 30% 100%, #6f9a7f 0 50%, transparent 51%), radial-gradient(120% 45% at 85% 100%, #94b89b 0 50%, transparent 51%), linear-gradient(180deg, #ddeffd, #a9d4f5)",
-  // Producto (taza)
-  "radial-gradient(28% 22% at 50% 60%, #ffffff 0 60%, transparent 62%), radial-gradient(40% 10% at 50% 74%, rgb(0 0 0 / 0.12) 0 60%, transparent 62%), linear-gradient(180deg, #f1e3cf, #e2c9a6)",
-  // Neutro gris
-  "radial-gradient(circle at 35% 40%, #ffffff 0 16%, transparent 17%), linear-gradient(135deg, #e6e6ea, #b9b9c2)",
+const PHOTOS: { src: string; pos: string }[] = [
+  { src: "/landing/photos/p0.webp", pos: "center 35%" }, // Familia en Navidad
+  { src: "/landing/photos/p1.webp", pos: "center 30%" }, // Boda civil
+  { src: "/landing/photos/p2.webp", pos: "center 30%" }, // Mamá e hijo en otoño
+  { src: "/landing/photos/p3.webp", pos: "center 30%" }, // Novia
+  { src: "/landing/photos/p4.webp", pos: "center 22%" }, // Retrato corporativo
+  { src: "/landing/photos/p5.webp", pos: "center 35%" }, // Maternidad
+  { src: "/landing/photos/p6.webp", pos: "center 35%" }, // Bebé en Navidad
+  { src: "/landing/photos/p7.webp", pos: "center 55%" }, // Familia caminando
+  { src: "/landing/photos/p8.webp", pos: "center 30%" }, // Evento
+  { src: "/landing/photos/p9.webp", pos: "center 40%" }, // Evento en grupo
 ];
 
 export function Shot({ n, className = "" }: { n: number; className?: string }) {
-  return <span className={`block ${className}`} style={{ backgroundImage: SHOTS[n % SHOTS.length], backgroundSize: "cover" }} aria-hidden />;
+  const photo = PHOTOS[n % PHOTOS.length];
+  return (
+    <span
+      className={`block bg-neutral-200 ${className}`}
+      style={{ backgroundImage: `url(${photo.src})`, backgroundSize: "cover", backgroundPosition: photo.pos }}
+      aria-hidden
+    />
+  );
 }
 
-/** Teléfono con el perfil y la cuadrícula de Instagram de un cliente. */
-export function PhoneMock({ className = "", caption }: { className?: string; caption: string }) {
+/** Captura real de la plataforma (en /public/landing/screens), según el idioma. */
+export type Screen = { name: string; width: number; height: number };
+
+export const SCREENS = {
+  landing: { name: "landing", width: 560, height: 804 },
+  slots: { name: "slots", width: 560, height: 912 },
+  contract: { name: "contract", width: 560, height: 761 },
+  galleryTop: { name: "gallery-top", width: 560, height: 1120 },
+  invoice: { name: "invoice", width: 480, height: 751 },
+  feedCal: { name: "feed-cal", width: 480, height: 572 },
+  booking: { name: "booking", width: 600, height: 1298 },
+  aiLanding: { name: "ai-landing", width: 600, height: 1298 },
+  aiContract: { name: "ai-contract", width: 600, height: 1298 },
+  feed: { name: "feed", width: 600, height: 1298 },
+  gallery: { name: "gallery", width: 600, height: 1298 },
+} satisfies Record<string, Screen>;
+
+const screenSrc = (screen: Screen, locale: string) => `/landing/screens/${screen.name}-${locale === "es" ? "es" : "en"}.webp`;
+
+/** Teléfono con una captura real de la pantalla completa. */
+export function ScreenPhone({ screen, locale, alt, className = "" }: { screen: Screen; locale: string; alt: string; className?: string }) {
   return (
-    <div className={`rounded-[46px] bg-neutral-950 p-2.5 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.45)] ${className}`} aria-hidden>
-      <div className="overflow-hidden rounded-[38px] bg-white">
-        <div className="flex items-center justify-between px-6 pt-3.5 pb-2 text-[11px] font-semibold">
-          <span>9:41</span>
-          <span className="h-5 w-20 rounded-full bg-neutral-950" />
-          <span className="flex gap-0.5">
-            <span className="h-2 w-3 rounded-sm bg-neutral-950" />
-            <span className="h-2 w-1 rounded-sm bg-neutral-950" />
-          </span>
-        </div>
-        <div className="flex items-center gap-4 px-4 pt-2 pb-3">
-          <span className="rounded-full bg-gradient-to-tr from-dash-yellow to-dash-blue p-[2px]">
-            <Shot n={4} className="h-14 w-14 rounded-full border-2 border-white" />
-          </span>
-          <div className="grid flex-1 grid-cols-2 text-center text-[11px] leading-tight">
-            <span>
-              <b className="block text-sm">24</b>posts
-            </span>
-            <span>
-              <b className="block text-sm">8.1k</b>seguidores
-            </span>
-          </div>
-        </div>
-        <p className="px-4 text-xs font-semibold">Café Lumbre</p>
-        <p className="px-4 pb-3 text-[11px] text-neutral-500">{caption}</p>
-        <div className="grid grid-cols-3 gap-[2px]">
-          {[0, 1, 6, 3, 5, 2, 7, 4, 1].map((n, i) => (
-            <Shot key={i} n={n} className="aspect-[4/5]" />
-          ))}
-        </div>
+    <div className={`rounded-[40px] bg-neutral-950 p-2 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.5)] ${className}`}>
+      <div className="overflow-hidden rounded-[32px] bg-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={screenSrc(screen, locale)} width={screen.width} height={screen.height} alt={alt} loading="lazy" decoding="async" className="block h-auto w-full" />
       </div>
+    </div>
+  );
+}
+
+/** Tarjeta con un recorte real de una pantalla (una parte del flujo). */
+export function ScreenCard({ screen, locale, alt, className = "" }: { screen: Screen; locale: string; alt: string; className?: string }) {
+  return (
+    <div
+      className={`overflow-hidden rounded-[22px] bg-white shadow-[0_30px_60px_-28px_rgb(0_0_0/0.5)] ring-1 ring-black/5 ${className}`}
+      style={{ aspectRatio: `${screen.width} / ${screen.height}` }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={screenSrc(screen, locale)} width={screen.width} height={screen.height} alt={alt} loading="lazy" decoding="async" className="block h-full w-full object-cover object-top" />
     </div>
   );
 }
@@ -71,7 +77,7 @@ export function PhoneMock({ className = "", caption }: { className?: string; cap
 export function FloatingChip({ children, tone = "white", className = "" }: { children: React.ReactNode; tone?: "white" | "dark"; className?: string }) {
   return (
     <span
-      className={`flex items-center gap-2 rounded-full py-2 pr-4 pl-2 text-sm font-medium shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] ${
+      className={`flex items-center gap-2 rounded-full py-2 pr-4 pl-2 text-sm font-medium whitespace-nowrap shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] ${
         tone === "dark" ? "bg-neutral-950 text-white" : "bg-white"
       } ${className}`}
       aria-hidden

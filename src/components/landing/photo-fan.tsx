@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Shot } from "@/components/landing/visuals";
 
-const CARDS = [1, 5, 0, 4, 3, 6, 2, 7, 4];
+const CARDS = [1, 5, 0, 4, 3, 6, 2, 7, 8];
 const SPREAD = 0.155; // separación entre fotos, como fracción del ancho
 const SECONDS_PER_CARD = 3.2;
 
