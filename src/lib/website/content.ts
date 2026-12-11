@@ -2,7 +2,7 @@
 // y fotos (del portafolio o subidas). Puro (zod), para probarlo con node.
 import { z } from "zod";
 
-export const WEBSITE_TEMPLATES = ["editorial", "documental", "retrato"] as const;
+export const WEBSITE_TEMPLATES = ["editorial", "documental", "retrato", "galeria", "bio", "tarjetas", "clasica", "romantica", "sol"] as const;
 export type WebsiteTemplate = (typeof WEBSITE_TEMPLATES)[number];
 
 export function isWebsiteTemplate(value: unknown): value is WebsiteTemplate {
@@ -26,6 +26,7 @@ export type WebsiteImage = z.infer<typeof WebsiteImageSchema>;
 export const MAX_HERO_IMAGES = 3;
 export const MAX_STATS = 3;
 export const MAX_TESTIMONIALS = 3;
+export const MAX_FAQ = 6;
 
 export const WebsiteContentSchema = z.object({
   hero: z
@@ -39,7 +40,7 @@ export const WebsiteContentSchema = z.object({
   about: z
     .object({
       show: z.boolean().prefault(true),
-      heading: bi(160),
+      heading: bi(300),
       body: bi(1200),
       image: WebsiteImageSchema.nullable().prefault(null),
       stats: z
@@ -61,6 +62,17 @@ export const WebsiteContentSchema = z.object({
     })
     .prefault({}),
   contact: z.object({ show: z.boolean().prefault(true), heading: bi(120), body: bi(400) }).prefault({}),
+  // Preguntas frecuentes: las escribe el fotógrafo (la IA no inventa respuestas).
+  faq: z
+    .object({
+      show: z.boolean().prefault(true),
+      heading: bi(80),
+      items: z
+        .array(z.object({ q: bi(160), a: bi(600) }))
+        .max(MAX_FAQ)
+        .prefault([]),
+    })
+    .prefault({}),
 });
 export type WebsiteContent = z.infer<typeof WebsiteContentSchema>;
 export type BiText = { es: string; en: string };

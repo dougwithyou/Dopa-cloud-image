@@ -36,7 +36,15 @@ export const publicMessages = {
       "privacy": "Privacidad",
       "people": "Personas",
       "price": "Precio",
-      "upToShort": "Hasta {count}"
+      "upToShort": "Hasta {count}",
+      "faqEyebrow": "Preguntas",
+      "faqHeading": "Dudas comunes",
+      "all": "Todo",
+      "menu": "Menú",
+      "followMe": "Sígueme",
+      "offerings": "Lo que hago",
+      "explore": "Ver mi trabajo",
+      "myWork": "Mis trabajos"
     },
     "portfolio": {
       "metaTitle": "Portafolio · {studio}",
@@ -319,7 +327,15 @@ export const publicMessages = {
       "privacy": "Privacy",
       "people": "People",
       "price": "Price",
-      "upToShort": "Up to {count}"
+      "upToShort": "Up to {count}",
+      "faqEyebrow": "FAQ",
+      "faqHeading": "Common questions",
+      "all": "All",
+      "menu": "Menu",
+      "followMe": "Follow me",
+      "offerings": "What I do",
+      "explore": "See my work",
+      "myWork": "My work"
     },
     "portfolio": {
       "metaTitle": "Portfolio · {studio}",

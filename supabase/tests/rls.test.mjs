@@ -1059,6 +1059,11 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
       "Sitio web: plantilla desconocida no entra",
       (await fails(`update public.studio_websites set template = 'otra' where creator_id = '${cA}'`)) !== null,
     );
+    for (const t of ["galeria", "bio", "tarjetas", "clasica", "romantica", "sol"]) {
+      await db.query(`update public.studio_websites set template = '${t}' where creator_id = '${cA}'`);
+    }
+    check("Sitio web: las plantillas nuevas se aceptan", (await db.query(`select template from public.studio_websites`)).rows[0]?.template === "sol");
+    await db.query(`update public.studio_websites set template = 'documental' where creator_id = '${cA}'`);
     check(
       "Sitio web: el contenido debe ser un objeto",
       (await fails(`update public.studio_websites set content = '[]' where creator_id = '${cA}'`)) !== null,

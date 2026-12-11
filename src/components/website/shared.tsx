@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { emphasisParts } from "@/lib/website/content";
+import { emphasisParts, pickBi, type BiText } from "@/lib/website/content";
 import type { ResolvedImage, WebsiteView } from "@/lib/website/server";
 import type { Translator } from "@/lib/public-i18n/core";
 import type { ContactLink } from "@/lib/landing/studio-home";
+import type { FilterSection } from "./PortfolioFilter";
 
 /** Lo que recibe cada plantilla. `preview`: vista previa del panel (sin enlaces vivos a otras páginas). */
 export type TemplateProps = { view: WebsiteView; t: Translator; preview?: boolean };
@@ -122,4 +123,78 @@ export function portfolioPhotos(view: WebsiteView, max: number) {
     }
   }
   return out;
+}
+
+/** Datos que usan todas las plantillas (en el idioma pedido) y qué secciones se ven. */
+export function siteData(view: WebsiteView) {
+  const c = view.content;
+  const tx = (value: BiText) => pickBi(view.locale, value);
+  const hero = c.hero.images.map((i) => view.image(i)).filter((v): v is ResolvedImage => v !== null);
+  const faq = c.faq.items.filter((i) => tx(i.q) && tx(i.a));
+  const testimonials = c.testimonials.items.filter((i) => tx(i.quote));
+  const hasPortfolio = view.portfolio.some((s) => s.photos.length > 0);
+  return {
+    c,
+    tx,
+    hero,
+    aboutImg: view.image(c.about.image),
+    faq,
+    testimonials,
+    show: {
+      about: c.about.show,
+      sessions: c.sessions.show && view.sessions.length > 0,
+      portfolio: c.portfolio.show && hasPortfolio,
+      testimonials: c.testimonials.show && testimonials.length > 0,
+      faq: c.faq.show && faq.length > 0,
+      contact: c.contact.show,
+    },
+  };
+}
+
+/** Iniciales del estudio (monograma cuando no hay logo). */
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** Preguntas frecuentes plegables (sin JavaScript). */
+export function FaqList({
+  items,
+  tx,
+  className,
+  itemClass = "border-t border-current/15",
+  qClass = "text-[14px] font-medium",
+  aClass = "pb-4 text-[13px] leading-relaxed opacity-75",
+}: {
+  items: { q: BiText; a: BiText }[];
+  tx: (v: BiText) => string;
+  className?: string;
+  itemClass?: string;
+  qClass?: string;
+  aClass?: string;
+}) {
+  return (
+    <div className={className}>
+      {items.map((item, i) => (
+        <details key={i} className={cn("group", itemClass)}>
+          <summary className={cn("flex cursor-pointer list-none items-start justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden", qClass)}>
+            <span>{tx(item.q)}</span>
+            <span aria-hidden className="mt-0.5 shrink-0 text-[18px] leading-none font-light transition group-open:rotate-45">+</span>
+          </summary>
+          <p className={aClass}>{tx(item.a)}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+/** Carpetas del portafolio para el filtro por pestañas (datos simples, aptos para el cliente). */
+export function filterSections(portfolio: WebsiteView["portfolio"]): FilterSection[] {
+  return portfolio
+    .filter((s) => s.photos.length)
+    .map((s) => ({ id: s.id, title: s.title, photos: s.photos.map((p) => ({ id: p.id, src: p.previewUrl, w: p.width, h: p.height })) }));
 }

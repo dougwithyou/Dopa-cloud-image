@@ -26,11 +26,24 @@ export const WEBSITE_PALETTES: WebsitePalette[] = [
   { key: "rosa", name: { es: "Rosa polvo", en: "Dusty rose" }, bg: "#fbf7f6", surface: "#f1e3e1", ink: "#241c1d", muted: "#7a696b", accent: "#b45f6b", onAccent: "#ffffff", dark: "#241c1d", onDark: "#f6ebea", line: "#e8d6d3" },
   { key: "terracota", name: { es: "Terracota", en: "Terracotta" }, bg: "#fbfaf8", surface: "#f1ece8", ink: "#26211f", muted: "#7b716b", accent: "#c4643f", onAccent: "#ffffff", dark: "#26211f", onDark: "#f5eee9", line: "#e6ddd7" },
   { key: "oliva", name: { es: "Oliva", en: "Olive" }, bg: "#f7f7f1", surface: "#e5e8d8", ink: "#1c1f15", muted: "#686d59", accent: "#5b6a2b", onAccent: "#ffffff", dark: "#1c1f15", onDark: "#eef0e3", line: "#d8dcc8" },
+  { key: "perla", name: { es: "Perla", en: "Pearl" }, bg: "#f3f3f2", surface: "#d9dadb", ink: "#1e1f21", muted: "#75777b", accent: "#8f8578", onAccent: "#ffffff", dark: "#a69d91", onDark: "#ffffff", line: "#dcdcdb" },
+  { key: "carmin", name: { es: "Carmín", en: "Carmine" }, bg: "#f3f1ee", surface: "#e7e3de", ink: "#1f1c1b", muted: "#6f6965", accent: "#8c1d2b", onAccent: "#ffffff", dark: "#8394a0", onDark: "#ffffff", line: "#ddd6cf" },
+  { key: "sol", name: { es: "Sol", en: "Sunshine" }, bg: "#ffffff", surface: "#ead98a", ink: "#3d0f22", muted: "#6e5560", accent: "#5a1630", onAccent: "#ffffff", dark: "#e3cd6c", onDark: "#3d0f22", line: "#efe3b0" },
   { key: "noche", name: { es: "Noche", en: "Night" }, bg: "#0f1012", surface: "#1b1d21", ink: "#f1f1ee", muted: "#9a9ca3", accent: "#e8e4da", onAccent: "#0f1012", dark: "#000000", onDark: "#f1f1ee", line: "#2b2e34" },
 ];
 
 /** Paleta con la que arranca cada plantilla (la de su referencia). */
-export const DEFAULT_PALETTE: Record<WebsiteTemplate, string> = { editorial: "salvia", documental: "mono", retrato: "terracota" };
+export const DEFAULT_PALETTE: Record<WebsiteTemplate, string> = {
+  editorial: "salvia",
+  documental: "mono",
+  retrato: "terracota",
+  galeria: "mono",
+  bio: "perla",
+  tarjetas: "noche",
+  clasica: "carmin",
+  romantica: "mono",
+  sol: "sol",
+};
 
 export function getWebsitePalette(key: string | null | undefined, template: WebsiteTemplate = "editorial"): WebsitePalette {
   return WEBSITE_PALETTES.find((p) => p.key === key) ?? WEBSITE_PALETTES.find((p) => p.key === DEFAULT_PALETTE[template])!;

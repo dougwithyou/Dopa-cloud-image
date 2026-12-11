@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emphasisParts, parseWebsiteContent, pickBi, portfolioImageIds, withDefaultImages } from "./content.ts";
+import { MAX_FAQ, WEBSITE_TEMPLATES, emphasisParts, parseWebsiteContent, pickBi, portfolioImageIds, withDefaultImages } from "./content.ts";
 import { DEFAULT_PALETTE, WEBSITE_PALETTES, getWebsitePalette, isWebsitePalette } from "./palettes.ts";
 import { WebsiteCopySchema, applyWebsiteCopy, parseWebsiteCopy, websiteUserMessage } from "./ai-shared.ts";
 import { RESERVED_LANDING_SLUGS, isLandingSlug } from "../landing/slug.ts";
@@ -111,4 +111,28 @@ test("el mensaje a la IA lleva la guía de la plantilla y las sesiones", () => {
   assert.match(msg, /Retrato/);
   assert.match(msg, /Bodas/);
   assert.match(msg, /Fotógrafo en Miami$/);
+});
+
+test("preguntas frecuentes: vacías por defecto, con tope y sin romper el resto", () => {
+  assert.equal(parseWebsiteContent({}).faq.items.length, 0);
+  const ok = parseWebsiteContent({ hero: { title: { es: "Hola" } }, faq: { items: [{ q: { es: "¿Cuánto dura?" }, a: { es: "Una hora." } }] } });
+  assert.equal(ok.faq.items[0].a.es, "Una hora.");
+  assert.equal(ok.faq.show, true);
+  const many = Array.from({ length: MAX_FAQ + 1 }, () => ({ q: { es: "q" }, a: { es: "a" } }));
+  assert.equal(parseWebsiteContent({ hero: { title: { es: "Hola" } }, faq: { items: many } }).hero.title.es, "");
+});
+
+test("el titular de 'sobre mí' admite una frase larga", () => {
+  const long = "a".repeat(280);
+  assert.equal(parseWebsiteContent({ about: { heading: { es: long } } }).about.heading.es, long);
+});
+
+test("cada plantilla tiene paleta por defecto y guía para la IA", () => {
+  assert.equal(WEBSITE_TEMPLATES.length, 9);
+  for (const t of WEBSITE_TEMPLATES) {
+    assert.ok(isWebsitePalette(DEFAULT_PALETTE[t]), t);
+    const msg = websiteUserMessage({ brief: "x", studioName: "Dopa", template: t, sessions: [], portfolioSections: [] });
+    assert.doesNotMatch(msg, /undefined/, t);
+  }
+  assert.equal(getWebsitePalette(null, "sol").key, "sol");
 });

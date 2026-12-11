@@ -7,6 +7,7 @@ import type { AiCredits } from "@/lib/ai-credits";
 import {
   MAX_HERO_IMAGES,
   MAX_STATS,
+  MAX_FAQ,
   MAX_TESTIMONIALS,
   WEBSITE_TEMPLATES,
   type BiText,
@@ -92,6 +93,7 @@ export function WebsiteEditor({
       ...content,
       about: { ...content.about, stats: content.about.stats.filter((s) => s.value.trim()) },
       testimonials: { ...content.testimonials, items: content.testimonials.items.filter((x) => x.name.trim()) },
+      faq: { ...content.faq, items: content.faq.items.filter((x) => (x.q.es || x.q.en).trim() && (x.a.es || x.a.en).trim()) },
     };
     const res = await saveWebsite({ template, palette, content: clean });
     if (res?.error) {
@@ -205,7 +207,7 @@ export function WebsiteEditor({
       </div>
     );
   };
-  const showToggle = (section: "about" | "sessions" | "portfolio" | "testimonials" | "contact") => (
+  const showToggle = (section: "about" | "sessions" | "portfolio" | "testimonials" | "contact" | "faq") => (
     <label className="flex items-center gap-2 text-sm font-medium">
       <input
         type="checkbox"
@@ -370,7 +372,7 @@ export function WebsiteEditor({
 
       <Card title={t.about.title} aside={showToggle("about")}>
         <div className="grid gap-4">
-          {text(["about", "heading"], t.about.heading, { max: 160, rows: 2 })}
+          {text(["about", "heading"], t.about.heading, { max: 300, rows: 3 })}
           {text(["about", "body"], t.about.body, { max: 1200, rows: 5 })}
         </div>
         <div className="space-y-2">
@@ -518,6 +520,49 @@ export function WebsiteEditor({
           {text(["contact", "heading"], t.contact.heading, { max: 120 })}
           {text(["contact", "body"], t.contact.body, { max: 400, rows: 2 })}
         </div>
+      </Card>
+
+      <Card title={t.faq.title} help={t.faq.help} aside={showToggle("faq")}>
+        {text(["faq", "heading"], t.faq.heading, { max: 80 })}
+        {content.faq.items.map((item, i) => {
+          const setItem = (key: "q" | "a", value: string) =>
+            edit((c) => ({ ...c, faq: { ...c.faq, items: c.faq.items.map((x, j) => (j === i ? { ...x, [key]: { ...x[key], [lang]: value } } : x)) } }));
+          const other = lang === "es" ? "en" : "es";
+          return (
+            <div key={i} className="space-y-2 rounded-2xl border border-black/5 p-3">
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <label className="label text-xs" htmlFor={`w-fq-${i}`}>
+                    {t.faq.q} <span className="font-normal text-neutral-400">· {lang.toUpperCase()}</span>
+                  </label>
+                  <input id={`w-fq-${i}`} className="input" maxLength={160} value={item.q[lang]} placeholder={item.q[other]} onChange={(e) => setItem("q", e.target.value)} />
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost px-3 text-sm text-red-600"
+                  onClick={() => edit((c) => ({ ...c, faq: { ...c.faq, items: c.faq.items.filter((_, j) => j !== i) } }))}
+                >
+                  {t.remove}
+                </button>
+              </div>
+              <div>
+                <label className="label text-xs" htmlFor={`w-fa-${i}`}>
+                  {t.faq.a} <span className="font-normal text-neutral-400">· {lang.toUpperCase()}</span>
+                </label>
+                <textarea id={`w-fa-${i}`} className="input" rows={3} maxLength={600} value={item.a[lang]} placeholder={item.a[other]} onChange={(e) => setItem("a", e.target.value)} />
+              </div>
+            </div>
+          );
+        })}
+        {content.faq.items.length < MAX_FAQ ? (
+          <button
+            type="button"
+            className="btn-ghost text-sm"
+            onClick={() => edit((c) => ({ ...c, faq: { ...c.faq, items: [...c.faq.items, { q: { es: "", en: "" }, a: { es: "", en: "" } }] } }))}
+          >
+            {t.faq.add}
+          </button>
+        ) : null}
       </Card>
 
       {picker ? (

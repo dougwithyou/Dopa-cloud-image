@@ -33,7 +33,7 @@ export type PortfolioSectionRow = {
 /** Sitio web del estudio: plantilla, paleta y contenido (JSON validado por la app). */
 export type StudioWebsiteRow = {
   creator_id: string;
-  template: "editorial" | "documental" | "retrato";
+  template: "editorial" | "documental" | "retrato" | "galeria" | "bio" | "tarjetas" | "clasica" | "romantica" | "sol";
   palette: string;
   content: Record<string, unknown>;
   published: boolean;
