@@ -2,7 +2,7 @@
 export const LANDING_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 
 /** Direcciones que ya usa la página del estudio: ninguna landing puede tomarlas. */
-export const RESERVED_LANDING_SLUGS = new Set(["portfolio"]);
+export const RESERVED_LANDING_SLUGS = new Set(["portfolio", "sesiones", "sessions"]);
 
 /** ¿Sirve como dirección de landing? (formato válido y no reservada). */
 export function isLandingSlug(slug: string): boolean {

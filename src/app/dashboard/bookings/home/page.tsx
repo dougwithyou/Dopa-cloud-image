@@ -29,7 +29,9 @@ export default async function StudioHomePage() {
     getAiCredits(creator),
     creator.booking_slug ? studioLinks(creator) : Promise.resolve(null),
   ]);
-  const url = links?.catalog ?? null;
+  // Con el sitio web publicado, la portada es el sitio y el catálogo queda en /sesiones.
+  const { data: site } = await supabase.from("studio_websites").select("published").maybeSingle();
+  const url = (site?.published ? links?.sessions : links?.catalog) ?? null;
   const list = pages ?? [];
   const defaults = {
     title_es: publicMessages.es.home.title,

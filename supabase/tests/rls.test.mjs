@@ -1048,5 +1048,46 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   check("Portafolio: borrar la carpeta borra sus fotos", (await db.query(`select count(*)::int n from public.portfolio_items`)).rows[0].n === 0);
 }
 
+// ---------------------------------------------------------------------------
+// Sitio web del estudio
+// ---------------------------------------------------------------------------
+{
+  await as(U.creatorA, async () => {
+    await db.query(`insert into public.studio_websites (creator_id, template, palette, content) values ('${cA}', 'documental', 'mono', '{"hero":{}}')`);
+    check("Sitio web: el dueño crea su sitio", (await db.query(`select template from public.studio_websites`)).rows[0]?.template === "documental");
+    check(
+      "Sitio web: plantilla desconocida no entra",
+      (await fails(`update public.studio_websites set template = 'otra' where creator_id = '${cA}'`)) !== null,
+    );
+    check(
+      "Sitio web: el contenido debe ser un objeto",
+      (await fails(`update public.studio_websites set content = '[]' where creator_id = '${cA}'`)) !== null,
+    );
+    check(
+      "Sitio web: el contenido tiene un tamaño máximo",
+      (await fails(`update public.studio_websites set content = jsonb_build_object('x', repeat('a', 70000)) where creator_id = '${cA}'`)) !== null,
+    );
+    check(
+      "Sitio web: no crea el sitio de otro estudio",
+      (await fails(`insert into public.studio_websites (creator_id) values ('${cB}')`)) !== null,
+    );
+    await db.query(`update public.studio_websites set published = true, published_at = now() where creator_id = '${cA}'`);
+    check("Sitio web: el dueño lo publica", (await db.query(`select published from public.studio_websites`)).rows[0]?.published === true);
+  });
+  await as(U.creatorB, async () => {
+    check("Sitio web: otro estudio no lo ve", (await db.query(`select * from public.studio_websites`)).rows.length === 0);
+    await db.query(`update public.studio_websites set published = false`);
+    await db.query(`delete from public.studio_websites`);
+  });
+  check(
+    "Sitio web: otro estudio no lo cambia ni lo borra",
+    (await db.query(`select published from public.studio_websites where creator_id = '${cA}'`)).rows[0]?.published === true,
+  );
+  await db.exec(`set role anon;`);
+  check("Sitio web: anon no lee", /permission denied/.test(await fails(`select * from public.studio_websites`)));
+  await db.exec(`reset role;`);
+  check("Créditos de IA: se acepta website_copy", (await fails(`insert into public.ai_usage (creator_id, feature) values ('${cA}', 'website_copy')`)) === null);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

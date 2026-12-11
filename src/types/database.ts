@@ -30,6 +30,18 @@ export type PortfolioSectionRow = {
   updated_at: string;
 };
 
+/** Sitio web del estudio: plantilla, paleta y contenido (JSON validado por la app). */
+export type StudioWebsiteRow = {
+  creator_id: string;
+  template: "editorial" | "documental" | "retrato";
+  palette: string;
+  content: Record<string, unknown>;
+  published: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 /** Foto del portafolio: copia de las versiones livianas de una foto de galería. */
 export type PortfolioItemRow = {
   id: string;
@@ -230,7 +242,7 @@ export type StripeEventRow = {
   processed_at: string | null;
 }
 
-export type AiFeature = "landing_copy" | "contract_draft" | "home_copy";
+export type AiFeature = "landing_copy" | "contract_draft" | "home_copy" | "website_copy";
 
 export type AiUsageRow = {
   id: string;
@@ -918,6 +930,7 @@ export type Database = {
       };
       portfolio_sections: SimpleTable<PortfolioSectionRow, "id" | "position" | "visible" | "created_at" | "updated_at">;
       portfolio_items: SimpleTable<PortfolioItemRow, "id" | "source_asset_id" | "position" | "created_at">;
+      studio_websites: SimpleTable<StudioWebsiteRow, "template" | "palette" | "content" | "published" | "published_at" | "created_at" | "updated_at">;
       platform_settings: SimpleTable<PlatformSettingRow, "updated_at">;
       referral_codes: SimpleTable<ReferralCodeRow, "kind" | "commission_percent" | "created_at">;
       waitlist_entries: SimpleTable<

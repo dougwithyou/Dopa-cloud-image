@@ -12,6 +12,7 @@ const TABS = [
   { href: "/dashboard/bookings/contracts", key: "contracts" },
   { href: "/dashboard/bookings/requests", key: "requests" },
   { href: "/dashboard/bookings/home", key: "home" },
+  { href: "/dashboard/bookings/website", key: "website" },
   { href: "/dashboard/bookings/portfolio", key: "portfolio" },
   { href: "/dashboard/bookings/landings", key: "landings" },
   { href: "/dashboard/bookings/extras", key: "extras" },

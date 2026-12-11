@@ -1,0 +1,114 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { emphasisParts, parseWebsiteContent, pickBi, portfolioImageIds, withDefaultImages } from "./content.ts";
+import { DEFAULT_PALETTE, WEBSITE_PALETTES, getWebsitePalette, isWebsitePalette } from "./palettes.ts";
+import { WebsiteCopySchema, applyWebsiteCopy, parseWebsiteCopy, websiteUserMessage } from "./ai-shared.ts";
+import { RESERVED_LANDING_SLUGS, isLandingSlug } from "../landing/slug.ts";
+
+const A = "11111111-1111-4111-8111-111111111111";
+const B = "22222222-2222-4222-8222-222222222222";
+const C = "33333333-3333-4333-8333-333333333333";
+const D = "44444444-4444-4444-8444-444444444444";
+
+test("el contenido vacío trae todas las secciones", () => {
+  const c = parseWebsiteContent({});
+  assert.equal(c.hero.title.es, "");
+  assert.equal(c.about.show, true);
+  assert.deepEqual(c.hero.images, []);
+  assert.equal(c.about.image, null);
+  assert.equal(c.testimonials.items.length, 0);
+});
+
+test("el contenido inválido no rompe: vuelve a empezar", () => {
+  const c = parseWebsiteContent({ hero: { title: { es: "x".repeat(500) } } });
+  assert.equal(c.hero.title.es, "");
+  assert.equal(parseWebsiteContent(null).contact.show, true);
+});
+
+test("una foto tiene una sola fuente", () => {
+  const bad = parseWebsiteContent({ about: { image: { p: A, u: "https://x.supabase.co/a.jpg" } } });
+  assert.equal(bad.about.image, null);
+  const good = parseWebsiteContent({ about: { image: { p: A } } });
+  assert.deepEqual(good.about.image, { p: A, x: 50, y: 50 });
+});
+
+test("pickBi usa el otro idioma si falta", () => {
+  assert.equal(pickBi("es", { es: "", en: "Hello" }), "Hello");
+  assert.equal(pickBi("en", { es: "Hola", en: "Hello" }), "Hello");
+  assert.equal(pickBi("es", { es: "Hola", en: "Hello" }), "Hola");
+});
+
+test("las fotos faltantes salen del portafolio sin repetirse", () => {
+  const c = parseWebsiteContent({ hero: { images: [{ p: B }] } });
+  const filled = withDefaultImages(c, [A, B, C, D]);
+  assert.deepEqual(filled.hero.images.map((i) => i.p), [B, A, C]);
+  assert.equal(filled.about.image?.p, D);
+  assert.deepEqual(portfolioImageIds(filled), [B, A, C, D]);
+  const none = withDefaultImages(parseWebsiteContent({}), []);
+  assert.equal(none.about.image, null);
+});
+
+test("énfasis con **palabra**", () => {
+  assert.deepEqual(emphasisParts("Historias **reales** de gente"), [
+    { text: "Historias ", em: false },
+    { text: "reales", em: true },
+    { text: " de gente", em: false },
+  ]);
+});
+
+test("paletas: claves únicas y una por defecto para cada plantilla", () => {
+  const keys = WEBSITE_PALETTES.map((p) => p.key);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const key of Object.values(DEFAULT_PALETTE)) assert.ok(isWebsitePalette(key));
+  assert.equal(getWebsitePalette("nada", "documental").key, "mono");
+  assert.equal(getWebsitePalette("niebla").key, "niebla");
+  for (const p of WEBSITE_PALETTES) assert.match(p.key, /^[a-z]{1,30}$/);
+});
+
+test("las landings no pueden llamarse como el catálogo de sesiones", () => {
+  for (const slug of ["sesiones", "sessions", "portfolio"]) {
+    assert.ok(RESERVED_LANDING_SLUGS.has(slug));
+    assert.equal(isLandingSlug(slug), false);
+  }
+});
+
+const COPY = {
+  hero_eyebrow_es: "Bienvenidos", hero_eyebrow_en: "Welcome",
+  hero_title_es: "Fotografío **historias** reales", hero_title_en: "I photograph real **stories**",
+  hero_lead_es: "Sin poses.", hero_lead_en: "No poses.",
+  about_heading_es: "Sobre mí", about_heading_en: "About me",
+  about_body_es: "Soy fotógrafo.", about_body_en: "I'm a photographer.",
+  stats: [{ value: "12", label_es: "años", label_en: "years" }],
+  sessions_heading_es: "Sesiones", sessions_heading_en: "Sessions", sessions_lead_es: "", sessions_lead_en: "",
+  portfolio_heading_es: "Trabajo", portfolio_heading_en: "Work", portfolio_lead_es: "", portfolio_lead_en: "",
+  contact_heading_es: "Hablemos", contact_heading_en: "Let's talk", contact_body_es: "", contact_body_en: "",
+};
+
+test("la respuesta de la IA se lee con o sin cerco de código", () => {
+  assert.equal(parseWebsiteCopy("```json\n" + JSON.stringify(COPY) + "\n```").hero_title_en, "I photograph real **stories**");
+  assert.throws(() => parseWebsiteCopy("sin json"));
+  assert.throws(() => parseWebsiteCopy(JSON.stringify({ ...COPY, hero_title_es: "" })));
+  assert.ok(WebsiteCopySchema.safeParse(COPY).success);
+});
+
+test("aplicar la IA cambia textos y deja fotos y testimonios", () => {
+  const base = parseWebsiteContent({
+    hero: { images: [{ p: A }] },
+    about: { show: false },
+    testimonials: { items: [{ name: "Ana", quote: { es: "Genial", en: "Great" } }] },
+  });
+  const next = applyWebsiteCopy(base, COPY);
+  assert.equal(next.hero.title.es, "Fotografío **historias** reales");
+  assert.deepEqual(next.hero.images, base.hero.images);
+  assert.equal(next.about.show, false);
+  assert.equal(next.about.stats[0].label.en, "years");
+  assert.equal(next.testimonials.items[0].name, "Ana");
+  assert.ok(parseWebsiteContent(next).hero.title.es, "el resultado sigue siendo contenido válido");
+});
+
+test("el mensaje a la IA lleva la guía de la plantilla y las sesiones", () => {
+  const msg = websiteUserMessage({ brief: "Fotógrafo en Miami", studioName: "Dopa", template: "retrato", sessions: ["Bodas"], portfolioSections: [] });
+  assert.match(msg, /Retrato/);
+  assert.match(msg, /Bodas/);
+  assert.match(msg, /Fotógrafo en Miami$/);
+});

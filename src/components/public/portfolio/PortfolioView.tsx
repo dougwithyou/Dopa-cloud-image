@@ -106,7 +106,7 @@ export async function PortfolioView({
           )}
         </Link>
         <span className="flex items-center gap-5 font-body text-[10px] uppercase tracking-[0.18em] [&_a]:border-ink/30">
-          <Link href={`/${slug}`} className="hidden hover:text-gold sm:inline">
+          <Link href={`/${slug}/sesiones`} className="hidden hover:text-gold sm:inline">
             {t('sessions')}
           </Link>
           <LocaleSwitch />
@@ -150,7 +150,7 @@ export async function PortfolioView({
         <span className="font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">{t('ctaEyebrow')}</span>
         <h2 className="mt-3 font-display text-[clamp(28px,4.5vw,44px)] font-black leading-[1.1]">{renderDuo(t('ctaTitle'))}</h2>
         <Link
-          href={`/${slug}`}
+          href={`/${slug}/sesiones`}
           className="mt-7 inline-block bg-clay px-7 py-4 font-body text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment transition-colors hover:bg-wine"
         >
           {t('cta')} →

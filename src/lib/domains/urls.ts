@@ -17,6 +17,8 @@ export type StudioLinks = {
   url(path: string): string;
   /** Catálogo de landings: la raíz de la dirección del estudio (o /{slug} en la app). */
   catalog: string;
+  /** Catálogo de sesiones siempre disponible (también cuando la portada es el sitio web). */
+  sessions: string;
   /** Landing de reservas: /{landing} en la dirección del estudio, /{slug}/{landing} en la app. */
   landing(landingSlug: string): string;
 };
@@ -31,7 +33,7 @@ export async function studioLinks(creator: { id: string; booking_slug: string | 
   const { origin, onStudioHost } = studioOrigin({ slug: creator.booking_slug, domain, root: studioRootDomain(), appBase: appUrl() });
   const url = (path: string) => `${origin}${path}`;
   const catalog = onStudioHost ? origin : url(`/${creator.booking_slug ?? "_"}`);
-  return { origin, onStudioHost, url, catalog, landing: (landingSlug) => `${catalog}/${landingSlug}` };
+  return { origin, onStudioHost, url, catalog, sessions: `${catalog}/sesiones`, landing: (landingSlug) => `${catalog}/${landingSlug}` };
 }
 
 /**
