@@ -9,10 +9,11 @@ import {
   MAX_STATS,
   MAX_FAQ,
   MAX_TESTIMONIALS,
-  WEBSITE_TEMPLATES,
+  KIND_TEMPLATES,
   type BiText,
   type WebsiteContent,
   type WebsiteImage,
+  type WebsiteKind,
   type WebsiteTemplate,
 } from "@/lib/website/content";
 import { DEFAULT_PALETTE, WEBSITE_PALETTES } from "@/lib/website/palettes";
@@ -22,6 +23,7 @@ import { CopyButton } from "@/components/copy-button";
 import { UploadButton } from "@/components/bookings/editor/upload-button";
 import { FocalPointPicker } from "@/components/bookings/editor/focal-point-picker";
 import { saveWebsite, setWebsitePublished } from "@/app/dashboard/bookings/website/actions";
+import { TemplateCard, websiteTemplateShot } from "@/components/bookings/template-picker";
 
 export type PortfolioPhoto = { id: string; section: string; url: string };
 type Lang = "es" | "en";
@@ -44,18 +46,21 @@ function Card({ title, help, children, aside }: { title: string; help?: string; 
 
 /** Editor del sitio web: plantilla, paleta, IA, textos por sección, fotos, vista previa y publicar. */
 export function WebsiteEditor({
+  kind,
   initial,
   portfolio,
   credits,
   siteUrl,
 }: {
+  kind: WebsiteKind;
   initial: { template: WebsiteTemplate; palette: string; content: WebsiteContent; published: boolean };
   portfolio: PortfolioPhoto[];
   credits: AiCredits;
   siteUrl: string | null;
 }) {
   const { t: all, locale } = useI18n();
-  const t = all.bookings.website;
+  // El bio-site usa sus propios textos de estado y publicación.
+  const t = kind === "bio" ? { ...all.bookings.website, ...all.bookings.website.bio } : all.bookings.website;
   const [template, setTemplate] = useState<WebsiteTemplate>(initial.template);
   const [palette, setPalette] = useState(initial.palette);
   const [content, setContent] = useState<WebsiteContent>(initial.content);
@@ -95,7 +100,7 @@ export function WebsiteEditor({
       testimonials: { ...content.testimonials, items: content.testimonials.items.filter((x) => x.name.trim()) },
       faq: { ...content.faq, items: content.faq.items.filter((x) => (x.q.es || x.q.en).trim() && (x.a.es || x.a.en).trim()) },
     };
-    const res = await saveWebsite({ template, palette, content: clean });
+    const res = await saveWebsite({ kind, template, palette, content: clean });
     if (res?.error) {
       setMessage({ ok: false, text: res.error });
       return false;
@@ -117,7 +122,7 @@ export function WebsiteEditor({
     if (!next && !window.confirm(t.confirmUnpublish)) return;
     run(async () => {
       if (next && dirty && !(await persist())) return;
-      const res = await setWebsitePublished(next);
+      const res = await setWebsitePublished(kind, next);
       if (res?.error) setMessage({ ok: false, text: res.error });
       else {
         setPublished(next);
@@ -262,36 +267,18 @@ export function WebsiteEditor({
 
       {/* Plantillas con capturas reales */}
       <Card title={t.templatesTitle} help={t.templatesHelp}>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {WEBSITE_TEMPLATES.map((key) => {
-            const active = key === template;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => chooseTemplate(key)}
-                className={`group overflow-hidden rounded-2xl border bg-white text-left transition ${active ? "border-neutral-950 ring-2 ring-neutral-950" : "border-black/10 hover:border-black/30"}`}
-              >
-                <div className="relative aspect-[4/5] overflow-hidden bg-neutral-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- captura estática de la plantilla */}
-                  <img
-                    src={`/website-templates/${key}-${locale === "en" ? "en" : "es"}.jpg`}
-                    alt={t.templates[key].name}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.02]"
-                  />
-                  {active ? (
-                    <span className="absolute top-2.5 left-2.5 rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-semibold text-white">✓ {t.selected}</span>
-                  ) : null}
-                </div>
-                <div className="p-3.5">
-                  <p className="font-semibold">{t.templates[key].name}</p>
-                  <p className="mt-0.5 text-sm text-neutral-500">{t.templates[key].desc}</p>
-                </div>
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup">
+          {KIND_TEMPLATES[kind].map((key) => (
+            <TemplateCard
+              key={key}
+              src={websiteTemplateShot(key, locale)}
+              name={t.templates[key].name}
+              desc={t.templates[key].desc}
+              active={key === template}
+              onClick={() => chooseTemplate(key)}
+              selectedLabel={t.selected}
+            />
+          ))}
         </div>
       </Card>
 
@@ -323,7 +310,7 @@ export function WebsiteEditor({
         </div>
       </Card>
 
-      <Preview template={template} palette={palette} version={previewVersion} dirty={dirty} />
+      <Preview kind={kind} template={template} palette={palette} version={previewVersion} dirty={dirty} />
 
       {/* IA */}
       <WebsiteAiCard
@@ -607,7 +594,7 @@ function getBiFrom(c: WebsiteContent, section: keyof WebsiteContent, key: string
 }
 
 /** Vista previa real (la misma página que verán los clientes), a escala. */
-function Preview({ template, palette, version, dirty }: { template: WebsiteTemplate; palette: string; version: number; dirty: boolean }) {
+function Preview({ kind, template, palette, version, dirty }: { kind: WebsiteKind; template: WebsiteTemplate; palette: string; version: number; dirty: boolean }) {
   const t = useI18n().t.bookings.website;
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const box = useRef<HTMLDivElement>(null);
@@ -620,7 +607,7 @@ function Preview({ template, palette, version, dirty }: { template: WebsiteTempl
     setWidth(el.clientWidth);
     return () => ro.disconnect();
   }, []);
-  const src = `/preview/website?template=${template}&palette=${palette}&v=${version}`;
+  const src = `/preview/website?kind=${kind}&template=${template}&palette=${palette}&v=${version}`;
   const frameW = device === "desktop" ? 1280 : 390;
   const frameH = device === "desktop" ? 800 : 780;
   const scale = width ? Math.min(1, width / frameW) : 0.5;

@@ -16,10 +16,7 @@ export function NewLandingForm({ linkPrefix }: { linkPrefix: string | null }) {
   const [touched, setTouched] = useState(false);
   return (
     <form action={action} className="space-y-4">
-      <div>
-        <span className="label">{l.template}</span>
-        <TemplatePicker name="template" value={template} onChange={setTemplate} />
-      </div>
+      <TemplatePicker name="template" value={template} onChange={setTemplate} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="headline">{l.headline}</label>

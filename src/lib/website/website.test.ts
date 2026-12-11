@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAX_FAQ, WEBSITE_TEMPLATES, emphasisParts, parseWebsiteContent, pickBi, portfolioImageIds, withDefaultImages } from "./content.ts";
+import { KIND_TEMPLATES, MAX_FAQ, WEBSITE_TEMPLATES, isWebsiteKind, emphasisParts, parseWebsiteContent, pickBi, portfolioImageIds, withDefaultImages } from "./content.ts";
 import { DEFAULT_PALETTE, WEBSITE_PALETTES, getWebsitePalette, isWebsitePalette } from "./palettes.ts";
 import { WebsiteCopySchema, applyWebsiteCopy, parseWebsiteCopy, websiteUserMessage } from "./ai-shared.ts";
 import { RESERVED_LANDING_SLUGS, isLandingSlug } from "../landing/slug.ts";
@@ -66,7 +66,7 @@ test("paletas: claves únicas y una por defecto para cada plantilla", () => {
 });
 
 test("las landings no pueden llamarse como el catálogo de sesiones", () => {
-  for (const slug of ["sesiones", "sessions", "portfolio"]) {
+  for (const slug of ["sesiones", "sessions", "portfolio", "bio"]) {
     assert.ok(RESERVED_LANDING_SLUGS.has(slug));
     assert.equal(isLandingSlug(slug), false);
   }
@@ -135,4 +135,12 @@ test("cada plantilla tiene paleta por defecto y guía para la IA", () => {
     assert.doesNotMatch(msg, /undefined/, t);
   }
   assert.equal(getWebsitePalette(null, "sol").key, "sol");
+});
+
+test("principal y bio-site ofrecen todas las plantillas, cada una una vez", () => {
+  for (const kind of ["main", "bio"] as const) {
+    assert.deepEqual([...KIND_TEMPLATES[kind]].sort(), [...WEBSITE_TEMPLATES].sort());
+  }
+  assert.equal(KIND_TEMPLATES.bio[0], "bio");
+  assert.ok(isWebsiteKind("bio") && isWebsiteKind("main") && !isWebsiteKind("blog"));
 });

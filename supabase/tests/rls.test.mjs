@@ -1064,6 +1064,18 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
     }
     check("Sitio web: las plantillas nuevas se aceptan", (await db.query(`select template from public.studio_websites`)).rows[0]?.template === "sol");
     await db.query(`update public.studio_websites set template = 'documental' where creator_id = '${cA}'`);
+    check("Sitio web: lo creado sin tipo es la página principal", (await db.query(`select kind from public.studio_websites`)).rows[0]?.kind === "main");
+    await db.query(`insert into public.studio_websites (creator_id, kind, template) values ('${cA}', 'bio', 'bio')`);
+    check("Sitio web: el bio-site convive con la principal", (await db.query(`select kind from public.studio_websites order by kind`)).rows.map((r) => r.kind).join() === "bio,main");
+    check(
+      "Sitio web: solo una página de cada tipo",
+      (await fails(`insert into public.studio_websites (creator_id, kind) values ('${cA}', 'bio')`)) !== null,
+    );
+    check(
+      "Sitio web: tipo desconocido no entra",
+      (await fails(`insert into public.studio_websites (creator_id, kind) values ('${cA}', 'blog')`)) !== null,
+    );
+    await db.query(`delete from public.studio_websites where kind = 'bio'`);
     check(
       "Sitio web: el contenido debe ser un objeto",
       (await fails(`update public.studio_websites set content = '[]' where creator_id = '${cA}'`)) !== null,

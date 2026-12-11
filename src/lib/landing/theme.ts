@@ -87,6 +87,42 @@ export const THEME_PRESETS: ThemePreset[] = [
     },
   },
   {
+    name: 'Rosé',
+    colors: {
+      ink: '#2e1a22',
+      parchment: '#f8eef0',
+      parchment_dim: '#efdde2',
+      clay: '#a8456a',
+      moss: '#7b6f80',
+      gold: '#c79a6b',
+      wine: '#5a2340',
+    },
+  },
+  {
+    name: 'Soft Linen',
+    colors: {
+      ink: '#262a30',
+      parchment: '#f4f5f3',
+      parchment_dim: '#e5e9e7',
+      clay: '#6f8499',
+      moss: '#7f978d',
+      gold: '#c2ab83',
+      wine: '#46546a',
+    },
+  },
+  {
+    name: 'Champagne',
+    colors: {
+      ink: '#2b2521',
+      parchment: '#f7f2ea',
+      parchment_dim: '#ece3d4',
+      clay: '#94744c',
+      moss: '#6f7564',
+      gold: '#c8a96a',
+      wine: '#3a3431',
+    },
+  },
+  {
     name: 'Christmas Eve',
     colors: {
       ink: '#1d2620',

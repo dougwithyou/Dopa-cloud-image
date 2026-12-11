@@ -2,13 +2,14 @@ import { requireCreator } from "@/lib/auth";
 import { getLocale } from "@/i18n/server";
 import { getTranslations } from "@/lib/public-i18n/server";
 import { loadWebsiteView } from "@/lib/website/server";
+import { isWebsiteKind } from "@/lib/website/content";
 import { StudioWebsite } from "@/components/website/StudioWebsite";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Preview", robots: { index: false, follow: false } };
 
-type Search = { searchParams: Promise<{ template?: string; palette?: string }> };
+type Search = { searchParams: Promise<{ kind?: string; template?: string; palette?: string }> };
 
 /**
  * Vista previa del sitio web para el fotógrafo (también dentro del panel):
@@ -17,9 +18,13 @@ type Search = { searchParams: Promise<{ template?: string; palette?: string }> }
  */
 export default async function WebsitePreviewPage({ searchParams }: Search) {
   const { supabase, creator } = await requireCreator();
-  const { template, palette } = await searchParams;
+  const { kind, template, palette } = await searchParams;
   const loc = await getLocale();
-  const { data: row } = await supabase.from("studio_websites").select("template, palette, content").maybeSingle();
+  const { data: row } = await supabase
+    .from("studio_websites")
+    .select("template, palette, content")
+    .eq("kind", isWebsiteKind(kind) ? kind : "main")
+    .maybeSingle();
   const studio = {
     id: creator.id,
     business_name: creator.business_name,

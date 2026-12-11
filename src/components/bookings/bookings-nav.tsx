@@ -11,10 +11,8 @@ const TABS = [
   { href: "/dashboard/bookings/orders", key: "orders" },
   { href: "/dashboard/bookings/contracts", key: "contracts" },
   { href: "/dashboard/bookings/requests", key: "requests" },
-  { href: "/dashboard/bookings/home", key: "home" },
-  { href: "/dashboard/bookings/website", key: "website" },
+  { href: "/dashboard/bookings/pages", key: "pages" },
   { href: "/dashboard/bookings/portfolio", key: "portfolio" },
-  { href: "/dashboard/bookings/landings", key: "landings" },
   { href: "/dashboard/bookings/extras", key: "extras" },
   { href: "/dashboard/bookings/discounts", key: "discounts" },
   { href: "/dashboard/bookings/availability", key: "availability" },
@@ -23,13 +21,17 @@ const TABS = [
   { href: "/dashboard/bookings/settings", key: "settings" },
 ] as const;
 
+const PAGE_EDITORS = ["/dashboard/bookings/home", "/dashboard/bookings/website", "/dashboard/bookings/landings"];
+
 /** Pestañas del módulo de Reservas (en varias filas en el teléfono). */
 export function BookingsNav() {
   const pathname = usePathname();
   const n = useI18n().t.bookings.nav;
-  // El detalle de una reserva y la reserva manual cuentan como Calendario.
+  // El detalle de una reserva y la reserva manual cuentan como Calendario;
+  // los editores de cada página (principal, bio-site, catálogo y reservas), como Páginas.
+  const path = PAGE_EDITORS.some((p) => pathname.startsWith(p)) ? "/dashboard/bookings/pages" : pathname;
   const current =
-    TABS.find((tab) => tab.href !== "/dashboard/bookings" && pathname.startsWith(tab.href))?.href ?? "/dashboard/bookings";
+    TABS.find((tab) => tab.href !== "/dashboard/bookings" && path.startsWith(tab.href))?.href ?? "/dashboard/bookings";
   return (
     <nav className="flex flex-wrap gap-1.5" aria-label={n.calendar}>
       {TABS.map((tab) => (

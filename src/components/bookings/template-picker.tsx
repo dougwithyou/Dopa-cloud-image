@@ -1,67 +1,78 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { DEFAULT_THEME_COLORS } from "@/lib/landing/theme";
 import { TEMPLATE_OPTIONS, type TemplateOption } from "@/lib/landing/templates";
 
-/** Miniatura de cómo se ve una plantilla (traída de Dopa Booking). */
-export function TemplateThumbnail({ option }: { option: TemplateOption }) {
-  const c = { ...DEFAULT_THEME_COLORS, ...option.theme };
+/** Captura real de una plantilla de página de reserva. */
+export const landingTemplateShot = (value: string, locale: string) => `/landing-templates/${value}-${locale === "en" ? "en" : "es"}.jpg`;
+/** Captura real de una plantilla de página principal o bio-site. */
+export const websiteTemplateShot = (key: string, locale: string) => `/website-templates/${key}-${locale === "en" ? "en" : "es"}.jpg`;
+
+/** Tarjeta de plantilla con su captura real (la misma para todos los tipos de página). */
+export function TemplateCard({
+  src,
+  name,
+  desc,
+  active,
+  onClick,
+  selectedLabel,
+}: {
+  src: string;
+  name: string;
+  desc?: string;
+  active: boolean;
+  onClick: () => void;
+  selectedLabel: string;
+}) {
   return (
-    <div aria-hidden className="relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-lg border border-black/5" style={{ background: c.parchment }}>
-      <div className="relative flex h-[52%] flex-col justify-end p-2" style={{ background: `linear-gradient(160deg, ${option.swatch[0]}, ${option.swatch[1]})` }}>
-        <div className="mb-1 h-[3px] w-1/4 rounded-full" style={{ background: c.gold }} />
-        <div className="mb-1 h-[6px] w-3/4 rounded-sm bg-white/90" />
-        <div className="mb-2 h-[6px] w-1/2 rounded-sm bg-white/90" />
-        <div className="h-[7px] w-[38%] rounded-sm" style={{ background: c.clay }} />
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={`group overflow-hidden rounded-2xl border bg-white text-left transition ${active ? "border-neutral-950 ring-2 ring-neutral-950" : "border-black/10 hover:border-black/30"}`}
+    >
+      <div className="relative aspect-[4/5] overflow-hidden bg-neutral-100">
+        {/* eslint-disable-next-line @next/next/no-img-element -- captura estática de la plantilla */}
+        <img src={src} alt={name} loading="lazy" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.02]" />
+        {active ? (
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-semibold text-white">✓ {selectedLabel}</span>
+        ) : null}
       </div>
-      <div className="px-2 pt-2">
-        <div className="mx-auto mb-1.5 h-[4px] w-1/2 rounded-sm" style={{ background: c.ink, opacity: 0.7 }} />
-        <div className="grid grid-cols-3 gap-1">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="aspect-square rounded-[2px]" style={{ background: i === 1 ? c.moss : c.parchment_dim }} />
-          ))}
-        </div>
+      <div className="p-3">
+        <p className="font-semibold">{name}</p>
+        {desc ? <p className="mt-0.5 text-sm text-neutral-500">{desc}</p> : null}
       </div>
-      <div className="mt-auto flex flex-col items-center gap-1 p-2" style={{ background: c.wine }}>
-        <div className="h-[4px] w-1/2 rounded-sm" style={{ background: c.gold }} />
-        <div className="h-[6px] w-1/3 rounded-sm" style={{ background: c.clay }} />
-      </div>
-      {option.decoration === "snow" ? (
-        <div className="pointer-events-none absolute inset-0">
-          {[[12, 8], [30, 22], [55, 6], [72, 30], [88, 14], [20, 40], [64, 46], [44, 34]].map(([left, top], i) => (
-            <span key={i} className="absolute h-[3px] w-[3px] rounded-full bg-white/90" style={{ left: `${left}%`, top: `${top}%` }} />
-          ))}
-        </div>
-      ) : null}
-    </div>
+    </button>
   );
 }
 
-/** Selector de plantilla con miniaturas. `name` lo incluye en formularios. */
-export function TemplatePicker({ value, onChange, name }: { value: string; onChange: (value: string) => void; name?: string }) {
-  const labels = useI18n().t.bookings.landings.templates;
+/** Miniatura de una plantilla de reserva (su captura real). */
+export function TemplateThumbnail({ option }: { option: TemplateOption }) {
+  const { locale } = useI18n();
   return (
-    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8" role="radiogroup">
+    // eslint-disable-next-line @next/next/no-img-element -- captura estática de la plantilla
+    <img src={landingTemplateShot(option.value, locale)} alt="" aria-hidden className="aspect-[3/4] w-full rounded-lg border border-black/5 object-cover object-top" />
+  );
+}
+
+/** Selector de plantilla de reserva con capturas reales. `name` lo incluye en formularios. */
+export function TemplatePicker({ value, onChange, name }: { value: string; onChange: (value: string) => void; name?: string }) {
+  const { t, locale } = useI18n();
+  const labels = t.bookings.landings.templates;
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" role="radiogroup">
       {name ? <input type="hidden" name={name} value={value} /> : null}
-      {TEMPLATE_OPTIONS.map((option) => {
-        const selected = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => onChange(option.value)}
-            className={`rounded-xl p-1.5 text-left transition ${selected ? "bg-neutral-950 text-white" : "bg-[#f4f4f7] hover:bg-neutral-200"}`}
-          >
-            <TemplateThumbnail option={option} />
-            <span className="mt-1.5 block truncate px-0.5 text-xs font-medium">
-              {labels[option.value as keyof typeof labels] ?? option.label}
-            </span>
-          </button>
-        );
-      })}
+      {TEMPLATE_OPTIONS.map((option) => (
+        <TemplateCard
+          key={option.value}
+          src={landingTemplateShot(option.value, locale)}
+          name={labels[option.value as keyof typeof labels] ?? option.label}
+          active={option.value === value}
+          onClick={() => onChange(option.value)}
+          selectedLabel={t.bookings.website.selected}
+        />
+      ))}
     </div>
   );
 }

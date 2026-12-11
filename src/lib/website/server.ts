@@ -6,7 +6,7 @@ import { contactLinks, type ContactLink } from "@/lib/landing/studio-home";
 import { loadCatalog, loadStudioHome, type PublicStudio } from "@/lib/bookings/public";
 import { loadPublicPortfolio, type PublicPortfolioSection } from "@/lib/portfolio/server";
 import type { StudioWebsiteRow } from "@/types/database";
-import { isWebsiteTemplate, parseWebsiteContent, portfolioImageIds, withDefaultImages, type WebsiteContent, type WebsiteImage, type WebsiteTemplate } from "./content";
+import { isWebsiteTemplate, type WebsiteKind, parseWebsiteContent, portfolioImageIds, withDefaultImages, type WebsiteContent, type WebsiteImage, type WebsiteTemplate } from "./content";
 import { getWebsitePalette, type WebsitePalette } from "./palettes";
 
 /** Foto lista para mostrar: URL y encuadre (object-position). */
@@ -35,20 +35,10 @@ export type WebsiteView = {
   contacts: ContactLink[];
 };
 
-/** Fila del sitio del estudio (service role; el panel usa su propio cliente con RLS). */
-export async function loadWebsiteRow(creatorId: string): Promise<StudioWebsiteRow | null> {
-  const { data } = await createAdminClient().from("studio_websites").select("*").eq("creator_id", creatorId).maybeSingle();
+/** Página del estudio (service role; el panel usa su propio cliente con RLS). */
+export async function loadWebsiteRow(creatorId: string, kind: WebsiteKind = "main"): Promise<StudioWebsiteRow | null> {
+  const { data } = await createAdminClient().from("studio_websites").select("*").eq("creator_id", creatorId).eq("kind", kind).maybeSingle();
   return data ?? null;
-}
-
-/** ¿El estudio tiene su sitio publicado? (decide qué se ve en la portada). */
-export async function hasPublishedWebsite(creatorId: string): Promise<boolean> {
-  const { data } = await createAdminClient()
-    .from("studio_websites")
-    .select("published")
-    .eq("creator_id", creatorId)
-    .maybeSingle();
-  return data?.published === true;
 }
 
 const money = (cents: number, currency: string, locale: string) =>

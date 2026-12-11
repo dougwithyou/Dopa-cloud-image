@@ -38,12 +38,12 @@ export type TemplateOption = {
 
 export const TEMPLATE_OPTIONS: TemplateOption[] = [
   { value: 'general', label: 'General', icon: 'camera', swatch: ['#9c4a2c', '#b8873b'] },
-  { value: 'couples', label: 'Couples', icon: 'heart', swatch: ['#4a2226', '#9c4a2c'] },
-  { value: 'family', label: 'Family', icon: 'users', swatch: ['#5b6b4d', '#b8873b'] },
-  { value: 'quinceanera', label: 'Quinceañera', icon: 'crown', swatch: ['#b8873b', '#4a2226'] },
-  { value: 'senior', label: 'Senior', icon: 'cap', swatch: ['#221c17', '#9c4a2c'] },
-  { value: 'newborn', label: 'Newborn', icon: 'baby', swatch: ['#e9e0d0', '#b8873b'] },
-  { value: 'engagement', label: 'Engagement', icon: 'gem', swatch: ['#4a2226', '#b8873b'] },
+  { value: 'couples', label: 'Couples', icon: 'heart', swatch: ['#4a2226', '#9c4a2c'], theme: getThemePreset('Blush Clay')?.colors },
+  { value: 'family', label: 'Family', icon: 'users', swatch: ['#5b6b4d', '#b8873b'], theme: getThemePreset('Spring Moss')?.colors },
+  { value: 'quinceanera', label: 'Quinceañera', icon: 'crown', swatch: ['#b8873b', '#4a2226'], theme: getThemePreset('Rosé')?.colors },
+  { value: 'senior', label: 'Senior', icon: 'cap', swatch: ['#221c17', '#9c4a2c'], theme: getThemePreset('Golden Hour')?.colors },
+  { value: 'newborn', label: 'Newborn', icon: 'baby', swatch: ['#e9e0d0', '#b8873b'], theme: getThemePreset('Soft Linen')?.colors },
+  { value: 'engagement', label: 'Engagement', icon: 'gem', swatch: ['#4a2226', '#b8873b'], theme: getThemePreset('Champagne')?.colors },
   {
     value: 'christmas',
     label: 'Christmas',

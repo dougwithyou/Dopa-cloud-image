@@ -9,6 +9,7 @@ import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { CatalogToggle, HomeEditor } from "@/components/bookings/home-editor";
 import { moveLanding } from "../landing-actions";
+import { BackLink } from "@/components/back-home";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -30,7 +31,7 @@ export default async function StudioHomePage() {
     creator.booking_slug ? studioLinks(creator) : Promise.resolve(null),
   ]);
   // Con el sitio web publicado, la portada es el sitio y el catálogo queda en /sesiones.
-  const { data: site } = await supabase.from("studio_websites").select("published").maybeSingle();
+  const { data: site } = await supabase.from("studio_websites").select("published").eq("kind", "main").maybeSingle();
   const url = (site?.published ? links?.sessions : links?.catalog) ?? null;
   const list = pages ?? [];
   const defaults = {
@@ -42,6 +43,7 @@ export default async function StudioHomePage() {
 
   return (
     <div className="space-y-6">
+      <BackLink href="/dashboard/bookings/pages">{t.bookings.pages.back}</BackLink>
       <div>
         <h1 className="dash-title">{h.title}</h1>
         <p className="mt-2 max-w-xl text-neutral-500">{h.help}</p>
@@ -122,7 +124,7 @@ export default async function StudioHomePage() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-neutral-500">{h.noLandings}</p>
-            <Link href="/dashboard/bookings/landings" className="btn-secondary">{h.newLanding}</Link>
+            <Link href="/dashboard/bookings/pages/new?kind=booking" className="btn-secondary">{h.newLanding}</Link>
           </div>
         )}
       </section>

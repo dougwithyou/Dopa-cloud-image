@@ -21,7 +21,7 @@ export default async function LandingEditorPage({ params }: { params: Promise<{ 
   if (!page) {
     return (
       <div className="space-y-4">
-        <BackLink href="/dashboard/bookings/landings">{t.bookings.editor.back}</BackLink>
+        <BackLink href="/dashboard/bookings/pages">{t.bookings.editor.back}</BackLink>
         <p className="text-neutral-500">{t.bookings.detail.notFound}</p>
       </div>
     );
@@ -36,7 +36,7 @@ export default async function LandingEditorPage({ params }: { params: Promise<{ 
   ]);
   return (
     <div className="space-y-6">
-      <BackLink href="/dashboard/bookings/landings">{t.bookings.editor.back}</BackLink>
+      <BackLink href="/dashboard/bookings/pages">{t.bookings.editor.back}</BackLink>
       <LandingEditor
         page={page}
         locations={locations ?? []}

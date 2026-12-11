@@ -33,6 +33,8 @@ export type PortfolioSectionRow = {
 /** Sitio web del estudio: plantilla, paleta y contenido (JSON validado por la app). */
 export type StudioWebsiteRow = {
   creator_id: string;
+  /** main: la portada del estudio · bio: el bio-site en /bio. */
+  kind: "main" | "bio";
   template: "editorial" | "documental" | "retrato" | "galeria" | "bio" | "tarjetas" | "clasica" | "romantica" | "sol";
   palette: string;
   content: Record<string, unknown>;
@@ -930,7 +932,7 @@ export type Database = {
       };
       portfolio_sections: SimpleTable<PortfolioSectionRow, "id" | "position" | "visible" | "created_at" | "updated_at">;
       portfolio_items: SimpleTable<PortfolioItemRow, "id" | "source_asset_id" | "position" | "created_at">;
-      studio_websites: SimpleTable<StudioWebsiteRow, "template" | "palette" | "content" | "published" | "published_at" | "created_at" | "updated_at">;
+      studio_websites: SimpleTable<StudioWebsiteRow, "kind" | "template" | "palette" | "content" | "published" | "published_at" | "created_at" | "updated_at">;
       platform_settings: SimpleTable<PlatformSettingRow, "updated_at">;
       referral_codes: SimpleTable<ReferralCodeRow, "kind" | "commission_percent" | "created_at">;
       waitlist_entries: SimpleTable<

@@ -5,6 +5,16 @@ import { z } from "zod";
 export const WEBSITE_TEMPLATES = ["editorial", "documental", "retrato", "galeria", "bio", "tarjetas", "clasica", "romantica", "sol"] as const;
 export type WebsiteTemplate = (typeof WEBSITE_TEMPLATES)[number];
 
+/** Tipo de página: main es la portada del estudio; bio, el bio-site en /bio. */
+export const WEBSITE_KINDS = ["main", "bio"] as const;
+export type WebsiteKind = (typeof WEBSITE_KINDS)[number];
+export const isWebsiteKind = (value: unknown): value is WebsiteKind => value === "main" || value === "bio";
+/** Plantillas que se muestran primero para cada tipo de página. */
+export const KIND_TEMPLATES: Record<WebsiteKind, readonly WebsiteTemplate[]> = {
+  main: ["editorial", "documental", "retrato", "galeria", "clasica", "romantica", "sol", "bio", "tarjetas"],
+  bio: ["bio", "tarjetas", "editorial", "documental", "retrato", "galeria", "clasica", "romantica", "sol"],
+};
+
 export function isWebsiteTemplate(value: unknown): value is WebsiteTemplate {
   return typeof value === "string" && (WEBSITE_TEMPLATES as readonly string[]).includes(value);
 }

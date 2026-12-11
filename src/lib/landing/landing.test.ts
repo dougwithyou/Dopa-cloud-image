@@ -46,3 +46,10 @@ test("dirección de landing: sin acentos ni espacios", () => {
   assert.equal(LANDING_SLUG.test("Con Espacios"), false);
   assert.equal(LANDING_SLUG.test("-mal"), false);
 });
+
+test("cada plantilla de reserva (menos General) trae su propia paleta", () => {
+  const themed = TEMPLATE_OPTIONS.filter((o) => o.value !== "general");
+  for (const o of themed) assert.ok(o.theme && Object.keys(o.theme).length === 7, o.value);
+  const looks = new Set(themed.map((o) => JSON.stringify(o.theme)));
+  assert.equal(looks.size, themed.length);
+});
