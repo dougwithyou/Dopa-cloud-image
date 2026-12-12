@@ -275,7 +275,7 @@ export const landing = defineMessages(
       },
       {
         q: "¿Cómo recibo el pago de las reservas?",
-        a: "Conectas tu cuenta de Stripe una vez. Tus clientes pagan con tarjeta y el dinero llega directo a tu cuenta; Stripe cobra su comisión por cada pago. En Starter se suma un 12 % por reserva; en Pro y Agencia, 0 %.",
+        a: "Conectas tu cuenta de Stripe una vez. Tus clientes pagan con tarjeta y el dinero llega directo a tu cuenta; Stripe cobra su comisión por cada pago. En Starter se suma un 2.1 % por cada pago (el anticipo y el saldo, cada uno por su lado); en Pro y Agencia, 0 %.",
       },
       {
         q: "¿Qué no incluye Starter?",
@@ -610,7 +610,7 @@ export const landing = defineMessages(
       },
       {
         q: "How do I get paid for bookings?",
-        a: "Connect your Stripe account once. Your clients pay by card and the money goes straight to your account; Stripe charges its fee per payment. Starter adds a 12% fee per booking; Pro and Agency, 0%.",
+        a: "Connect your Stripe account once. Your clients pay by card and the money goes straight to your account; Stripe charges its fee per payment. Starter adds 2.1% on each payment (deposit and balance, each on its own); Pro and Agency, 0%.",
       },
       {
         q: "What does Starter leave out?",

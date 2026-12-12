@@ -58,10 +58,19 @@ export const labels = defineMessages(
       firstCharges: (months: number, price: string) => `Tus primeros ${months} cobros: ${price}/mes (promoción).`,
       changeNote: "Si cambias de plan durante la promoción, el plan nuevo se cobra a su precio normal.",
     },
+    billing: {
+      label: "Forma de pago",
+      month: "Mensual",
+      year: "Anual",
+      save: "2 meses gratis",
+      perYear: "/año",
+      yearEquiv: (monthly: string) => `Equivale a ${monthly}/mes`,
+      yearNote: "Anual: pagas 10 meses y usas 12. No se combina con la promo de los primeros meses.",
+    },
     planHighlights: {
-      entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "12 % de comisión por reserva", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
+      entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "2.1 % + Stripe por cada pago", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
       medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales", "Tu propio dominio", "50 créditos de IA al mes"],
-      high: ["Todo lo de Pro", "1 TB de almacenamiento", "200 créditos de IA al mes", "Ideal para agencias y equipos"],
+      high: ["Todo lo de Pro", "2 TB de almacenamiento", "200 créditos de IA al mes", "Ideal para agencias y equipos"],
     },
   },
   {
@@ -121,10 +130,19 @@ export const labels = defineMessages(
       firstCharges: (months: number, price: string) => `Your first ${months} charges: ${price}/mo (promo).`,
       changeNote: "If you switch plans during the promo, the new plan is billed at its regular price.",
     },
+    billing: {
+      label: "Billing",
+      month: "Monthly",
+      year: "Yearly",
+      save: "2 months free",
+      perYear: "/yr",
+      yearEquiv: (monthly: string) => `Works out to ${monthly}/mo`,
+      yearNote: "Yearly: pay for 10 months, use 12. It doesn't combine with the first-months promo.",
+    },
     planHighlights: {
-      entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "12% fee per booking", "Card payments only", "10 AI credits a month"],
+      entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "2.1% + Stripe fee per payment", "Card payments only", "10 AI credits a month"],
       medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments", "Your own domain", "50 AI credits a month"],
-      high: ["Everything in Pro", "1 TB of storage", "200 AI credits a month", "Ideal for agencies and teams"],
+      high: ["Everything in Pro", "2 TB of storage", "200 AI credits a month", "Ideal for agencies and teams"],
     },
   },
 );

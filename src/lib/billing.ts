@@ -5,7 +5,7 @@ import { compCouponForTier, founderCouponForPlan, priceIdForPlan, promoCouponFor
 import { compCouponParams, trialDaysFor } from "@/lib/growth/program";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appUrl, portalGracePeriodDays } from "@/lib/env";
-import { PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
+import { PLANS, TRIAL_DAYS, type BillingInterval, type PlanId } from "@/lib/plans";
 import type { CreatorRow, SubscriptionStatus } from "@/types/database";
 import { isPlatformAdmin } from "@/lib/admin/data";
 
@@ -45,17 +45,24 @@ function compCovers(creator: CreatorRow, plan: PlanId): boolean {
  * creador ya tuvo una suscripción (p. ej. canceló y vuelve), no se vuelve a
  * regalar la prueba. Fundadores: precio de lanzamiento para siempre.
  * Embajadores activos: el plan gratis mientras participen.
+ * Plan anual: 10 meses del precio normal (2 meses gratis); no lleva la promo
+ * de los primeros meses, pero el fundador sí conserva su precio (cupón anual).
  */
 export async function createCheckoutSession(
   creator: CreatorRow,
   plan: PlanId,
   email: string | undefined,
+  interval: BillingInterval = "month",
 ): Promise<string> {
   const customer = await ensureCustomer(creator, email);
   const comp = compCovers(creator, plan) && creator.ambassador_tier ? await compCouponForTier(creator.ambassador_tier) : null;
   const [price, coupon] = await Promise.all([
-    priceIdForPlan(plan),
-    creator.founder ? founderCouponForPlan(plan) : promoCouponForPlan(plan),
+    priceIdForPlan(plan, interval),
+    creator.founder
+      ? founderCouponForPlan(plan, interval)
+      : interval === "month"
+        ? promoCouponForPlan(plan)
+        : Promise.resolve(null),
   ]);
   const trialEligible = !creator.stripe_subscription_id;
   const trialDays = trialDaysFor({ founder: creator.founder, referred: Boolean(creator.referred_by_code) }, TRIAL_DAYS);
@@ -67,7 +74,7 @@ export async function createCheckoutSession(
   // desde el inicio (si se pausa, vuelve el de fundador si lo es).
   const discounts = comp
     ? { discounts: [{ coupon: comp }] }
-    : trialEligible
+    : trialEligible || !coupon
       ? { allow_promotion_codes: true }
       : { discounts: [{ coupon }] };
   const session = await stripe().checkout.sessions.create({
@@ -87,11 +94,12 @@ export async function createCheckoutSession(
       metadata: {
         creator_id: creator.id,
         plan,
-        ...(trialEligible && !comp ? { promo_coupon: coupon } : { promo_applied: "1" }),
+        interval,
+        ...(trialEligible && !comp && coupon ? { promo_coupon: coupon } : { promo_applied: "1" }),
         ...(creator.founder ? { founder: "1" } : {}),
       },
     },
-    metadata: { creator_id: creator.id, plan },
+    metadata: { creator_id: creator.id, plan, interval },
     success_url: appUrl("/api/stripe/checkout/success?session_id={CHECKOUT_SESSION_ID}"),
     cancel_url: appUrl("/onboarding?checkout=canceled"),
   });
@@ -116,7 +124,8 @@ export async function setAmbassadorDiscount(creator: CreatorRow, active: boolean
     return;
   }
   if (!active) {
-    const founder = creator.founder ? await founderCouponForPlan(plan) : null;
+    const interval: BillingInterval = price?.recurring?.interval === "year" ? "year" : "month";
+    const founder = creator.founder ? await founderCouponForPlan(plan, interval) : null;
     await stripe().subscriptions.update(sub.id, { discounts: founder ? [{ coupon: founder }] : "" });
   }
 }

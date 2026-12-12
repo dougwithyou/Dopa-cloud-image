@@ -7,6 +7,15 @@ export const PLAN_IDS = ["entry", "medium", "high"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export const TRIAL_DAYS = 30;
+/** El plan anual cuesta 10 meses del precio mensual: 2 meses gratis. */
+export const ANNUAL_MONTHS_CHARGED = 10;
+
+export const BILLING_INTERVALS = ["month", "year"] as const;
+export type BillingInterval = (typeof BILLING_INTERVALS)[number];
+
+export function isBillingInterval(value: unknown): value is BillingInterval {
+  return typeof value === "string" && (BILLING_INTERVALS as readonly string[]).includes(value);
+}
 /** Cobros con precio de promoción después de la prueba gratis. */
 export const PROMO_MONTHS = 3;
 
@@ -31,10 +40,16 @@ export interface Plan {
   manualPayments: boolean;
   /** Dominio propio para galerías, portal y reservas (p. ej. galeria.estudio.com). */
   customDomain: boolean;
-  /** Comisión de la plataforma sobre cada venta de sesiones (reservas, facturas y extras). */
+  /**
+   * Comisión de la plataforma sobre cada pago de sesiones (anticipo, saldo,
+   * factura o extra). Si es mayor que 0 se suma además la comisión de Stripe
+   * de ese pago (ver platformFeeCents).
+   */
   bookingFeePercent: number;
-  /** lookup_key del precio normal en Stripe. */
+  /** lookup_key del precio normal (mensual) en Stripe. */
   lookupKey: string;
+  /** lookup_key del precio anual (ANNUAL_MONTHS_CHARGED meses) en Stripe. */
+  annualLookupKey: string;
   /** lookup_keys de precios anteriores (suscripciones viejas). */
   legacyLookupKeys: string[];
   /** Id fijo del cupón de promoción en Stripe. */
@@ -59,8 +74,9 @@ export const PLANS: Record<PlanId, Plan> = {
     landingLimit: 1,
     manualPayments: false,
     customDomain: false,
-    bookingFeePercent: 12,
+    bookingFeePercent: 2.1,
     lookupKey: "hidopa_entry_monthly_v2",
+    annualLookupKey: "hidopa_entry_yearly_v1",
     legacyLookupKeys: ["hidopa_entry_monthly_v1"],
     promoCouponId: "hidopa_promo_entry_v1",
     stripeProductId: "hidopa_cloud_entry",
@@ -80,6 +96,7 @@ export const PLANS: Record<PlanId, Plan> = {
     customDomain: true,
     bookingFeePercent: 0,
     lookupKey: "hidopa_medium_monthly_v2",
+    annualLookupKey: "hidopa_medium_yearly_v1",
     legacyLookupKeys: ["hidopa_medium_monthly_v1"],
     promoCouponId: "hidopa_promo_medium_v1",
     stripeProductId: "hidopa_cloud_medium",
@@ -92,13 +109,14 @@ export const PLANS: Record<PlanId, Plan> = {
     priceCents: 5999,
     promoPriceCents: 4999,
     currency: "usd",
-    storageBytes: 1 * TB,
+    storageBytes: 2 * TB,
     clientLimit: null,
     landingLimit: null,
     manualPayments: true,
     customDomain: true,
     bookingFeePercent: 0,
     lookupKey: "hidopa_high_monthly_v2",
+    annualLookupKey: "hidopa_high_yearly_v1",
     legacyLookupKeys: ["hidopa_high_monthly_v1"],
     promoCouponId: "hidopa_promo_high_v1",
     stripeProductId: "hidopa_cloud_high",
@@ -120,6 +138,21 @@ export function formatPrice(plan: Plan): string {
   return usd(plan.priceCents);
 }
 
+/** Precio del plan anual en centavos: 10 meses del precio normal. */
+export function annualPriceCents(plan: Plan): number {
+  return plan.priceCents * ANNUAL_MONTHS_CHARGED;
+}
+
+/** Precio anual, p. ej. "$79.90". */
+export function formatAnnualPrice(plan: Plan): string {
+  return usd(annualPriceCents(plan));
+}
+
+/** Lo que sale al mes pagando el año, p. ej. "$6.66" (redondeado hacia abajo). */
+export function formatAnnualMonthly(plan: Plan): string {
+  return usd(Math.floor(annualPriceCents(plan) / 12));
+}
+
 /** Precio de promoción, p. ej. "$4.99". */
 export function formatPromoPrice(plan: Plan): string {
   return usd(plan.promoPriceCents);
@@ -129,7 +162,7 @@ export function formatPromoPrice(plan: Plan): string {
 export function planFromLookupKey(key: string | null | undefined): PlanId | null {
   if (!key) return null;
   for (const plan of Object.values(PLANS)) {
-    if (plan.lookupKey === key || plan.legacyLookupKeys.includes(key)) return plan.id;
+    if (plan.lookupKey === key || plan.annualLookupKey === key || plan.legacyLookupKeys.includes(key)) return plan.id;
   }
   return null;
 }

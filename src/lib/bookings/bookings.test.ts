@@ -10,7 +10,7 @@ import {
   sessionMetadata,
   type ChargeCreator,
 } from "./charge.ts";
-import { applyDiscount, invoiceTotalCents, isDiscountUsable, platformFeeCents, quoteBooking } from "./pricing.ts";
+import { applyDiscount, invoiceTotalCents, isDiscountUsable, platformFeeCents, quoteBooking, stripeFeeCents } from "./pricing.ts";
 import { formatStudioTime, studioDateKey, studioDateTimeToIso } from "./time.ts";
 
 const connected: ChargeCreator = {
@@ -31,8 +31,9 @@ test("cargo con destino: transferencia y comisión de la plataforma", () => {
   const target = bookingChargeTarget(connected)!;
   const data = paymentIntentData(target, 15000, { metadata: { kind: "booking" } });
   assert.deepEqual(data.transfer_data, { destination: "acct_123" });
-  assert.equal(data.application_fee_amount, 750);
-  assert.equal(applicationFeeFor(target, 15000), 750);
+  // 5 % (750) + lo que cobra Stripe: 2.9 % (435) + 30¢.
+  assert.equal(data.application_fee_amount, 1215);
+  assert.equal(applicationFeeFor(target, 15000), 1215);
 });
 
 test("sin comisión no se envía application_fee_amount", () => {
@@ -94,10 +95,12 @@ test("código de descuento usable: activo, vigente y con usos", () => {
   assert.equal(isDiscountUsable({ ...base, max_uses: 2, times_used: 2 }), false);
 });
 
-test("comisión de plataforma acotada a 0–30 %", () => {
-  assert.equal(platformFeeCents(10000, 5), 500);
-  assert.equal(platformFeeCents(10000, 99), 3000);
+test("comisión de plataforma acotada a 0–30 %, más lo que cobra Stripe", () => {
+  assert.equal(platformFeeCents(10000, 5), 500 + 290 + 30);
+  assert.equal(platformFeeCents(10000, 99), 3000 + 290 + 30);
   assert.equal(platformFeeCents(10000, -1), 0);
+  assert.equal(platformFeeCents(10000, 0), 0);
+  assert.equal(platformFeeCents(20, 2.1), 20); // nunca más que el pago
   assert.equal(invoiceTotalCents([{ description: "a", quantity: 2, unit_cents: 1000 }], 500), 1500);
 });
 
@@ -141,7 +144,7 @@ test("sesión de reserva con Connect: líneas, destino, comisión y metadata", (
   assert.equal(p.line_items?.[1].quantity, 2);
   assert.equal(p.line_items?.[2].price_data?.product_data?.name, "Álbum");
   assert.deepEqual(p.payment_intent_data?.transfer_data, { destination: "acct_123" });
-  assert.equal(p.payment_intent_data?.application_fee_amount, Math.floor(quote.totalCents * 0.05));
+  assert.equal(p.payment_intent_data?.application_fee_amount, platformFeeCents(quote.totalCents, 5));
   assert.equal(p.metadata?.app, "hi-dopa-cloud");
   assert.equal(p.metadata?.kind, "booking");
   assert.equal(p.metadata?.bookingId, "b1");
@@ -170,7 +173,7 @@ test("sesión de extras y de factura llevan su tipo y destino", () => {
     extras: [{ product, quantity: 2, amountCents: 9000 }], orderIds: ["o1"], successUrl: "s", cancelUrl: "c",
   });
   assert.equal(u.metadata?.kind, "booking_upsell");
-  assert.equal(u.payment_intent_data?.application_fee_amount, 450);
+  assert.equal(u.payment_intent_data?.application_fee_amount, 450 + 261 + 30);
   const inv = invoiceSessionParams({
     target: { mode: "direct" },
     invoice: {
@@ -255,4 +258,13 @@ test("carritos abandonados: ventana de 45 min a 48 h, vencidos, uno por estudio 
   assert.equal(a.latest.id, "a2");
   assert.equal(a.earliest.id, "a1");
   assert.equal(a.holds.length, 2);
+});
+
+test("Starter: 2.1 % + Stripe en cada pago (anticipo y saldo por separado)", () => {
+  // Anticipo de $50: 2.1 % = $1.05; Stripe 2.9 % + 30¢ = $1.75.
+  assert.equal(platformFeeCents(5000, 2.1), 105 + 175);
+  // Saldo de $250: 2.1 % = $5.25; Stripe = $7.55.
+  assert.equal(platformFeeCents(25000, 2.1), 525 + 755);
+  assert.equal(stripeFeeCents(5000), 175);
+  assert.equal(stripeFeeCents(0), 0);
 });

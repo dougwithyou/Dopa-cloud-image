@@ -5,7 +5,7 @@ import { PLANS, PROMO_MONTHS, TRIAL_AI_CREDITS, TRIAL_DAYS } from "./plans.ts";
  * fondo (precios, comisiones, proveedores), sube LEGAL_VERSION: queda guardada
  * en la cuenta de cada fotógrafo que acepta al registrarse.
  */
-export const LEGAL_VERSION = "2026-12-03";
+export const LEGAL_VERSION = "2026-12-12";
 
 /** Correo de contacto para temas legales y de privacidad (debe poder recibir correo). */
 export const LEGAL_EMAIL = "hola@hidopacloud.com";

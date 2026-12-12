@@ -1,6 +1,6 @@
 // Programa de crecimiento: lista de espera, fundadores, embajadores y referidos.
 // Funciones puras (solo importa plans.ts), probadas con node.
-import { PLANS, PLAN_IDS, type Plan, type PlanId } from "../plans.ts";
+import { ANNUAL_MONTHS_CHARGED, PLANS, PLAN_IDS, type Plan, type PlanId } from "../plans.ts";
 
 /** Fundadores (entran desde la lista de espera): prueba más larga. */
 export const FOUNDER_TRIAL_DAYS = 60;
@@ -46,6 +46,23 @@ export function founderCouponParams(plan: Plan) {
     duration: "forever" as const,
     applies_to: { products: [plan.stripeProductId] },
     metadata: { plan_id: plan.id, kind: "founder" },
+  };
+}
+
+/**
+ * Fundadores con plan anual: el año a 10 meses del precio de fundador (el
+ * descuento de un mes de fundador por cada mes que se cobra). Cupón propio
+ * porque un descuento fijo se aplica una vez por factura.
+ */
+export function founderAnnualCouponParams(plan: Plan) {
+  return {
+    id: `hidopa_founder_${plan.id}_yearly_v1`,
+    name: `Fundador ${plan.name} anual`,
+    amount_off: (plan.priceCents - plan.promoPriceCents) * ANNUAL_MONTHS_CHARGED,
+    currency: plan.currency,
+    duration: "forever" as const,
+    applies_to: { products: [plan.stripeProductId] },
+    metadata: { plan_id: plan.id, kind: "founder", interval: "year" },
   };
 }
 

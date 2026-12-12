@@ -93,10 +93,29 @@ export function quoteBooking(params: {
   };
 }
 
-/** Comisión de la plataforma en centavos (redondeada hacia abajo, nunca más que el total). */
+/** Comisión estándar de Stripe por pago con tarjeta: 2.9 % + 30¢. */
+export const STRIPE_FEE_PERCENT = 2.9;
+export const STRIPE_FEE_FIXED_CENTS = 30;
+
+/** Lo que cobra Stripe por un pago (estimado con la tarifa estándar). */
+export function stripeFeeCents(totalCents: number): number {
+  if (totalCents <= 0) return 0;
+  return Math.round((totalCents * STRIPE_FEE_PERCENT) / 100) + STRIPE_FEE_FIXED_CENTS;
+}
+
+/**
+ * Comisión de la plataforma en centavos sobre UN pago (anticipo, saldo,
+ * factura o extra; cada uno cobra la suya). Con cargo con destino Stripe le
+ * cobra su comisión a la plataforma, así que en los planes con comisión
+ * (Starter: 2.1 %) se suma lo que cobra Stripe: la plataforma se queda con su
+ * porcentaje y el fotógrafo paga además la comisión de Stripe. Nunca más que
+ * el pago.
+ */
 export function platformFeeCents(totalCents: number, feePercent: number): number {
   const pct = Math.min(30, Math.max(0, Number(feePercent) || 0));
-  return Math.min(totalCents, Math.max(0, Math.floor((totalCents * pct) / 100)));
+  if (pct === 0 || totalCents <= 0) return 0;
+  const own = Math.floor((totalCents * pct) / 100);
+  return Math.min(totalCents, own + stripeFeeCents(totalCents));
 }
 
 // ---------------------------------------------------------------------------

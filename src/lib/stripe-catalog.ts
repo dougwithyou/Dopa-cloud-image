@@ -2,8 +2,8 @@ import "server-only";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { APP_NAME } from "@/lib/env";
-import { PLANS, PLAN_IDS, promoCouponParams, type Plan, type PlanId } from "@/lib/plans";
-import { compCouponParams, founderCouponParams, type AmbassadorTier } from "@/lib/growth/program";
+import { PLANS, PLAN_IDS, annualPriceCents, promoCouponParams, type BillingInterval, type Plan, type PlanId } from "@/lib/plans";
+import { compCouponParams, founderAnnualCouponParams, founderCouponParams, type AmbassadorTier } from "@/lib/growth/program";
 
 /**
  * Catálogo de suscripciones en Stripe a partir de src/lib/plans.ts: producto,
@@ -14,6 +14,7 @@ import { compCouponParams, founderCouponParams, type AmbassadorTier } from "@/li
 export interface CatalogEntry {
   productId: string;
   priceId: string;
+  annualPriceId: string;
   couponId: string;
 }
 
@@ -34,8 +35,12 @@ async function buildCatalog(): Promise<Record<PlanId, CatalogEntry>> {
     PLAN_IDS.map(async (id) => {
       const plan = PLANS[id];
       const product = await ensureProduct(plan);
-      const [price, couponId] = await Promise.all([ensurePrice(plan, product.id), ensureCoupon(plan)]);
-      return [id, { productId: product.id, priceId: price.id, couponId }] as const;
+      const [price, annual, couponId] = await Promise.all([
+        ensurePrice(plan, product.id, "month"),
+        ensurePrice(plan, product.id, "year"),
+        ensureCoupon(plan),
+      ]);
+      return [id, { productId: product.id, priceId: price.id, annualPriceId: annual.id, couponId }] as const;
     }),
   );
   const result = Object.fromEntries(entries) as Record<PlanId, CatalogEntry>;
@@ -61,14 +66,16 @@ async function ensureProduct(plan: Plan): Promise<Stripe.Product> {
   }
 }
 
-async function ensurePrice(plan: Plan, productId: string): Promise<Stripe.Price> {
-  const found = await stripe().prices.list({ lookup_keys: [plan.lookupKey], active: true, limit: 1 });
+async function ensurePrice(plan: Plan, productId: string, interval: BillingInterval): Promise<Stripe.Price> {
+  const lookupKey = interval === "year" ? plan.annualLookupKey : plan.lookupKey;
+  const amount = interval === "year" ? annualPriceCents(plan) : plan.priceCents;
+  const found = await stripe().prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
   const current = found.data[0];
   if (
     current &&
-    current.unit_amount === plan.priceCents &&
+    current.unit_amount === amount &&
     current.currency === plan.currency &&
-    current.recurring?.interval === "month" &&
+    current.recurring?.interval === interval &&
     current.product === productId
   ) {
     return current;
@@ -77,15 +84,16 @@ async function ensurePrice(plan: Plan, productId: string): Promise<Stripe.Price>
     {
       product: productId,
       currency: plan.currency,
-      unit_amount: plan.priceCents,
-      recurring: { interval: "month" },
-      lookup_key: plan.lookupKey,
+      unit_amount: amount,
+      recurring: { interval },
+      lookup_key: lookupKey,
       transfer_lookup_key: true,
-      metadata: { plan_id: plan.id },
+      metadata: { plan_id: plan.id, interval },
     },
-    { idempotencyKey: `price-${plan.lookupKey}-${plan.priceCents}` },
+    { idempotencyKey: `price-${lookupKey}-${amount}` },
   );
-  await stripe().products.update(productId, { default_price: price.id });
+  // El precio mensual sigue siendo el principal del producto.
+  if (interval === "month") await stripe().products.update(productId, { default_price: price.id });
   return price;
 }
 
@@ -105,25 +113,31 @@ async function ensureCoupon(plan: Plan): Promise<string> {
   }
 }
 
-/** El portal ofrece cambiar entre los precios normales actuales. */
+/** El portal ofrece cambiar entre los precios actuales, mensuales y anuales. */
 async function syncPortalPrices(entries: Record<PlanId, CatalogEntry>): Promise<void> {
   const id = process.env.STRIPE_PORTAL_CONFIGURATION_ID;
   if (!id) return;
-  const wanted = PLAN_IDS.map((plan) => ({ product: entries[plan].productId, prices: [entries[plan].priceId] }));
+  const wanted = PLAN_IDS.map((plan) => ({
+    product: entries[plan].productId,
+    prices: [entries[plan].priceId, entries[plan].annualPriceId],
+  }));
   const config = await stripe().billingPortal.configurations.retrieve(id);
   const current = config.features.subscription_update.products ?? [];
   const same =
     current.length === wanted.length &&
-    wanted.every((w) => current.some((c) => c.product === w.product && c.prices.length === 1 && c.prices[0] === w.prices[0]));
+    wanted.every((w) =>
+      current.some((c) => c.product === w.product && c.prices.length === w.prices.length && w.prices.every((p) => c.prices.includes(p))),
+    );
   if (same) return;
   await stripe().billingPortal.configurations.update(id, {
     features: { subscription_update: { enabled: true, products: wanted } },
   });
 }
 
-/** Id del precio normal de un plan. */
-export async function priceIdForPlan(plan: PlanId): Promise<string> {
-  return (await ensureBillingCatalog())[plan].priceId;
+/** Id del precio de un plan: mensual (normal) o anual. */
+export async function priceIdForPlan(plan: PlanId, interval: BillingInterval = "month"): Promise<string> {
+  const entry = (await ensureBillingCatalog())[plan];
+  return interval === "year" ? entry.annualPriceId : entry.priceId;
 }
 
 /** Id del cupón de promoción de un plan. */
@@ -158,9 +172,9 @@ function ensureFixedCoupon(params: Stripe.CouponCreateParams & { id: string }): 
   return pending;
 }
 
-/** Cupón de fundador del plan: el precio de promoción para siempre. */
-export function founderCouponForPlan(plan: PlanId): Promise<string> {
-  return ensureFixedCoupon(founderCouponParams(PLANS[plan]));
+/** Cupón de fundador del plan: el precio de promoción para siempre (mensual o anual). */
+export function founderCouponForPlan(plan: PlanId, interval: BillingInterval = "month"): Promise<string> {
+  return ensureFixedCoupon(interval === "year" ? founderAnnualCouponParams(PLANS[plan]) : founderCouponParams(PLANS[plan]));
 }
 
 /** Cupón de embajador o educador: 100 % mientras esté activo. */

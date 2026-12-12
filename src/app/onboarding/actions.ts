@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireUser, getCreator } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createCheckoutSession } from "@/lib/billing";
-import { PLAN_IDS } from "@/lib/plans";
+import { PLAN_IDS, isBillingInterval } from "@/lib/plans";
 import { hasSubscription } from "@/lib/subscription";
 import { getI18n } from "@/i18n/server";
 import { applyGrowthOnCreate, onboardingEligibility } from "@/lib/growth/server";
@@ -55,7 +55,8 @@ export async function startTrial(_prev: OnboardingState, formData: FormData): Pr
 
   let url: string;
   try {
-    url = await createCheckoutSession(creator, parsed.data.plan, user.email);
+    const interval = formData.get("interval");
+    url = await createCheckoutSession(creator, parsed.data.plan, user.email, isBillingInterval(interval) ? interval : "month");
   } catch (err) {
     console.error("[onboarding] checkout", err);
     return { error: o.errCheckout };

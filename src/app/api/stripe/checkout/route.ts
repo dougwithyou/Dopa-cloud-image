@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCreatorContext } from "@/lib/auth";
 import { createCheckoutSession } from "@/lib/billing";
-import { isPlanId } from "@/lib/plans";
+import { isBillingInterval, isPlanId } from "@/lib/plans";
 import { appUrl } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
 /**
- * POST (formulario) con `plan`. Crea una sesión de Stripe Checkout y redirige.
+ * POST (formulario) con `plan` e `interval` (month | year). Crea una sesión de Stripe Checkout y redirige.
  * Usado desde /dashboard/billing para volver a suscribirse tras cancelar.
  * El alta inicial pasa por la Server Action de /onboarding.
  */
@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.redirect(appUrl("/dashboard/billing?notice=use-portal"), 303);
   }
 
-  const url = await createCheckoutSession(creator, plan, ctx.user.email);
+  const interval = form.get("interval");
+  const url = await createCheckoutSession(creator, plan, ctx.user.email, isBillingInterval(interval) ? interval : "month");
   return NextResponse.redirect(url, 303);
 }

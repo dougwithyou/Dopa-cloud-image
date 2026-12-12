@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getSession, homePathFor } from "@/lib/auth";
 import { APP_NAME, portalGracePeriodDays } from "@/lib/env";
 import { dashFont } from "@/lib/fonts";
-import { PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
+import { PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatAnnualMonthly, formatAnnualPrice, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
+import { BillingIntervalToggle } from "@/components/billing-interval-toggle";
 import { Folder, type FolderColor } from "@/components/dashboard/folder";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
@@ -74,6 +75,10 @@ const FEATURE_CARDS = [
 ] as const;
 
 const AUDIENCE_SHOTS = [1, 8, 9];
+
+/** Precio visible solo con Mensual / solo con Anual (selector de la sección Precios). */
+const PRICE_MONTHLY = "group-has-[#pricing-interval-year:checked]/billing:hidden";
+const PRICE_YEARLY = "hidden group-has-[#pricing-interval-year:checked]/billing:block";
 
 const PLAN_COLOR: Record<PlanId, FolderColor> = { entry: "gray", medium: "yellow", high: "blue" };
 
@@ -659,7 +664,7 @@ export default async function Home() {
         </section>
 
         {/* Precios */}
-        <section id="precios" className="scroll-mt-24 rounded-[36px] bg-white px-5 py-10 sm:px-10 sm:py-14">
+        <section id="precios" className="group/billing scroll-mt-24 rounded-[36px] bg-white px-5 py-10 sm:px-10 sm:py-14">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="dash-title">
               {L.pricing.title}<sup>({PLAN_IDS.length})</sup>
@@ -667,6 +672,9 @@ export default async function Home() {
             <p className="max-w-sm text-neutral-500">
               {L.pricing.lead(TRIAL_DAYS, PROMO_MONTHS)}
             </p>
+          </div>
+          <div className="mt-8">
+            <BillingIntervalToggle id="pricing-interval" />
           </div>
           <div className="mt-10 grid gap-x-5 gap-y-8 md:grid-cols-3">
             {PLAN_IDS.map((id) => {
@@ -680,15 +688,27 @@ export default async function Home() {
                   <div className="flex h-full flex-col px-6 pt-3 pb-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-lg font-semibold">{t.labels.planName[id]}</p>
-                      <span className="rounded-full bg-black px-3 py-1 text-xs font-medium text-white">
+                      <span className={`rounded-full bg-black px-3 py-1 text-xs font-medium text-white ${PRICE_MONTHLY}`}>
                         {t.labels.planPromo.badge(PROMO_MONTHS)}
                       </span>
+                      <span className={`rounded-full bg-black px-3 py-1 text-xs font-medium text-white ${PRICE_YEARLY}`}>
+                        {t.labels.billing.save}
+                      </span>
                     </div>
-                    <p className="mt-2 text-5xl tracking-[-0.04em]">
-                      {formatPromoPrice(plan)}
-                      <span className="text-base tracking-normal text-black/55">{L.pricing.perMonth}</span>
-                    </p>
-                    <p className="mt-1 text-sm text-black/60">{t.labels.planPromo.then(formatPrice(plan))}</p>
+                    <div className={PRICE_MONTHLY}>
+                      <p className="mt-2 text-5xl tracking-[-0.04em]">
+                        {formatPromoPrice(plan)}
+                        <span className="text-base tracking-normal text-black/55">{L.pricing.perMonth}</span>
+                      </p>
+                      <p className="mt-1 text-sm text-black/60">{t.labels.planPromo.then(formatPrice(plan))}</p>
+                    </div>
+                    <div className={PRICE_YEARLY}>
+                      <p className="mt-2 text-5xl tracking-[-0.04em]">
+                        {formatAnnualPrice(plan)}
+                        <span className="text-base tracking-normal text-black/55">{t.labels.billing.perYear}</span>
+                      </p>
+                      <p className="mt-1 text-sm text-black/60">{t.labels.billing.yearEquiv(formatAnnualMonthly(plan))}</p>
+                    </div>
                     <div className="folder-dots mt-5" />
                     <ul className="mt-5 space-y-2.5 text-sm">
                       {[...t.labels.planHighlights[id], L.pricing.trial(TRIAL_DAYS)].map((h) => (
@@ -708,9 +728,10 @@ export default async function Home() {
               );
             })}
           </div>
-          <p className="mt-8 text-sm text-neutral-500">
+          <p className={`mt-8 text-sm text-neutral-500 ${PRICE_MONTHLY}`}>
             {t.labels.planPromo.note(TRIAL_DAYS, PROMO_MONTHS)} {t.labels.planPromo.changeNote}
           </p>
+          <p className={`mt-8 text-sm text-neutral-500 ${PRICE_YEARLY}`}>{t.labels.billing.yearNote}</p>
           {waitlist ? (
             <>
               <p className="mx-auto mt-3 w-fit rounded-full bg-dash-yellow-soft px-4 py-2 text-sm">{G.founderNote}</p>

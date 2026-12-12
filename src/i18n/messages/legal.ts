@@ -47,7 +47,7 @@ export const legal = defineMessages(
           id: "planes",
           title: "3. Prueba gratis, planes y cobros",
           paragraphs: [
-            `La prueba gratis dura ${f.trialDays} días y pide una tarjeta. No cobramos nada durante la prueba. Si no cancelas antes de que termine, empieza tu suscripción mensual en el plan que elegiste.`,
+            `La prueba gratis dura ${f.trialDays} días y pide una tarjeta. No cobramos nada durante la prueba. Si no cancelas antes de que termine, empieza tu suscripción en el plan y la modalidad que elegiste (mensual, o anual con 2 meses gratis).`,
             `Los primeros ${f.promoMonths} cobros después de la prueba van con precio de lanzamiento. Desde el siguiente se cobra el precio normal del plan, que mostramos en la página de precios antes de que te registres.`,
             "La suscripción se renueva sola cada mes y se cobra a tu tarjeta por medio de Stripe. Los precios están en dólares estadounidenses (USD) y pueden sumar impuestos según dónde estés.",
             "Puedes cambiar de plan cuando quieras desde Facturación. Stripe ajusta el cobro de forma proporcional y desde ese momento aplican los límites del plan nuevo.",
@@ -71,7 +71,7 @@ export const legal = defineMessages(
           paragraphs: [
             "Para cobrar reservas, facturas y extras conectas tu propia cuenta de Stripe. Tus clientes te pagan a ti: el dinero llega a tu cuenta de Stripe y tú eres el vendedor ante ellos.",
             "Al conectar Stripe aceptas también los términos de Stripe, incluido su acuerdo de cuentas conectadas (Stripe Connected Account Agreement). Stripe cobra su propia comisión por cada pago.",
-            `${f.app} cobra una comisión por cada reserva, factura y extra pagados con tarjeta según tu plan: ${f.starterBookingFee} % en Starter y 0 % en Pro y Agencia. Se descuenta automáticamente del pago.`,
+            `${f.app} cobra una comisión sobre cada pago con tarjeta (anticipo, saldo, factura o extra) según tu plan: en Starter, ${f.starterBookingFee} % más la comisión de Stripe de ese pago; en Pro y Agencia, 0 %. Se descuenta automáticamente del pago.`,
             "Tú decides tus precios, tus políticas de cancelación y reembolso, y eres responsable de cumplirlas con tus clientes, de entregar el servicio que vendes y de declarar y pagar tus impuestos.",
             "Si haces un reembolso desde el panel, se devuelve el pago al cliente y, cuando aplique, también nuestra comisión. Las disputas y contracargos se resuelven según las reglas de Stripe y te corresponden como vendedor.",
           ],
@@ -343,7 +343,7 @@ export const legal = defineMessages(
           id: "planes",
           title: "3. Free trial, plans and billing",
           paragraphs: [
-            `The free trial lasts ${f.trialDays} days and requires a card. We charge nothing during the trial. If you don't cancel before it ends, your monthly subscription starts on the plan you chose.`,
+            `The free trial lasts ${f.trialDays} days and requires a card. We charge nothing during the trial. If you don't cancel before it ends, your subscription starts on the plan and billing period you chose (monthly, or yearly with 2 months free).`,
             `Your first ${f.promoMonths} charges after the trial are at the launch price. From the next one on, you pay the plan's regular price, shown on the pricing page before you sign up.`,
             "Your subscription renews automatically every month and is charged to your card through Stripe. Prices are in US dollars (USD) and may include taxes depending on where you are.",
             "You can change plans at any time from Billing. Stripe prorates the charge and the new plan's limits apply from then on.",
@@ -367,7 +367,7 @@ export const legal = defineMessages(
           paragraphs: [
             "To charge for bookings, invoices and add-ons you connect your own Stripe account. Your clients pay you: the money goes to your Stripe account and you are the seller to them.",
             "By connecting Stripe you also accept Stripe's terms, including the Stripe Connected Account Agreement. Stripe charges its own fee on each payment.",
-            `${f.app} charges a fee on each booking, invoice and add-on paid by card, depending on your plan: ${f.starterBookingFee}% on Starter and 0% on Pro and Agency. It is deducted automatically from the payment.`,
+            `${f.app} charges a fee on each card payment (deposit, balance, invoice or add-on), depending on your plan: on Starter, ${f.starterBookingFee}% plus that payment's Stripe fee; on Pro and Agency, 0%. It is deducted automatically from the payment.`,
             "You set your prices and your cancellation and refund policies, and you are responsible for honoring them with your clients, delivering the service you sell, and reporting and paying your taxes.",
             "If you refund from the dashboard, the payment goes back to the client and, where applicable, so does our fee. Disputes and chargebacks follow Stripe's rules and are yours as the seller.",
           ],

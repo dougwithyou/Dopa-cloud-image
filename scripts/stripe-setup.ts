@@ -10,7 +10,7 @@
  * --live Y STRIPE_CONFIRM_LIVE=yes. Es idempotente: puedes ejecutarlo varias veces.
  */
 import Stripe from "stripe";
-import { PLANS, PLAN_IDS, promoCouponParams } from "../src/lib/plans.ts";
+import { PLANS, PLAN_IDS, annualPriceCents, promoCouponParams } from "../src/lib/plans.ts";
 
 const key = process.env.STRIPE_SECRET_KEY;
 if (!key) {
@@ -44,15 +44,21 @@ async function ensureProduct(id: string, name: string, planId: string): Promise<
   }
 }
 
-async function ensurePrice(product: Stripe.Product, plan: (typeof PLANS)[keyof typeof PLANS]): Promise<Stripe.Price> {
-  const found = await stripe.prices.list({ lookup_keys: [plan.lookupKey], limit: 1 });
+async function ensurePrice(
+  product: Stripe.Product,
+  plan: (typeof PLANS)[keyof typeof PLANS],
+  interval: "month" | "year",
+): Promise<Stripe.Price> {
+  const lookupKey = interval === "year" ? plan.annualLookupKey : plan.lookupKey;
+  const amount = interval === "year" ? annualPriceCents(plan) : plan.priceCents;
+  const found = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 1 });
   const current = found.data[0];
   if (
     current &&
     current.active &&
-    current.unit_amount === plan.priceCents &&
+    current.unit_amount === amount &&
     current.currency === plan.currency &&
-    current.recurring?.interval === "month" &&
+    current.recurring?.interval === interval &&
     current.product === product.id
   ) {
     return current;
@@ -61,14 +67,14 @@ async function ensurePrice(product: Stripe.Product, plan: (typeof PLANS)[keyof t
   const price = await stripe.prices.create({
     product: product.id,
     currency: plan.currency,
-    unit_amount: plan.priceCents,
-    recurring: { interval: "month" },
-    lookup_key: plan.lookupKey,
+    unit_amount: amount,
+    recurring: { interval },
+    lookup_key: lookupKey,
     transfer_lookup_key: true,
-    metadata: { plan_id: plan.id },
+    metadata: { plan_id: plan.id, interval },
   });
   if (current && current.id !== price.id) await stripe.prices.update(current.id, { active: false });
-  await stripe.products.update(product.id, { default_price: price.id });
+  if (interval === "month") await stripe.products.update(product.id, { default_price: price.id });
   return price;
 }
 
@@ -90,12 +96,14 @@ async function main() {
   for (const id of PLAN_IDS) {
     const plan = PLANS[id];
     const product = await ensureProduct(plan.stripeProductId, `${appName} ${plan.name}`, plan.id);
-    const price = await ensurePrice(product, plan);
+    const price = await ensurePrice(product, plan, "month");
+    const annual = await ensurePrice(product, plan, "year");
     const coupon = await ensureCoupon(plan);
     console.log(
       `✓ ${plan.name}: ${product.id} · ${price.id} · $${(plan.priceCents / 100).toFixed(2)}/mes · promo ${coupon} ($${(plan.promoPriceCents / 100).toFixed(2)})`,
     );
-    portalProducts.push({ product: product.id, prices: [price.id] });
+    console.log(`  anual: ${annual.id} · $${(annualPriceCents(plan) / 100).toFixed(2)}/año`);
+    portalProducts.push({ product: product.id, prices: [price.id, annual.id] });
   }
 
   const portal = await stripe.billingPortal.configurations.create({

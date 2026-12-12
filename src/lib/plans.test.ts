@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLANS, PROMO_MONTHS, TRIAL_AI_CREDITS, aiCreditWindow, canAddLanding, formatPrice, formatPromoPrice, planFromLookupKey, promoCouponParams } from "./plans.ts";
+import { PLANS, PROMO_MONTHS, TRIAL_AI_CREDITS, aiCreditWindow, annualPriceCents, canAddLanding, formatAnnualMonthly, formatAnnualPrice, formatPrice, formatPromoPrice, isBillingInterval, planFromLookupKey, promoCouponParams } from "./plans.ts";
 
 test("precios normales y de promoción", () => {
   assert.deepEqual(
@@ -32,15 +32,16 @@ test("las suscripciones con el precio viejo siguen reconociendo su plan", () => 
   assert.equal(planFromLookupKey("hidopa_entry_monthly_v1"), "entry");
   assert.equal(planFromLookupKey("hidopa_entry_monthly_v2"), "entry");
   assert.equal(planFromLookupKey("hidopa_high_monthly_v1"), "high");
+  assert.equal(planFromLookupKey("hidopa_medium_yearly_v1"), "medium");
   assert.equal(planFromLookupKey("otro"), null);
   assert.equal(planFromLookupKey(null), null);
 });
 
-test("Starter: 1 página de reserva, 12 % de comisión y sin cobros manuales", () => {
+test("Starter: 1 página de reserva, 2.1 % de comisión y sin cobros manuales", () => {
   const starter = PLANS.entry;
   assert.equal(canAddLanding(starter, 0), true);
   assert.equal(canAddLanding(starter, 1), false);
-  assert.equal(starter.bookingFeePercent, 12);
+  assert.equal(starter.bookingFeePercent, 2.1);
   assert.equal(starter.manualPayments, false);
   assert.equal(starter.clientLimit, null);
 });
@@ -72,4 +73,13 @@ test("créditos de IA por plan, en la prueba y sin suscripción", () => {
   assert.equal(aiCreditWindow({ ...base, plan: "entry", subscription_status: "past_due" }, now).limit, 10);
   assert.equal(aiCreditWindow({ ...base, plan: "high", subscription_status: "canceled" }, now).limit, 0);
   assert.equal(aiCreditWindow({ ...base, plan: "high", subscription_status: "incomplete" }, now).limit, 0);
+});
+
+test("plan anual: 10 meses del precio mensual (2 meses gratis)", () => {
+  assert.equal(annualPriceCents(PLANS.entry), 7990);
+  assert.equal(formatAnnualPrice(PLANS.medium), "$249.90");
+  assert.equal(formatAnnualMonthly(PLANS.entry), "$6.65");
+  assert.equal(isBillingInterval("year"), true);
+  assert.equal(isBillingInterval("week"), false);
+  assert.equal(PLANS.high.storageBytes, 2 * 1024 ** 4);
 });
