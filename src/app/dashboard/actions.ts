@@ -129,7 +129,30 @@ export async function resendAccess(formData: FormData): Promise<void> {
   revalidatePath("/dashboard/clients");
 }
 
-/** Elimina la ficha del cliente. Sus proyectos y archivos se conservan sin cliente. */
+/**
+ * Da acceso a galerías a alguien que ya está en la lista (porque reservó,
+ * firmó o recibió una factura). El trigger `clients_sync_customer` enlaza la
+ * ficha existente, así que sigue siendo una sola persona.
+ */
+export async function grantGalleryAccess(formData: FormData): Promise<void> {
+  const { supabase, creator } = await ctxOrThrow();
+  const id = Id.parse(formData.get("customerId"));
+  const { data: customer } = await supabase
+    .from("customers")
+    .select("id, name, email, client_id")
+    .eq("id", id)
+    .eq("creator_id", creator.id)
+    .maybeSingle();
+  if (!customer || customer.client_id) return;
+  const limit = await checkClientLimit(creator);
+  if (!limit.ok) return;
+  const email = customer.email.trim().toLowerCase();
+  const name = (customer.name ?? "").trim() || email.split("@")[0];
+  await supabase.from("clients").insert({ creator_id: creator.id, name: name.slice(0, 120), email });
+  revalidatePath("/dashboard", "layout");
+}
+
+/** Quita el acceso a galerías. La ficha (reservas, facturas) se conserva; los proyectos quedan sin cliente. */
 export async function deleteClient(formData: FormData): Promise<void> {
   const { supabase, creator } = await ctxOrThrow();
   const id = Id.parse(formData.get("clientId"));

@@ -148,7 +148,7 @@ export function MediaLibrary({
       {notice?.message ? <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{notice.message}</p> : null}
 
       {n > 0 ? (
-        <div className="sticky bottom-3 z-10 rounded-2xl border border-neutral-200 bg-white p-4 shadow-lg">
+        <div className="sticky bottom-24 z-10 rounded-2xl lg:bottom-3 border border-neutral-200 bg-white p-4 shadow-lg">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold">
               {e.selected(n)}

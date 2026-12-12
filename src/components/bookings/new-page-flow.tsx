@@ -97,7 +97,7 @@ export function NewPageFlow({
               />
             ))}
           </div>
-          <form action={createWebsitePage} className="sticky bottom-4 flex justify-end">
+          <form action={createWebsitePage} className="sticky bottom-24 flex justify-end lg:bottom-4">
             <input type="hidden" name="kind" value={kind} />
             <input type="hidden" name="template" value={template} />
             <SubmitButton className="btn-primary shadow-lg">

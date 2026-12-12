@@ -75,7 +75,9 @@ export async function LandingPageView({
       url: g.url || null,
       tag: pickText(locale, g.tag_en, g.tag_es),
       focal: g.focal_x != null && g.focal_y != null ? { x: g.focal_x, y: g.focal_y } : null,
-    }));
+    }))
+    // Sin foto no hay nada que mostrar: nunca se publica un recuadro vacío.
+    .filter((p) => p.url);
   const heroFocal = { x: Number(page.hero_focal_x ?? 50), y: Number(page.hero_focal_y ?? 50) };
 
   // Hero slideshow: the hero photo first, then the gallery (deduped by URL).
@@ -89,7 +91,8 @@ export async function LandingPageView({
 
   const testimonials = [...page.testimonials]
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .map((item) => ({ quote: pickText(locale, item.quote_en, item.quote_es), author: item.author ?? '' }));
+    .map((item) => ({ quote: pickText(locale, item.quote_en, item.quote_es), author: item.author ?? '' }))
+    .filter((item) => item.quote.trim() !== '');
 
   // Only a code the checkout would actually accept right now (active, not
   // expired, not used up) drives the ticket and the discounted price.
@@ -195,6 +198,10 @@ export async function LandingPageView({
     ),
   };
 
+  // Los botones del inicio solo llevan a secciones que existen.
+  const order = resolveSectionOrder(page.section_order);
+  const hasGallery = photos.length > 0 && order.includes('gallery');
+
   return (
     <div style={themeToStyle(page.theme)} className={`tpl-${page.template}`}>
       {getTemplate(page.template)?.decoration === 'snow' && <Snowfall />}
@@ -231,7 +238,7 @@ export async function LandingPageView({
         subheadline={subheadline}
         ctaPrimaryHref={`#${CLOSER_ID}`}
         ctaPrimaryLabel={ctaPrimary}
-        ctaSecondaryHref={`#${GALLERY_ID}`}
+        ctaSecondaryHref={hasGallery ? `#${GALLERY_ID}` : null}
         ctaSecondaryLabel={ctaSecondary}
         imageUrl={page.hero_image_url}
         imageFocal={heroFocal}
@@ -239,7 +246,7 @@ export async function LandingPageView({
         scrollCueLabel={t('hero.scrollCue')}
       />
 
-      {resolveSectionOrder(page.section_order).map((key) => sections[key])}
+      {order.map((key) => sections[key])}
 
       <Footer studioName={studioName} tagline={t('footer.tagline')} legal={{ terms: t('footer.terms'), privacy: t('footer.privacy') }} />
     </div>

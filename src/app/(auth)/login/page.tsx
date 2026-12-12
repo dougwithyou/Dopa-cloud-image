@@ -3,6 +3,7 @@ import { getI18n } from "@/i18n/server";
 import { LoginForm } from "../forms";
 import { safeNextPath } from "@/lib/env";
 import { getHostStudio } from "@/lib/domains/request";
+import { getRegistrationMode } from "@/lib/growth/server";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -11,7 +12,10 @@ export async function generateMetadata() {
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
-  const a = (await getI18n()).t.auth.login;
+  const { t } = await getI18n();
+  const a = t.auth.login;
+  // Con la lista de espera abierta, el registro pasa por /join (y lo dice).
+  const waitlist = (await getRegistrationMode()) === "waitlist";
   // En la dirección de un estudio entran sus clientes: sin registro de creadores.
   const studio = await getHostStudio();
   return (
@@ -23,8 +27,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       {studio ? null : (
         <p className="mt-6 text-center text-sm text-neutral-500">
           {a.noAccount}{" "}
-          <Link href="/signup" className="font-semibold text-neutral-900">
-            {a.signUp}
+          <Link href={waitlist ? "/join" : "/signup"} className="font-semibold text-neutral-900">
+            {waitlist ? t.growth.home.join : a.signUp}
           </Link>
         </p>
       )}

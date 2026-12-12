@@ -7,6 +7,9 @@ import { formatSlotDateTime, formatStudioDate, safeTimeZone } from "@/lib/bookin
 import { BackLink } from "@/components/back-home";
 import { CustomerNotesForm } from "@/components/bookings/customer-notes";
 import { INVOICE_BADGE } from "@/components/bookings/invoice-badge";
+import { SubmitButton } from "@/components/submit-button";
+import { grantGalleryAccess } from "@/app/dashboard/actions";
+import { checkClientLimit } from "@/lib/limits";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -25,17 +28,19 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!customer) {
     return (
       <div className="space-y-4">
-        <BackLink href="/dashboard/bookings/customers">{c.back}</BackLink>
+        <BackLink href="/dashboard/clients">{c.back}</BackLink>
         <p className="text-neutral-500">{t.bookings.detail.notFound}</p>
       </div>
     );
   }
-  const [{ data: bookings }, { data: invoices }, { data: requests }, { data: projects }] = await Promise.all([
+  const [{ data: bookings }, { data: invoices }, { data: requests }, { data: projects }, { data: contracts }] = await Promise.all([
     supabase.from("bookings").select("id, status, slot_id, amount_cents, currency, created_at").eq("customer_id", customer.id).order("created_at", { ascending: false }),
     supabase.from("invoices").select("id, number, title, status, total_cents, currency").eq("customer_id", customer.id).order("created_at", { ascending: false }),
     supabase.from("session_requests").select("id, session_type, status, created_at").eq("customer_id", customer.id).order("created_at", { ascending: false }),
     customer.client_id ? supabase.from("projects").select("id, title").eq("client_id", customer.client_id).limit(5) : Promise.resolve({ data: [] }),
+    supabase.from("contracts").select("id, title, status, created_at").eq("customer_id", customer.id).order("created_at", { ascending: false }),
   ]);
+  const canGrant = !customer.client_id && (await checkClientLimit(creator)).ok;
   const slotIds = (bookings ?? []).map((b) => b.slot_id).filter((v): v is string => Boolean(v));
   const { data: slots } = slotIds.length ? await supabase.from("availability_slots").select("id, start_time").in("id", slotIds) : { data: [] };
   const slotTime = new Map((slots ?? []).map((s) => [s.id, s.start_time]));
@@ -45,7 +50,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="space-y-6">
-      <BackLink href="/dashboard/bookings/customers">{c.back}</BackLink>
+      <BackLink href="/dashboard/clients">{c.back}</BackLink>
       <div>
         <h1 className="dash-title">{customer.name || customer.email}</h1>
         <p className="mt-2 text-neutral-500">
@@ -57,6 +62,14 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               <Link key={p.id} href={`/dashboard/projects/${p.id}`} className="btn-secondary text-sm">{c.gallery}: {p.title}</Link>
             ))}
           </p>
+        ) : null}
+        {!customer.client_id && canGrant ? (
+          <form action={grantGalleryAccess} className="mt-3">
+            <input type="hidden" name="customerId" value={customer.id} />
+            <SubmitButton className="btn-secondary text-sm" pendingLabel={t.account.clients.granting}>
+              {t.account.clients.grant}
+            </SubmitButton>
+          </form>
         ) : null}
       </div>
 
@@ -96,6 +109,24 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                     {money(inv.total_cents, inv.currency)}
                     <span className={`badge ${INVOICE_BADGE[inv.status]}`}>{t.bookings.invoices.status[inv.status]}</span>
                   </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-neutral-500">{c.none}</p>
+        )}
+      </section>
+
+      <section className="card p-5">
+        <h2 className="mb-3 font-semibold">{c.contracts}</h2>
+        {contracts?.length ? (
+          <ul className="divide-y divide-neutral-100">
+            {contracts.map((k) => (
+              <li key={k.id}>
+                <Link href={`/dashboard/bookings/contracts/${k.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm hover:underline">
+                  <span>{k.title}</span>
+                  <span className="text-neutral-500">{t.bookings.contracts.status[k.status]} · {formatStudioDate(k.created_at, locale, tz)}</span>
                 </Link>
               </li>
             ))}

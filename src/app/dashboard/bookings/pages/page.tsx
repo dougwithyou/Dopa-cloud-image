@@ -11,6 +11,7 @@ import { AutoSubmitSelect } from "@/components/bookings/auto-submit-select";
 import { UpgradeNote } from "@/components/bookings/upgrade-note";
 import { PLANS, canAddLanding } from "@/lib/plans";
 import type { WebsiteKind } from "@/lib/website/content";
+import { landingGaps } from "@/lib/landing/readiness";
 import { deleteLanding, duplicateLanding, moveLanding, setLandingStatus } from "../landing-actions";
 import { deleteWebsitePage } from "../website/actions";
 
@@ -41,7 +42,7 @@ export default async function PagesPage() {
   const [{ data: pages }, { data: sites }, links] = await Promise.all([
     supabase
       .from("landing_pages")
-      .select("id, slug, template, status, headline_en, headline_es, hero_image_url, hero_focal_x, hero_focal_y, catalog_position, created_at")
+      .select("id, slug, template, status, headline_en, headline_es, hero_image_url, hero_focal_x, hero_focal_y, catalog_position, created_at, gallery, base_price_cents, subheadline_en, subheadline_es, about_body_en, about_body_es")
       .order("catalog_position", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false }),
     supabase.from("studio_websites").select("kind, template, published"),
@@ -163,6 +164,7 @@ export default async function PagesPage() {
               const option = getTemplate(page.template) ?? getTemplate("general")!;
               const title = pickText(locale, page.headline_en, page.headline_es).replaceAll("**", "") || l.untitled;
               const link = links ? links.landing(page.slug) : null;
+              const gaps = page.status === "archived" ? [] : landingGaps({ ...page, gallery: page.gallery as { url?: string }[] });
               return (
                 <li key={page.id} className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                   <div className="w-20 shrink-0">
@@ -193,6 +195,11 @@ export default async function PagesPage() {
                         <Link href="/dashboard/bookings/settings" className="underline">{l.needSlug}</Link>
                       </p>
                     )}
+                    {gaps.length ? (
+                      <p className="mt-1 text-sm text-amber-800">
+                        {l.gaps.title} {gaps.map((g) => l.gaps[g]).join(" · ")}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
                     <Link href={`/dashboard/bookings/landings/${page.id}`} className="btn-primary text-sm">{l.edit}</Link>

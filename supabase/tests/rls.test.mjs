@@ -1049,6 +1049,25 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
 }
 
 // ---------------------------------------------------------------------------
+// Una sola lista de clientes (clients con galería ↔ customers)
+// ---------------------------------------------------------------------------
+{
+  const linked = await db.query(`select client_id from public.customers where creator_id = '${cA}' and email = 'c1@x.com'`);
+  check("Clientes: el cliente con galería tiene su ficha", linked.rows[0]?.client_id === clA1);
+  await as(U.creatorB, async () => {
+    await db.query(`insert into public.customers (creator_id, name, email, phone) values ('${cB}', 'Reservó antes', 'antes@x.com', '555')`);
+    await db.query(`insert into public.clients (creator_id, name, email) values ('${cB}', 'Nombre de galería', 'antes@x.com')`);
+    const rows = (await db.query(`select name, phone, client_id from public.customers where email = 'antes@x.com'`)).rows;
+    check("Clientes: una ficha por persona aunque reservara antes", rows.length === 1 && rows[0].client_id !== null);
+    check("Clientes: se conserva el nombre y teléfono de la ficha", rows[0]?.name === "Reservó antes" && rows[0]?.phone === "555");
+    check("Clientes: otro estudio no ve las fichas", (await db.query(`select count(*)::int n from public.customers where creator_id = '${cA}'`)).rows[0].n === 0);
+    await db.query(`delete from public.clients where email = 'antes@x.com'`);
+    check("Clientes: quitar la galería conserva la ficha", (await db.query(`select client_id from public.customers where email = 'antes@x.com'`)).rows[0]?.client_id === null);
+    await db.query(`delete from public.customers where email = 'antes@x.com'`);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Sitio web del estudio
 // ---------------------------------------------------------------------------
 {

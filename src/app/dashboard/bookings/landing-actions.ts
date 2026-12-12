@@ -10,6 +10,7 @@ import { DEFAULT_SECTION_ORDER } from "@/lib/landing/sections";
 import { LANDING_SLUG as SLUG, RESERVED_LANDING_SLUGS, slugify } from "@/lib/landing/slug";
 import { studioDateTimeToIso } from "@/lib/bookings/time";
 import { PLANS, canAddLanding } from "@/lib/plans";
+import { blocksPublishing, landingGaps } from "@/lib/landing/readiness";
 
 // Acciones de landings, extras y códigos de descuento. Escriben con el cliente
 // de la sesión: RLS garantiza que cada creador solo toca sus filas.
@@ -84,6 +85,18 @@ export async function setLandingStatus(formData: FormData): Promise<void> {
   const id = Id.safeParse(formData.get("id"));
   const status = z.enum(["draft", "published", "archived"]).safeParse(formData.get("status"));
   if (!id.success || !status.success) return;
+  if (status.data === "published") {
+    // Sin portada la página pública es un bloque de color vacío: no se publica.
+    const { data: page } = await supabase
+      .from("landing_pages")
+      .select("hero_image_url, gallery, base_price_cents, subheadline_en, subheadline_es, about_body_en, about_body_es")
+      .eq("id", id.data)
+      .maybeSingle();
+    if (!page || blocksPublishing(landingGaps({ ...page, gallery: page.gallery as { url?: string }[] }))) {
+      refresh();
+      return;
+    }
+  }
   const limit = PLANS[creator.plan].landingLimit;
   if (status.data === "published" && limit !== null) {
     // Starter: solo `limit` páginas publicadas a la vez.
@@ -236,6 +249,22 @@ export async function saveLanding(input: LandingInput): Promise<ActionState> {
     return { error: slugIssue ? t.bookings.editor.errors.slug : t.bookings.editor.errors.save };
   }
   const p = parsed.data;
+  if (
+    p.status === "published" &&
+    blocksPublishing(
+      landingGaps({
+        hero_image_url: p.hero_image_url,
+        gallery: p.gallery,
+        base_price_cents: p.base_price_cents,
+        subheadline_en: p.copy.subheadline_en,
+        subheadline_es: p.copy.subheadline_es,
+        about_body_en: p.copy.about_body_en,
+        about_body_es: p.copy.about_body_es,
+      }),
+    )
+  ) {
+    return { error: t.bookings.editor.errors.needsCover };
+  }
   const copy = Object.fromEntries(Object.entries(p.copy).map(([k, v]) => [k, v || null])) as Record<string, string | null>;
 
   const { error } = await supabase

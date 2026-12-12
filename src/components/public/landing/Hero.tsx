@@ -23,7 +23,8 @@ export function Hero({
   subheadline: string | null;
   ctaPrimaryHref: string;
   ctaPrimaryLabel: string;
-  ctaSecondaryHref: string;
+  /** null: no gallery to jump to, so the button is hidden. */
+  ctaSecondaryHref: string | null;
   ctaSecondaryLabel: string;
   imageUrl: string | null;
   imageFocal?: FocalPoint | null;
@@ -77,12 +78,14 @@ export function Hero({
           >
             {ctaPrimaryLabel}
           </a>
-          <a
-            href={ctaSecondaryHref}
-            className="inline-flex items-center gap-2.5 border border-parchment/50 px-[30px] py-4 font-body text-xs font-semibold uppercase tracking-[0.14em] text-parchment transition-colors duration-300 hover:border-parchment hover:bg-parchment/10"
-          >
-            {ctaSecondaryLabel}
-          </a>
+          {ctaSecondaryHref && (
+            <a
+              href={ctaSecondaryHref}
+              className="inline-flex items-center gap-2.5 border border-parchment/50 px-[30px] py-4 font-body text-xs font-semibold uppercase tracking-[0.14em] text-parchment transition-colors duration-300 hover:border-parchment hover:bg-parchment/10"
+            >
+              {ctaSecondaryLabel}
+            </a>
+          )}
         </div>
       </div>
 

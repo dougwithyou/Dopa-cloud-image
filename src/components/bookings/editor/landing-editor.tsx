@@ -19,6 +19,7 @@ import { getTemplate } from "@/lib/landing/templates";
 import { LANDING_SLUG } from "@/lib/landing/slug";
 import { saveLanding } from "@/app/dashboard/bookings/landing-actions";
 import { TemplatePicker } from "../template-picker";
+import { blocksPublishing, landingGaps } from "@/lib/landing/readiness";
 import { AiCopyCard } from "./ai-copy-card";
 import { FocalPointPicker } from "./focal-point-picker";
 import { UploadButton } from "./upload-button";
@@ -198,6 +199,16 @@ export function LandingEditor({
     update({ template: value, ...(tpl?.theme ? { theme: { ...tpl.theme } } : {}) });
   }
 
+  const gaps = landingGaps({
+    hero_image_url: state.hero_image_url,
+    gallery: state.gallery,
+    base_price_cents: state.base_price.trim() ? cents(state.base_price) : null,
+    subheadline_en: state.copy.subheadline_en,
+    subheadline_es: state.copy.subheadline_es,
+    about_body_en: state.copy.about_body_en,
+    about_body_es: state.copy.about_body_es,
+  });
+
   function save() {
     if (!LANDING_SLUG.test(state.slug)) return fail(e.errors.slug);
     startSaving(async () => {
@@ -268,6 +279,15 @@ export function LandingEditor({
             {publicLink ? <span className="mt-1 block truncate text-xs text-neutral-500">{publicLink}/{state.slug}</span> : null}
           </label>
         </div>
+        {gaps.length && state.status !== "archived" ? (
+          <div className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            <p className="font-semibold">{t.bookings.landings.gaps.title}</p>
+            <ul className="mt-1 list-disc pl-5">
+              {gaps.map((g) => <li key={g}>{t.bookings.landings.gaps[g]}</li>)}
+            </ul>
+            {blocksPublishing(gaps) ? <p className="mt-1">{t.bookings.landings.gaps.blocked}</p> : null}
+          </div>
+        ) : null}
       </Card>
 
       <Card title={e.hero} help={e.photosHelp}>
@@ -597,7 +617,7 @@ export function LandingEditor({
       ) : null}
 
       {/* Barra fija para guardar: siempre a mano en el teléfono. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/90 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/90 px-4 py-3 backdrop-blur lg:left-60">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3">
           <button type="button" className="btn-primary" disabled={saving} onClick={save}>
             {saving ? e.saving : e.save}

@@ -1,4 +1,5 @@
 import "server-only";
+import { blocksPublishing, landingGaps } from "@/lib/landing/readiness";
 import { cookies } from "next/headers";
 import type { BookingProductRow, CreatorRow, DiscountCodeRow, LandingPageRow, LocationRow } from "@/types/database";
 import { applyDiscount, isDiscountUsable, productCopy } from "@/lib/bookings/pricing";
@@ -40,7 +41,12 @@ export async function loadPublishedLanding(studioId: string, slug: string): Prom
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
-  return data;
+  return data && presentable(data) ? data : null;
+}
+
+/** Una landing publicada sin portada (de antes de exigirla) no se muestra: sería un bloque vacío. */
+function presentable(page: LandingPageRow) {
+  return !blocksPublishing(landingGaps({ ...page, gallery: page.gallery as { url?: string }[] }));
 }
 
 export type StudioHome = Pick<
@@ -82,7 +88,7 @@ export async function loadCatalog(studioId: string): Promise<LandingPageRow[]> {
     .eq("show_in_catalog", true)
     .order("catalog_position", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
-  return data ?? [];
+  return (data ?? []).filter(presentable);
 }
 
 /** Código que se aplica solo (por ?promo= o el de la landing), si se puede usar ahora. */

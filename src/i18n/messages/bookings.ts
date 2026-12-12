@@ -444,6 +444,13 @@ export const bookings = defineMessages(
       meta: "Landings",
       title: "Landings",
       help: "Cada landing es una página de reserva para un tipo de sesión. Publícala para que aparezca en tu catálogo.",
+      gaps: {
+        title: "Antes de publicar, completa:",
+        blocked: "Sin portada no se puede publicar.",
+        cover: "foto de portada",
+        price: "precio de la sesión",
+        description: "descripción (subtítulo o “Sobre la sesión”)",
+      },
       new: "Nueva landing",
       template: "Plantilla",
       headline: "Título (opcional)",
@@ -596,6 +603,7 @@ export const bookings = defineMessages(
         save: "No se pudo guardar. Revisa los datos e intenta de nuevo.",
         slug: "La dirección solo puede tener minúsculas, números y guiones.",
         slugTaken: "Ya tienes otra landing con esa dirección.",
+        needsCover: "Agrega una foto de portada (o fotos en la galería) antes de publicar: sin ella la página se ve vacía.",
       },
     },
     extras: {
@@ -1335,6 +1343,13 @@ export const bookings = defineMessages(
       meta: "Landing pages",
       title: "Landing pages",
       help: "Each landing page is a booking page for one session type. Publish it to show it in your catalog.",
+      gaps: {
+        title: "Before publishing, add:",
+        blocked: "It can't be published without a cover.",
+        cover: "cover photo",
+        price: "session price",
+        description: "description (subtitle or “About the session”)",
+      },
       new: "New landing page",
       template: "Template",
       headline: "Headline (optional)",
@@ -1487,6 +1502,7 @@ export const bookings = defineMessages(
         save: "Couldn't save. Check the fields and try again.",
         slug: "The address can only have lowercase letters, numbers and hyphens.",
         slugTaken: "You already have another landing page with that address.",
+        needsCover: "Add a cover photo (or gallery photos) before publishing: without one the page looks empty.",
       },
     },
     extras: {

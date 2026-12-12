@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { loadProjectCovers } from "@/lib/project-covers";
 import { ProjectFolder } from "@/components/dashboard/folder";
-import { ArrowRightIcon, BagIcon, CalendarIcon, FolderPlusIcon, FoldersIcon, MailIcon, PaletteIcon, PlusIcon, UserPlusIcon } from "@/components/icons";
+import { ArrowRightIcon, CalendarIcon, FolderPlusIcon, LayersIcon, PlusIcon, ReceiptIcon, SignatureIcon, UserPlusIcon } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
 
 export async function generateMetadata() {
@@ -11,13 +11,12 @@ export async function generateMetadata() {
 }
 
 const ACTIONS = [
-  { href: "/dashboard/clients", Icon: UserPlusIcon },
   { href: "/dashboard/projects/new", Icon: FolderPlusIcon },
-  { href: "/dashboard/projects", Icon: FoldersIcon },
-  { href: "/dashboard/contacts", Icon: MailIcon },
-  { href: "/dashboard/store", Icon: BagIcon },
-  { href: "/dashboard/bookings", Icon: CalendarIcon },
-  { href: "/dashboard/brand", Icon: PaletteIcon },
+  { href: "/dashboard/bookings/new", Icon: CalendarIcon },
+  { href: "/dashboard/bookings/invoices/new", Icon: ReceiptIcon },
+  { href: "/dashboard/bookings/contracts/new", Icon: SignatureIcon },
+  { href: "/dashboard/clients", Icon: UserPlusIcon },
+  { href: "/dashboard/bookings/pages/new", Icon: LayersIcon },
 ] as const;
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
@@ -91,7 +90,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <Link
               key={href}
               href={href}
-              className={`group flex items-center gap-4 rounded-[22px] p-4 transition hover:-translate-y-0.5 sm:flex-col sm:items-start sm:p-5 ${
+              className={`group flex items-center gap-4 rounded-[22px] p-4 transition hover:-translate-y-0.5 ${
                 i % 2 === 0 ? "bg-dash-yellow-soft" : "bg-dash-blue-soft"
               }`}
             >
@@ -102,7 +101,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <span className="block font-semibold">{h.actions[i].title}</span>
                 <span className="mt-0.5 block text-sm text-neutral-600">{h.actions[i].description}</span>
               </span>
-              <ArrowRightIcon className="h-5 w-5 shrink-0 text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-neutral-950 sm:hidden" />
+              <ArrowRightIcon className="h-5 w-5 shrink-0 text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-neutral-950" />
             </Link>
           ))}
         </nav>

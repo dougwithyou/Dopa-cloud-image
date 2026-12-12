@@ -157,6 +157,10 @@ export default async function Home() {
   const waitlist = mode === "waitlist";
   const signupHref = waitlist ? "/join" : "/signup";
   const faqs = L.faqs(TRIAL_DAYS, graceDays, PROMO_MONTHS);
+  // Mientras el acceso sea por invitación, todos los botones dicen lo mismo y explican qué pasa después.
+  const cta = (label: string) => (waitlist ? G.join : label);
+  const ctaNote = (tone: "light" | "dark" = "light") =>
+    waitlist ? <p className={`mt-3 text-sm ${tone === "dark" ? "text-white/55" : "text-neutral-500"}`}>{G.ctaNote(FOUNDER_TRIAL_DAYS)}</p> : null;
 
   const pill = (label: string, i: number) => (
     <span key={`p${i}`} className={`rounded-full px-5 py-3 text-[15px] font-medium whitespace-nowrap sm:px-6 sm:text-lg ${PILL_TONE[i % PILL_TONE.length]}`}>
@@ -188,7 +192,7 @@ export default async function Home() {
   return (
     <div className={`dash ${dashFont.variable} min-h-dvh overflow-x-clip`}>
       {/* Navegación flotante */}
-      <header className="sticky top-0 z-30">
+      <header className="sticky top-0 z-30 border-b border-black/5 bg-dash-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-dash-bg/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
           <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-2.5 pr-4 pl-3.5 whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
             <Logo markClassName="h-6 w-6" bare />
@@ -207,8 +211,8 @@ export default async function Home() {
             <Link href="/login" className="btn-secondary hidden px-4 whitespace-nowrap md:inline-flex">
               {L.signIn}
             </Link>
-            <Link href={signupHref} className="btn-primary h-11 px-4 whitespace-nowrap shadow-[0_0_0_1px_rgb(255_255_255/0.22)] sm:px-5">
-              {waitlist ? G.join : L.tryFree}
+            <Link href={signupHref} className="inline-flex h-11 items-center rounded-full bg-dash-yellow px-4 text-sm font-semibold whitespace-nowrap text-neutral-950 transition hover:brightness-95 sm:px-5">
+              {cta(L.tryFree)}
             </Link>
             <MobileMenu
               links={NAV.map((n) => ({ href: n.href, label: L.nav[n.key] }))}
@@ -247,7 +251,7 @@ export default async function Home() {
                 className="min-w-0 flex-1 bg-transparent px-4 py-2.5 text-[16px] text-white placeholder:text-white/45 focus:outline-none"
               />
               <button type="submit" className="shrink-0 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-950 transition hover:bg-dash-yellow">
-                {waitlist ? G.heroCta : L.hero.cta}
+                {cta(L.hero.cta)}
               </button>
             </form>
             <p className="mt-4 text-sm text-white/50">{waitlist ? G.heroNote(FOUNDER_TRIAL_DAYS) : L.hero.note(TRIAL_DAYS)}</p>
@@ -289,8 +293,9 @@ export default async function Home() {
             </h2>
             <p className="mx-auto mt-5 max-w-md text-neutral-600">{L.statement.lead}</p>
             <Link href={signupHref} className="btn-primary mt-8 px-7 py-3.5 text-base">
-              {L.statement.cta} <ArrowRightIcon className="h-4 w-4" />
+              {cta(L.statement.cta)} <ArrowRightIcon className="h-4 w-4" />
             </Link>
+            {ctaNote()}
           </Reveal>
         </section>
 
@@ -365,8 +370,9 @@ export default async function Home() {
             </div>
             <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
               <Link href={signupHref} className="btn-primary py-3.5">
-                {L.bookings.cta} <ArrowRightIcon className="h-4 w-4" />
+                {cta(L.bookings.cta)} <ArrowRightIcon className="h-4 w-4" />
               </Link>
+              {ctaNote()}
             </div>
             <Reveal className="relative mx-auto h-[540px] w-full max-w-[440px] overflow-hidden rounded-[30px] bg-dash-bg sm:h-[580px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <SquiggleLine className="absolute -top-10 -right-40 w-[520px] text-white" />
@@ -431,7 +437,7 @@ export default async function Home() {
               href={signupHref}
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-neutral-950 transition hover:bg-dash-yellow"
             >
-              {L.ai.cta} <ArrowRightIcon className="h-4 w-4" />
+              {cta(L.ai.cta)} <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
         </section>
@@ -494,7 +500,7 @@ export default async function Home() {
               href={signupHref}
               className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-white hover:text-neutral-950"
             >
-              {L.content.cta} <ArrowRightIcon className="h-4 w-4" />
+              {cta(L.content.cta)} <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
         </section>
@@ -598,7 +604,7 @@ export default async function Home() {
               </ol>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link href={signupHref} className="btn-primary py-3">
-                  {L.prints.cta} <ArrowRightIcon className="h-4 w-4" />
+                  {cta(L.prints.cta)} <ArrowRightIcon className="h-4 w-4" />
                 </Link>
                 <span className="text-xs text-neutral-500">{L.prints.note}</span>
               </div>
@@ -640,7 +646,7 @@ export default async function Home() {
                     <h3 className="mt-3 text-xl font-semibold tracking-tight">{a.title}</h3>
                     <p className="mt-1 text-sm text-white/80">{a.text}</p>
                     <Link href={signupHref} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold tracking-[0.1em] text-neutral-950 uppercase">
-                      {L.audience.cta}
+                      {cta(L.audience.cta)}
                       <span className="flex h-6 w-6 items-center justify-center rounded-full border border-neutral-950">
                         <ArrowRightIcon className="h-3.5 w-3.5" />
                       </span>
@@ -695,7 +701,7 @@ export default async function Home() {
                       ))}
                     </ul>
                     <Link href={signupHref} className="btn-primary mt-8 py-3">
-                      {L.pricing.cta}
+                      {cta(L.pricing.cta)}
                     </Link>
                   </div>
                 </Folder>
@@ -706,7 +712,10 @@ export default async function Home() {
             {t.labels.planPromo.note(TRIAL_DAYS, PROMO_MONTHS)} {t.labels.planPromo.changeNote}
           </p>
           {waitlist ? (
-            <p className="mx-auto mt-3 w-fit rounded-full bg-dash-yellow-soft px-4 py-2 text-sm">{G.founderNote}</p>
+            <>
+              <p className="mx-auto mt-3 w-fit rounded-full bg-dash-yellow-soft px-4 py-2 text-sm">{G.founderNote}</p>
+              <p className="mx-auto mt-2 max-w-md text-sm text-neutral-500">{G.ctaNote(FOUNDER_TRIAL_DAYS)}</p>
+            </>
           ) : null}
         </section>
 
@@ -740,9 +749,9 @@ export default async function Home() {
           <GradientRibbon id="final-ribbon" className="absolute -bottom-[300px] left-1/2 w-[760px] -translate-x-1/2 opacity-90 sm:-bottom-[520px] sm:w-[1200px]" />
           <div className="relative">
             <h2 className="mx-auto max-w-2xl text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-7xl">{L.final.title}</h2>
-            <p className="mx-auto mt-5 max-w-md text-white/65">{L.final.lead(APP_NAME, TRIAL_DAYS)}</p>
+            <p className="mx-auto mt-5 max-w-md text-white/65">{waitlist ? G.finalLead(FOUNDER_TRIAL_DAYS) : L.final.lead(APP_NAME, TRIAL_DAYS)}</p>
             <Link href={signupHref} className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-semibold text-neutral-950 transition hover:bg-dash-yellow">
-              {waitlist ? G.finalCta : L.final.cta} <ArrowRightIcon className="h-4 w-4" />
+              {cta(L.final.cta)} <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
         </section>

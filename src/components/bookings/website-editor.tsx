@@ -573,7 +573,7 @@ export function WebsiteEditor({
       ) : null}
 
       {/* Barra fija para guardar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/90 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/90 px-4 py-3 backdrop-blur lg:left-60">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-3">
           {message ? (
             <p role="status" className={`mr-auto text-sm ${message.ok ? "text-green-700" : "text-red-600"}`}>
