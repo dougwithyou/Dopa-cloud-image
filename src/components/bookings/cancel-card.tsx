@@ -11,6 +11,7 @@ export function CancelBookingCard({ bookingId, canRefund, currency }: { bookingI
   const router = useRouter();
   const [refund, setRefund] = useState(canRefund);
   const [notify, setNotify] = useState(true);
+  const [feesPaidBy, setFeesPaidBy] = useState<"photographer" | "client">("client");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -22,9 +23,9 @@ export function CancelBookingCard({ bookingId, canRefund, currency }: { bookingI
       const res = await fetch(`/api/bookings/admin/${bookingId}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refund: canRefund && refund, notify, locale }),
+        body: JSON.stringify({ refund: canRefund && refund, feesPaidBy, notify, locale }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; refundedCents?: number };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; refundedCents?: number; debitFailed?: boolean };
       if (!res.ok) {
         const key = data.error as keyof typeof d.errors | undefined;
         setResult({ ok: false, text: (key && d.errors[key]) || d.errors.generic });
@@ -33,7 +34,8 @@ export function CancelBookingCard({ bookingId, canRefund, currency }: { bookingI
       const amount = new Intl.NumberFormat(locale === "es" ? "es-US" : "en-US", { style: "currency", currency: currency.toUpperCase() }).format(
         (data.refundedCents ?? 0) / 100,
       );
-      setResult({ ok: true, text: data.refundedCents ? d.cancelledRefund(amount) : d.cancelled });
+      const text = data.refundedCents ? d.cancelledRefund(amount) : d.cancelled;
+      setResult({ ok: true, text: data.debitFailed ? `${text} ${d.debitFailed}` : text });
       router.refresh();
     } catch {
       setResult({ ok: false, text: d.errors.generic });
@@ -51,6 +53,17 @@ export function CancelBookingCard({ bookingId, canRefund, currency }: { bookingI
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> {d.refund}
           </label>
+        ) : null}
+        {canRefund && refund ? (
+          <fieldset className="ml-6 space-y-1.5 rounded-xl bg-neutral-50 p-3">
+            <legend className="mb-1 text-neutral-600">{d.feesTitle}</legend>
+            {(["client", "photographer"] as const).map((who) => (
+              <label key={who} className="flex items-start gap-2">
+                <input type="radio" name="feesPaidBy" className="mt-1" checked={feesPaidBy === who} onChange={() => setFeesPaidBy(who)} />
+                {who === "client" ? d.feesClient : d.feesPhotographer}
+              </label>
+            ))}
+          </fieldset>
         ) : null}
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> {d.notify}

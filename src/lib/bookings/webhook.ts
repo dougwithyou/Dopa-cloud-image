@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { bookingSessionKind, type BookingSessionKind } from "@/lib/bookings/charge";
 import { markInvoicePaid } from "@/lib/bookings/invoices";
 import { notifyBookingConfirmed } from "@/lib/bookings/notify";
+import { settleStripeFee } from "@/lib/bookings/stripe-fees";
 import { asLocale, bookingsDb, confirmBooking, fetchBooking, nowIso, releaseHoldForSlot, type AdminDb } from "@/lib/bookings/server";
 
 // Eventos de Stripe del módulo de Reservas. Solo procesa sesiones con
@@ -50,6 +51,13 @@ export async function handleBookingSessionCompleted(session: Stripe.Checkout.Ses
   // checkout.session.async_payment_succeeded.
   if (session.payment_status === "unpaid") return;
   const db = bookingsDb();
+
+  // La comisión real de Stripe (también con tarjetas extranjeras) la paga el
+  // fotógrafo: se cuadra con la estimada. Un fallo no frena la confirmación.
+  const intent = paymentIntentId(session);
+  if (intent) {
+    await settleStripeFee(intent).catch((err) => console.error("[bookings/fees] ajuste de comisión", { intent, err }));
+  }
 
   if (kind === "invoice") {
     const invoiceId = meta(session, "invoiceId");

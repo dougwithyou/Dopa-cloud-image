@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 const body = z.object({
   refund: z.boolean(),
+  feesPaidBy: z.enum(["photographer", "client"]).default("client"),
   notify: z.boolean(),
   locale: z.enum(["en", "es"]),
 });

@@ -71,9 +71,9 @@ export const legal = defineMessages(
           paragraphs: [
             "Para cobrar reservas, facturas y extras conectas tu propia cuenta de Stripe. Tus clientes te pagan a ti: el dinero llega a tu cuenta de Stripe y tú eres el vendedor ante ellos.",
             "Al conectar Stripe aceptas también los términos de Stripe, incluido su acuerdo de cuentas conectadas (Stripe Connected Account Agreement). Stripe cobra su propia comisión por cada pago.",
-            `De cada pago con tarjeta que te hacen tus clientes (anticipo, saldo, factura o extra) se descuenta la comisión de procesamiento de Stripe y, según tu plan, la de ${f.app}: ${f.starterBookingFee} % en Starter y 0 % en Pro y Agencia. Todo se descuenta automáticamente del pago.`,
+            `De cada pago con tarjeta que te hacen tus clientes (anticipo, saldo, factura o extra) se descuenta la comisión de procesamiento que cobre Stripe (con tarjetas locales o extranjeras) y, según tu plan, la de ${f.app}: ${f.starterBookingFee} % en Starter y 0 % en Pro y Agencia. Todo se descuenta automáticamente del pago.`,
             "Tú decides tus precios, tus políticas de cancelación y reembolso, y eres responsable de cumplirlas con tus clientes, de entregar el servicio que vendes y de declarar y pagar tus impuestos.",
-            "Si haces un reembolso desde el panel, se devuelve el pago al cliente y, cuando aplique, también nuestra comisión. Las disputas y contracargos se resuelven según las reglas de Stripe y te corresponden como vendedor.",
+            "Si haces un reembolso desde el panel, las comisiones (la de Stripe y la nuestra) no se devuelven. Al reembolsar eliges quién las asume: tú (el cliente recibe el total y se descuentan de tu saldo de Stripe) o el cliente (recibe el pago menos las comisiones). Las disputas y contracargos se resuelven según las reglas de Stripe y te corresponden como vendedor.",
           ],
         },
         {
@@ -367,9 +367,9 @@ export const legal = defineMessages(
           paragraphs: [
             "To charge for bookings, invoices and add-ons you connect your own Stripe account. Your clients pay you: the money goes to your Stripe account and you are the seller to them.",
             "By connecting Stripe you also accept Stripe's terms, including the Stripe Connected Account Agreement. Stripe charges its own fee on each payment.",
-            `Each card payment your clients make (deposit, balance, invoice or add-on) has Stripe's processing fee deducted and, depending on your plan, ${f.app}'s fee: ${f.starterBookingFee}% on Starter and 0% on Pro and Agency. Everything is deducted automatically from the payment.`,
+            `Each card payment your clients make (deposit, balance, invoice or add-on) has whatever processing fee Stripe charges deducted (local or foreign cards) and, depending on your plan, ${f.app}'s fee: ${f.starterBookingFee}% on Starter and 0% on Pro and Agency. Everything is deducted automatically from the payment.`,
             "You set your prices and your cancellation and refund policies, and you are responsible for honoring them with your clients, delivering the service you sell, and reporting and paying your taxes.",
-            "If you refund from the dashboard, the payment goes back to the client and, where applicable, so does our fee. Disputes and chargebacks follow Stripe's rules and are yours as the seller.",
+            "If you refund from the dashboard, fees (Stripe's and ours) aren't refunded. When refunding you choose who covers them: you (the client gets the full amount and the fees come out of your Stripe balance) or the client (they get the payment minus the fees). Disputes and chargebacks follow Stripe's rules and are yours as the seller.",
           ],
         },
         {

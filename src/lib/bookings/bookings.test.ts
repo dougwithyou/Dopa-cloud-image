@@ -6,7 +6,8 @@ import {
   bookingChargeTarget,
   bookingSessionKind,
   paymentIntentData,
-  refundParams,
+  feeAdjustment,
+  refundPlan,
   sessionMetadata,
   type ChargeCreator,
 } from "./charge.ts";
@@ -50,12 +51,17 @@ test("modo directo: sin transferencia ni comisión", () => {
   assert.equal(data.description, "x");
 });
 
-test("reembolso con destino revierte la transferencia; directo no", () => {
-  const c = refundParams("pi_1", true, {});
-  assert.equal(c.reverse_transfer, true);
-  assert.equal(c.refund_application_fee, true);
-  const d = refundParams("pi_1", false, {});
-  assert.equal("reverse_transfer" in d, false);
+test("la comisión real de Stripe la paga el fotógrafo (tarjetas extranjeras incluidas)", () => {
+  assert.deepEqual(feeAdjustment(220, 175), { kind: "reverse_transfer", cents: 45 }); // cobró más
+  assert.deepEqual(feeAdjustment(160, 175), { kind: "refund_fee", cents: 15 }); // cobró menos
+  assert.equal(feeAdjustment(175, 175), null);
+});
+
+test("reembolso sin devolver comisiones: las asume el fotógrafo o el cliente", () => {
+  // Anticipo de $50: al fotógrafo le llegaron $47.20 ($2.80 de comisiones).
+  assert.deepEqual(refundPlan(5000, 4720, "client"), { refundCents: 4720, reverseCents: 4720, debitCents: 0 });
+  assert.deepEqual(refundPlan(5000, 4720, "photographer"), { refundCents: 5000, reverseCents: 4720, debitCents: 280 });
+  assert.deepEqual(refundPlan(5000, 9999, "photographer"), { refundCents: 5000, reverseCents: 5000, debitCents: 0 });
 });
 
 test("el webhook reconoce solo sus sesiones (ignora Dopa Booking y otras apps)", () => {

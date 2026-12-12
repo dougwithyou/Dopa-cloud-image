@@ -2,7 +2,8 @@ import "server-only";
 import Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import type { BookingLocale } from "@/types/database";
-import { refundParams } from "@/lib/bookings/charge";
+import type { RefundFeesPaidBy } from "@/lib/bookings/charge";
+import { refundConnectedPayment } from "@/lib/bookings/stripe-fees";
 import { sendBookingCancellationEmail } from "@/lib/bookings/email/send";
 import {
   fetchBooking,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/bookings/server";
 
 export type CancelResult =
-  | { ok: true; refundedCents: number; emailed: boolean }
+  | { ok: true; refundedCents: number; emailed: boolean; debitFailed: boolean }
   | { ok: false; status: number; error: string };
 
 /**
@@ -27,7 +28,15 @@ export type CancelResult =
  */
 export async function cancelBooking(
   db: AdminDb,
-  params: { creatorId: string; bookingId: string; refund: boolean; notify: boolean; locale: BookingLocale },
+  params: {
+    creatorId: string;
+    bookingId: string;
+    refund: boolean;
+    /** Quién asume las comisiones del reembolso (no se devuelven nunca). */
+    feesPaidBy: RefundFeesPaidBy;
+    notify: boolean;
+    locale: BookingLocale;
+  },
 ): Promise<CancelResult> {
   const booking = await fetchBooking(db, params.bookingId);
   if (!booking || booking.creator_id !== params.creatorId) return { ok: false, status: 404, error: "not_found" };
@@ -42,6 +51,7 @@ export async function cancelBooking(
 
   let refundedCents = 0;
   let firstRefundId: string | null = null;
+  let debitFailed = false;
   if (params.refund) {
     const intents = new Set<string>();
     if (booking.payment_method === "stripe" && booking.paid_at && booking.stripe_payment_intent_id) {
@@ -50,15 +60,24 @@ export async function cancelBooking(
     for (const order of paidOrders ?? []) if (order.stripe_payment_intent_id) intents.add(order.stripe_payment_intent_id);
     if (intents.size === 0) return { ok: false, status: 400, error: "no_stripe_payment" };
 
-    // Cobrado con destino a la cuenta del fotógrafo → se revierte la transferencia.
+    // Cobrado con destino a la cuenta del fotógrafo → sin devolver comisiones
+    // (las asume él o se le descuentan al cliente, según elija).
     const connected = Boolean(booking.stripe_account_id);
     for (const intent of intents) {
       try {
-        const refund = await stripe().refunds.create(refundParams(intent, connected, { bookingId: booking.id }), {
-          idempotencyKey: `booking-refund-${intent}`,
-        });
-        refundedCents += refund.amount;
-        firstRefundId ??= refund.id;
+        if (connected) {
+          const r = await refundConnectedPayment(intent, params.feesPaidBy, { bookingId: booking.id });
+          refundedCents += r.refundedCents;
+          firstRefundId ??= r.refundId;
+          debitFailed ||= r.debitFailed;
+        } else {
+          const refund = await stripe().refunds.create(
+            { payment_intent: intent, reason: "requested_by_customer", metadata: { bookingId: booking.id } },
+            { idempotencyKey: `booking-refund-${intent}` },
+          );
+          refundedCents += refund.amount;
+          firstRefundId ??= refund.id;
+        }
       } catch (err) {
         if (err instanceof Stripe.errors.StripeInvalidRequestError && err.code === "charge_already_refunded") continue;
         console.error("[bookings/cancel] reembolso rechazado", { bookingId: booking.id, intent, err });
@@ -110,5 +129,5 @@ export async function cancelBooking(
       });
     }
   }
-  return { ok: true, refundedCents, emailed };
+  return { ok: true, refundedCents, emailed, debitFailed };
 }

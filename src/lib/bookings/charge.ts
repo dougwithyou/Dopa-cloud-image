@@ -73,21 +73,43 @@ export function chargeAccountId(target: ChargeTarget): string | null {
 }
 
 /**
- * Parámetros del reembolso. Con cargo con destino hay que revertir la
- * transferencia (y devolver la comisión) para que el dinero salga de la cuenta
- * del fotógrafo y no de la plataforma.
+ * Ajuste después del pago: la comisión de Stripe se estimó al crear el cobro
+ * (2.9 % + 30¢) y la real puede ser otra (p. ej. tarjeta extranjera). La
+ * diferencia también la paga el fotógrafo:
+ *   - Stripe cobró más → se le retira la diferencia de la transferencia.
+ *   - Stripe cobró menos → se le devuelve esa parte de la comisión.
  */
-export function refundParams(
-  paymentIntent: string,
-  connected: boolean,
-  metadata: Stripe.MetadataParam,
-): Stripe.RefundCreateParams {
-  return {
-    payment_intent: paymentIntent,
-    reason: "requested_by_customer",
-    metadata,
-    ...(connected ? { reverse_transfer: true, refund_application_fee: true } : {}),
-  };
+export type FeeAdjustment = { kind: "reverse_transfer" | "refund_fee"; cents: number } | null;
+
+export function feeAdjustment(actualStripeCents: number, estimatedStripeCents: number): FeeAdjustment {
+  const diff = Math.round(actualStripeCents) - Math.round(estimatedStripeCents);
+  if (diff > 0) return { kind: "reverse_transfer", cents: diff };
+  if (diff < 0) return { kind: "refund_fee", cents: -diff };
+  return null;
+}
+
+/** Quién asume las comisiones (de Stripe y de HiDopa) al reembolsar. Nunca se devuelven. */
+export type RefundFeesPaidBy = "photographer" | "client";
+
+/**
+ * Cómo se reparte el reembolso de un cobro con destino. `netTransferredCents`
+ * es lo que le llegó al fotógrafo (transferencia menos lo ya revertido); la
+ * diferencia con el total son las comisiones que pagó.
+ *   - client: el cliente recibe el total menos las comisiones; el fotógrafo
+ *     devuelve exactamente lo que recibió.
+ *   - photographer: el cliente recibe el total; el fotógrafo devuelve lo que
+ *     recibió y además se le descuentan las comisiones de su saldo.
+ */
+export function refundPlan(
+  totalCents: number,
+  netTransferredCents: number,
+  feesPaidBy: RefundFeesPaidBy,
+): { refundCents: number; reverseCents: number; debitCents: number } {
+  const net = Math.max(0, Math.min(totalCents, netTransferredCents));
+  const fees = totalCents - net;
+  return feesPaidBy === "client"
+    ? { refundCents: net, reverseCents: net, debitCents: 0 }
+    : { refundCents: totalCents, reverseCents: net, debitCents: fees };
 }
 
 /** Metadata común de las sesiones de reservas. */
