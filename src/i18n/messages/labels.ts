@@ -68,7 +68,7 @@ export const labels = defineMessages(
       yearNote: "Anual: pagas 10 meses y usas 12. No se combina con la promo de los primeros meses.",
     },
     planHighlights: {
-      entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "2.1 % + Stripe por cada pago", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
+      entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "2.1 % de comisión por pago", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
       medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales", "Tu propio dominio", "50 créditos de IA al mes"],
       high: ["Todo lo de Pro", "2 TB de almacenamiento", "200 créditos de IA al mes", "Ideal para agencias y equipos"],
     },
@@ -140,7 +140,7 @@ export const labels = defineMessages(
       yearNote: "Yearly: pay for 10 months, use 12. It doesn't combine with the first-months promo.",
     },
     planHighlights: {
-      entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "2.1% + Stripe fee per payment", "Card payments only", "10 AI credits a month"],
+      entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "2.1% fee per payment", "Card payments only", "10 AI credits a month"],
       medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments", "Your own domain", "50 AI credits a month"],
       high: ["Everything in Pro", "2 TB of storage", "200 AI credits a month", "Ideal for agencies and teams"],
     },

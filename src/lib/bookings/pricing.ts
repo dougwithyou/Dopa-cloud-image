@@ -104,16 +104,17 @@ export function stripeFeeCents(totalCents: number): number {
 }
 
 /**
- * Comisión de la plataforma en centavos sobre UN pago (anticipo, saldo,
- * factura o extra; cada uno cobra la suya). Con cargo con destino Stripe le
- * cobra su comisión a la plataforma, así que en los planes con comisión
- * (Starter: 2.1 %) se suma lo que cobra Stripe: la plataforma se queda con su
- * porcentaje y el fotógrafo paga además la comisión de Stripe. Nunca más que
- * el pago.
+ * Lo que se descuenta de UN pago que el cliente le hace al fotógrafo
+ * (anticipo, saldo, factura o extra; cada uno por separado), en centavos.
+ * Con cargo con destino Stripe le cobra su procesamiento a la plataforma, así
+ * que aquí se le pasa al fotógrafo, como si cobrara con su propio Stripe:
+ *   comisión de Stripe del pago + comisión de HiDopa según el plan
+ *   (Starter 2.1 %; Pro y Agencia 0 %).
+ * La plataforma se queda solo con su porcentaje. Nunca más que el pago.
  */
 export function platformFeeCents(totalCents: number, feePercent: number): number {
+  if (totalCents <= 0) return 0;
   const pct = Math.min(30, Math.max(0, Number(feePercent) || 0));
-  if (pct === 0 || totalCents <= 0) return 0;
   const own = Math.floor((totalCents * pct) / 100);
   return Math.min(totalCents, own + stripeFeeCents(totalCents));
 }

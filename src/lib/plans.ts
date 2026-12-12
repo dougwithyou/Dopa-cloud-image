@@ -41,9 +41,9 @@ export interface Plan {
   /** Dominio propio para galerías, portal y reservas (p. ej. galeria.estudio.com). */
   customDomain: boolean;
   /**
-   * Comisión de la plataforma sobre cada pago de sesiones (anticipo, saldo,
-   * factura o extra). Si es mayor que 0 se suma además la comisión de Stripe
-   * de ese pago (ver platformFeeCents).
+   * Comisión de HiDopa sobre cada pago que el cliente le hace al fotógrafo
+   * (anticipo, saldo, factura o extra). La de Stripe la paga el fotógrafo
+   * aparte, en todos los planes (ver platformFeeCents).
    */
   bookingFeePercent: number;
   /** lookup_key del precio normal (mensual) en Stripe. */

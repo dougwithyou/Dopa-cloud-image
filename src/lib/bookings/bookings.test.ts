@@ -36,10 +36,10 @@ test("cargo con destino: transferencia y comisión de la plataforma", () => {
   assert.equal(applicationFeeFor(target, 15000), 1215);
 });
 
-test("sin comisión no se envía application_fee_amount", () => {
+test("Pro y Agencia (0 %): solo se descuenta la comisión de Stripe", () => {
   const target = bookingChargeTarget({ ...connected, booking_platform_fee_percent: 0 })!;
   const data = paymentIntentData(target, 15000, { metadata: {} });
-  assert.equal("application_fee_amount" in data, false);
+  assert.equal(data.application_fee_amount, 435 + 30);
   assert.deepEqual(data.transfer_data, { destination: "acct_123" });
 });
 
@@ -98,8 +98,9 @@ test("código de descuento usable: activo, vigente y con usos", () => {
 test("comisión de plataforma acotada a 0–30 %, más lo que cobra Stripe", () => {
   assert.equal(platformFeeCents(10000, 5), 500 + 290 + 30);
   assert.equal(platformFeeCents(10000, 99), 3000 + 290 + 30);
-  assert.equal(platformFeeCents(10000, -1), 0);
-  assert.equal(platformFeeCents(10000, 0), 0);
+  assert.equal(platformFeeCents(10000, -1), 290 + 30);
+  assert.equal(platformFeeCents(10000, 0), 290 + 30); // solo Stripe
+  assert.equal(platformFeeCents(0, 2.1), 0);
   assert.equal(platformFeeCents(20, 2.1), 20); // nunca más que el pago
   assert.equal(invoiceTotalCents([{ description: "a", quantity: 2, unit_cents: 1000 }], 500), 1500);
 });
