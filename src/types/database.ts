@@ -147,6 +147,8 @@ export type CreatorRow = {
   questionnaire_enabled: boolean;
   /** Preguntas propias del cuestionario (null = las predeterminadas). */
   questionnaire_questions: QuestionnaireQuestion[] | null;
+  /** Recordatorios por SMS a los clientes (si el plan los incluye). */
+  sms_reminders_enabled: boolean;
   /** Solo servidor: comisión de la plataforma sobre cada reserva (%). */
   booking_platform_fee_percent: number;
   /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
@@ -670,6 +672,10 @@ export type BookingRow = {
   refunded_at: string | null;
   refund_amount_cents: number | null;
   stripe_refund_id: string | null;
+  /** Idioma del cliente al reservar. */
+  locale: BookingLocale | null;
+  /** Cuándo se le envió el SMS de recordatorio de la sesión. */
+  session_sms_sent_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -729,6 +735,8 @@ export type InvoiceRow = {
   stripe_account_id: string | null;
   sent_at: string | null;
   paid_at: string | null;
+  /** Cuándo se envió el SMS de recordatorio de pago. */
+  payment_sms_sent_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -751,6 +759,21 @@ export type ContractRow = {
   signed_at: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type SmsMessageRow = {
+  id: string;
+  creator_id: string;
+  kind: "session_reminder" | "payment_reminder";
+  booking_id: string | null;
+  invoice_id: string | null;
+  to_phone: string;
+  body: string;
+  status: "sent" | "failed";
+  provider_id: string | null;
+  segments: number | null;
+  error: string | null;
+  created_at: string;
 };
 
 export type QuestionnaireQuestion = { id: string; label: string; long: boolean; required: boolean };
@@ -843,6 +866,7 @@ export type Database = {
           | "contact_form_enabled"
           | "questionnaire_enabled"
           | "questionnaire_questions"
+          | "sms_reminders_enabled"
           | "booking_platform_fee_percent"
           | "booking_direct_charges"
           | "referred_by_code"
@@ -1127,6 +1151,10 @@ export type Database = {
       page_views: SimpleTable<PageViewRow, "id" | "event" | "visitor_id" | "promo_param" | "locale" | "created_at">;
       invoices: SimpleTable<InvoiceRow, Exclude<keyof InvoiceRow, "creator_id" | "number" | "client_email" | "title" | "total_cents">>;
       contracts: SimpleTable<ContractRow, Exclude<keyof ContractRow, "creator_id">>;
+      sms_messages: SimpleTable<
+        SmsMessageRow,
+        "id" | "booking_id" | "invoice_id" | "provider_id" | "segments" | "error" | "created_at"
+      >;
       form_responses: SimpleTable<
         FormResponseRow,
         | "id"

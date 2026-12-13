@@ -290,3 +290,16 @@ export async function updateFormsSettings(_prev: ActionState, formData: FormData
   revalidatePath("/dashboard/bookings", "layout");
   return { message: f.saved };
 }
+
+/** Recordatorios por SMS a los clientes (incluidos en los planes pagos). */
+export async function updateSmsSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, creator } = await ctxOrLogin();
+  const t = await texts();
+  const { error } = await supabase
+    .from("creators")
+    .update({ sms_reminders_enabled: formData.get("smsReminders") === "on" })
+    .eq("id", creator.id);
+  if (error) return { error: t.errors.couldNotSave };
+  revalidatePath("/dashboard/bookings/settings");
+  return { message: t.bookings.sms.saved };
+}

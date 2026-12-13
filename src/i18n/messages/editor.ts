@@ -75,7 +75,7 @@ export const editor = defineMessages(
     gridHelp: "Toca una publicación para ver y editar su copy. Para cambiar el orden, mantén presionada una publicación y arrástrala.",
     upload: {
       drop: "Arrastra aquí todo el material: fotos y videos",
-      pick: "o haz clic para elegirlos · JPG, PNG, HEIC, WEBP, MP4, MOV, WEBM",
+      pick: "o haz clic para elegirlos · Fotos JPG, PNG, HEIC, WEBP · Videos MP4 o MOV en H.264, hasta 4K y 2 GB",
       uploading: (done: number, total: number) => `Subiendo… ${done} de ${total} listos`,
       finished: (done: number, total: number) => `Subidas: ${done} de ${total} listas`,
       done: "Listo",
@@ -171,7 +171,7 @@ export const editor = defineMessages(
     gridHelp: "Tap a post to view and edit its caption. To reorder, press and hold a post and drag it.",
     upload: {
       drop: "Drag all your media here: photos and videos",
-      pick: "or click to choose them · JPG, PNG, HEIC, WEBP, MP4, MOV, WEBM",
+      pick: "or click to choose them · Photos JPG, PNG, HEIC, WEBP · Videos MP4 or MOV in H.264, up to 4K and 2 GB",
       uploading: (done: number, total: number) => `Uploading… ${done} of ${total} done`,
       finished: (done: number, total: number) => `Uploads: ${done} of ${total} done`,
       done: "Done",

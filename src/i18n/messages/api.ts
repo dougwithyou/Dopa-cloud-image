@@ -42,6 +42,14 @@ export const api = defineMessages(
     fileExt: (ext: string, type: string) => `La extensión .${ext} no coincide con el tipo ${type}`,
     fileSize: "Tamaño de archivo inválido",
     fileTooBig: (mb: number) => `El archivo supera el máximo de ${mb} MB`,
+    videoCodec: (codec: string) =>
+      `Este video está en ${codec}. Solo se aceptan videos MP4 o MOV en H.264: expórtalo en H.264 e inténtalo de nuevo.`,
+    videoIphoneTip: "En iPhone puedes grabar en H.264 en Ajustes → Cámara → Formatos → Más compatible.",
+    videoResolution: (w: number, h: number) =>
+      `Este video es de ${w}×${h}. El máximo es 4K (3840×2160 o 4096×2160): expórtalo en 4K o menos.`,
+    videoFormat: "Solo se aceptan videos MP4 o MOV en H.264.",
+    videoUnreadable: "No pudimos leer este video. Expórtalo como MP4 en H.264 e inténtalo de nuevo.",
+    videoTooBig: (gb: number) => `El video supera el máximo de ${gb} GB.`,
     exportFailed: "No se pudo exportar",
     csvHeader: ["Nombre", "Apellido", "Email", "Acepta marketing", "Fecha consentimiento", "Galería", "Visitas", "Primer registro", "Última visita"],
     yes: "Sí",
@@ -87,6 +95,14 @@ export const api = defineMessages(
     fileExt: (ext: string, type: string) => `The .${ext} extension doesn't match the type ${type}`,
     fileSize: "Invalid file size",
     fileTooBig: (mb: number) => `The file exceeds the ${mb} MB maximum`,
+    videoCodec: (codec: string) =>
+      `This video is ${codec}. Only MP4 or MOV videos in H.264 are accepted: export it as H.264 and try again.`,
+    videoIphoneTip: "On iPhone you can record in H.264 under Settings → Camera → Formats → Most Compatible.",
+    videoResolution: (w: number, h: number) =>
+      `This video is ${w}×${h}. The maximum is 4K (3840×2160 or 4096×2160): export it at 4K or lower.`,
+    videoFormat: "Only MP4 or MOV videos in H.264 are accepted.",
+    videoUnreadable: "We couldn't read this video. Export it as an H.264 MP4 and try again.",
+    videoTooBig: (gb: number) => `The video exceeds the ${gb} GB maximum.`,
     exportFailed: "Couldn't export",
     csvHeader: ["First name", "Last name", "Email", "Accepts marketing", "Consent date", "Gallery", "Visits", "First visit", "Last visit"],
     yes: "Yes",

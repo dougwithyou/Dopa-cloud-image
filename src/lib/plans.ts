@@ -60,6 +60,8 @@ export interface Plan {
   storeFeePercent: number;
   /** Usos de la IA al mes ("Rellenar con IA" y "Escribir con IA"). */
   aiCreditsMonthly: number;
+  /** Recordatorios por SMS a los clientes (sesión y pago), pagados por HiDopa. */
+  smsReminders: boolean;
 }
 
 export const PLANS: Record<PlanId, Plan> = {
@@ -82,6 +84,7 @@ export const PLANS: Record<PlanId, Plan> = {
     stripeProductId: "hidopa_cloud_entry",
     storeFeePercent: 15,
     aiCreditsMonthly: 10,
+    smsReminders: true,
   },
   medium: {
     id: "medium",
@@ -102,6 +105,7 @@ export const PLANS: Record<PlanId, Plan> = {
     stripeProductId: "hidopa_cloud_medium",
     storeFeePercent: 10,
     aiCreditsMonthly: 50,
+    smsReminders: true,
   },
   high: {
     id: "high",
@@ -122,6 +126,7 @@ export const PLANS: Record<PlanId, Plan> = {
     stripeProductId: "hidopa_cloud_high",
     storeFeePercent: 0,
     aiCreditsMonthly: 200,
+    smsReminders: true,
   },
 };
 

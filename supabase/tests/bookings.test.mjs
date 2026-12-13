@@ -390,5 +390,38 @@ await as(U.b, async () => {
   await db.exec(`update public.creators set contact_form_enabled = true, questionnaire_questions = null where id = '${cA}'`);
 }
 
+// ---------------------------------------------------------------------------
+// SMS: el registro de envíos solo lo escribe el servidor; el estudio lo lee.
+// ---------------------------------------------------------------------------
+{
+  await db.exec(
+    `insert into public.sms_messages (creator_id, kind, booking_id, to_phone, body, status) values ('${cA}','session_reminder','${bookA}','+15555550100','Hola','sent')`,
+  );
+  check(
+    "SMS: tipo desconocido no entra",
+    (await fails(`insert into public.sms_messages (creator_id, kind, to_phone, body, status) values ('${cA}','promo','+1','x','sent')`)) !== null,
+  );
+  await as(U.a, async () => {
+    check("SMS: el estudio ve sus envíos", (await count(`select id from public.sms_messages`)) === 1);
+    check(
+      "SMS: el estudio no inserta envíos",
+      /permission denied/.test(
+        (await fails(`insert into public.sms_messages (creator_id, kind, to_phone, body, status) values ('${cA}','session_reminder','+1','x','sent')`)) ?? "",
+      ),
+    );
+    check(
+      "SMS: el estudio enciende o apaga sus recordatorios",
+      (await fails(`update public.creators set sms_reminders_enabled = false where id = '${cA}'`)) === null,
+    );
+  });
+  await as(U.b, async () => {
+    check("SMS: otro estudio no ve los envíos", (await count(`select id from public.sms_messages`)) === 0);
+  });
+  await db.exec(`set role anon;`);
+  check("SMS: anon no lee", /permission denied/.test((await fails(`select * from public.sms_messages`)) ?? ""));
+  await db.exec(`reset role;`);
+  await db.exec(`update public.creators set sms_reminders_enabled = true where id = '${cA}'`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS DE RESERVAS PASARON" : `\n${failures} PRUEBAS DE RESERVAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

@@ -20,6 +20,11 @@ import {
  */
 export async function notifyBookingConfirmed(db: AdminDb, booking: BookingRow, locale?: BookingLocale): Promise<void> {
   try {
+    // Idioma del cliente para los recordatorios por SMS.
+    if (locale && !booking.locale) {
+      const { error } = await db.from("bookings").update({ locale }).eq("id", booking.id).is("locale", null);
+      if (error) console.error("[bookings] guardar idioma", error);
+    }
     const [studio, customer, landingPage, location, slot] = await Promise.all([
       fetchCreator(db, booking.creator_id),
       booking.customer_id ? fetchCustomer(db, booking.customer_id) : null,

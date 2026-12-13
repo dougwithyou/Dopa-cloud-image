@@ -812,6 +812,16 @@ export const bookings = defineMessages(
       preferredDate: (date: string) => `Fecha deseada: ${date}`,
       received: (date: string) => `Recibida el ${date}`,
     },
+    sms: {
+      title: "Recordatorios por SMS",
+      help: "Tus clientes reciben un SMS el día antes de su sesión y otro cuando una factura está por vencer. Van incluidos en tu plan: el costo lo asume HiDopa Cloud.",
+      toggle: "Enviar recordatorios por SMS a mis clientes",
+      toggleHelp: "Se envían al teléfono que dejó el cliente al reservar o en la factura. Pueden responder STOP para no recibir más.",
+      comingSoon: "Los SMS se activarán muy pronto. Tu preferencia queda guardada para ese momento.",
+      notIncluded: "Los recordatorios por SMS están incluidos en los planes Starter, Pro y Agencia.",
+      save: "Guardar",
+      saved: "Guardado.",
+    },
     forms: {
       title: "Formularios y cuestionarios",
       none: "Todavía no ha respondido formularios.",
@@ -1745,6 +1755,16 @@ export const bookings = defineMessages(
       status: { new: "New", contacted: "Contacted", closed: "Closed" },
       preferredDate: (date: string) => `Preferred date: ${date}`,
       received: (date: string) => `Received ${date}`,
+    },
+    sms: {
+      title: "SMS reminders",
+      help: "Your clients get a text the day before their session and another when an invoice is about to be due. Included in your plan: HiDopa Cloud covers the cost.",
+      toggle: "Send SMS reminders to my clients",
+      toggleHelp: "Sent to the phone the client gave when booking or on the invoice. They can reply STOP to opt out.",
+      comingSoon: "Texts will be turned on very soon. Your choice is saved for when they are.",
+      notIncluded: "SMS reminders are included in the Starter, Pro and Agency plans.",
+      save: "Save",
+      saved: "Saved.",
     },
     forms: {
       title: "Forms and questionnaires",

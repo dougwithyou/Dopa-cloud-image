@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { formatBytes } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
 import { loadUploads, removeUpload, requestPersistence, saveUpload } from "@/lib/upload-store";
+import { blobReader, probeVideo } from "@/lib/video-probe";
+import { videoRejection } from "@/lib/video-messages";
 
 // Subida multipart directa del navegador a R2. Next.js solo firma las partes:
 // los bytes nunca pasan por Vercel. Los archivos entran en la biblioteca del
@@ -32,7 +34,6 @@ const EXT_MIME: Record<string, string> = {
   m4v: "video/mp4",
   mov: "video/quicktime",
   qt: "video/quicktime",
-  webm: "video/webm",
 };
 
 function mimeFor(name: string, type: string): string {
@@ -56,6 +57,8 @@ interface Item {
   progress: number; // 0..1
   state: ItemState;
   error?: string;
+  /** El archivo no cumple las reglas (formato, códec, tamaño): no se reintenta. */
+  fatal?: boolean;
 }
 
 interface Started {
@@ -65,6 +68,9 @@ interface Started {
   /** Partes que R2 ya tiene (al reanudar). */
   parts?: { partNumber: number; etag: string; size: number }[];
 }
+
+/** El archivo no se acepta (p. ej. un video que no es H.264). */
+class RejectedError extends Error {}
 
 class HttpError extends Error {
   constructor(
@@ -214,7 +220,9 @@ export function Uploader({
   completeIds?: string[];
 }) {
   const router = useRouter();
-  const u = useI18n().t.editor.upload;
+  const { t } = useI18n();
+  const u = t.editor.upload;
+  const api = t.api;
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
   const [resumed, setResumed] = useState(0);
@@ -299,6 +307,11 @@ export function Uploader({
       const file = item.file;
       (async () => {
         try {
+          // Video nuevo: antes de subir nada se revisa que sea H.264 y hasta 4K.
+          if (!item.assetId && mimeFor(item.name, item.type).startsWith("video/")) {
+            const probe = await probeVideo(blobReader(file), file.size);
+            if (!probe.ok) throw new RejectedError(videoRejection(api, probe));
+          }
           const started = await prepare(item, controller.signal);
           if (started !== "done") {
             await transfer(started, file, (p) => patch(id, { progress: p }), controller.signal);
@@ -312,6 +325,10 @@ export function Uploader({
             if (current?.assetId) await fetch(`/api/uploads/${current.assetId}`, { method: "DELETE" }).catch(() => undefined);
             void removeUpload(id, file.size);
             patch(id, { state: "canceled", file: undefined });
+          } else if (err instanceof RejectedError || (err instanceof HttpError && (err.status === 413 || err.status === 415))) {
+            // No cumple las reglas: no hay nada que reanudar.
+            void removeUpload(id, file.size);
+            patch(id, { state: "error", fatal: true, error: err.message, assetId: undefined, file: undefined });
           } else {
             // Se conserva la reserva: "Reintentar" sigue desde la última parte.
             const msg = (err as Error).name === "AbortError" ? u.network : (err as Error).message;
@@ -325,11 +342,12 @@ export function Uploader({
         }
       })();
     }
-  }, [patch, prepare, router, u.network]);
+  }, [api, patch, prepare, router, u.network]);
 
   const enqueue = useCallback(
     (ids: string[]) => {
       for (const id of ids) {
+        if (map.current.get(id)?.fatal) continue;
         patch(id, { state: "queued", error: undefined });
         if (!queue.current.includes(id)) queue.current.push(id);
       }
@@ -573,7 +591,7 @@ export function Uploader({
             {failed.length > 0 ? ` · ${u.failedCount(failed.length)}` : ""}
           </summary>
           <div className="mt-2 flex flex-wrap gap-3 text-xs">
-            {failed.length > 0 ? (
+            {failed.some((f) => !f.fatal) ? (
               <button type="button" className="font-semibold text-neutral-900 underline" onClick={() => enqueue(failed.map((f) => f.id))}>
                 {u.retryAll}
               </button>
@@ -608,7 +626,7 @@ export function Uploader({
                         {u.cancel}
                       </button>
                     ) : null}
-                    {item.state === "error" ? (
+                    {item.state === "error" && !item.fatal ? (
                       <button type="button" className="text-xs font-semibold text-neutral-900 hover:underline" onClick={() => enqueue([item.id])}>
                         {u.retry}
                       </button>

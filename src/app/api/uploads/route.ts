@@ -10,8 +10,10 @@ import type { Messages } from "@/i18n/messages";
 
 /** Motivo del rechazo de un archivo, en el idioma de quien sube. */
 function uploadError(a: Messages["api"], v: Extract<UploadValidation, { ok: false }>, mimeType = ""): string {
+  if (v.code === "type" && mimeType.toLowerCase().startsWith("video/")) return a.videoFormat;
   if (v.code === "type") return a.fileType(mimeType);
   if (v.code === "ext") return a.fileExt(v.ext ?? "", mimeType);
+  if (v.code === "too_big" && v.kind === "video") return a.videoTooBig(Math.round(((v.maxMb ?? 0) / 1024) * 10) / 10);
   if (v.code === "too_big") return a.fileTooBig(v.maxMb ?? 0);
   return a.fileSize;
 }

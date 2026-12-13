@@ -307,7 +307,7 @@ export const landing = defineMessages(
       },
       {
         q: "¿Qué archivos puedo subir?",
-        a: "Fotos JPG, PNG, HEIC, WebP o AVIF de hasta 50 MB y videos MP4, MOV o WebM de hasta 5 GB.",
+        a: "Fotos JPG, PNG, HEIC, WebP o AVIF de hasta 50 MB y videos MP4 o MOV en H.264, hasta 4K y 2 GB. El cliente descarga exactamente el mismo archivo que subiste, sin conversión ni pérdida de calidad.",
       },
       {
         q: "¿Un cliente puede ver el trabajo de otro?",
@@ -642,7 +642,7 @@ export const landing = defineMessages(
       },
       {
         q: "What files can I upload?",
-        a: "JPG, PNG, HEIC, WebP or AVIF photos up to 50 MB and MP4, MOV or WebM videos up to 5 GB.",
+        a: "JPG, PNG, HEIC, WebP or AVIF photos up to 50 MB and MP4 or MOV videos in H.264, up to 4K and 2 GB. Your client downloads the exact file you uploaded, with no conversion or quality loss.",
       },
       {
         q: "Can one client see another client's work?",

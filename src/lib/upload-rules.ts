@@ -1,5 +1,7 @@
 // Reglas de subida: tipos MIME permitidos, tamaños máximos y tamaño de parte.
 // Se evalúan SIEMPRE en el servidor antes de firmar nada.
+// Video: se entrega el mismo archivo que se sube (sin conversión), así que
+// solo se aceptan MP4 o MOV en H.264 hasta 4K (ver video-probe.ts).
 
 import { intEnv } from "@/lib/env";
 
@@ -16,7 +18,6 @@ const ALLOWED: Record<string, { kind: MediaKind; extensions: string[] }> = {
   "image/avif": { kind: "photo", extensions: ["avif"] },
   "video/mp4": { kind: "video", extensions: ["mp4", "m4v"] },
   "video/quicktime": { kind: "video", extensions: ["mov", "qt"] },
-  "video/webm": { kind: "video", extensions: ["webm"] },
 };
 
 export const ACCEPT_ATTRIBUTE = Object.keys(ALLOWED).join(",");
@@ -24,12 +25,12 @@ export const ACCEPT_ATTRIBUTE = Object.keys(ALLOWED).join(",");
 export function maxBytesFor(kind: MediaKind): number {
   return kind === "photo"
     ? intEnv("MAX_PHOTO_UPLOAD_MB", 50) * MB
-    : intEnv("MAX_VIDEO_UPLOAD_MB", 5120) * MB; // 5 GB por defecto
+    : intEnv("MAX_VIDEO_UPLOAD_MB", 2048) * MB; // 2 GB por defecto
 }
 
 export type UploadValidation =
   | { ok: true; kind: MediaKind; mimeType: string }
-  | { ok: false; error: string; code: "type" | "ext" | "size" | "too_big"; ext?: string; maxMb?: number };
+  | { ok: false; error: string; code: "type" | "ext" | "size" | "too_big"; ext?: string; maxMb?: number; kind?: MediaKind };
 
 export function validateUpload(input: { fileName: string; mimeType: string; size: number }): UploadValidation {
   const mimeType = input.mimeType.toLowerCase().trim();
@@ -46,7 +47,7 @@ export function validateUpload(input: { fileName: string; mimeType: string; size
   }
   const max = maxBytesFor(rule.kind);
   if (input.size > max) {
-    return { ok: false, code: "too_big", maxMb: Math.round(max / MB), error: `El archivo supera el máximo de ${Math.round(max / MB)} MB` };
+    return { ok: false, code: "too_big", kind: rule.kind, maxMb: Math.round(max / MB), error: `El archivo supera el máximo de ${Math.round(max / MB)} MB` };
   }
   return { ok: true, kind: rule.kind, mimeType };
 }

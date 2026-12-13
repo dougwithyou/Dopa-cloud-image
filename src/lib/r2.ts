@@ -182,6 +182,16 @@ export async function getObjectBuffer(key: string): Promise<Buffer> {
   return Buffer.from(await res.Body.transformToByteArray());
 }
 
+/** Lee un tramo de un objeto (p. ej. las cabeceras de un video). */
+export async function getObjectRange(key: string, offset: number, length: number): Promise<Uint8Array> {
+  if (length <= 0) return new Uint8Array(0);
+  const res = await r2().send(
+    new GetObjectCommand({ Bucket: bucket(), Key: key, Range: `bytes=${offset}-${offset + length - 1}` }),
+  );
+  if (!res.Body) return new Uint8Array(0);
+  return res.Body.transformToByteArray();
+}
+
 /** Sube un objeto pequeño de una vez (miniaturas, vistas previas). */
 export async function putObject(key: string, body: Buffer, contentType: string): Promise<void> {
   await r2().send(

@@ -2,10 +2,12 @@ import { getI18n } from "@/i18n/server";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { loadPendingAsset } from "@/lib/upload-session";
-import { completeMultipartUpload, deleteObject, headObject } from "@/lib/r2";
+import { completeMultipartUpload, deleteObject, getObjectRange, headObject } from "@/lib/r2";
 import { partPlan } from "@/lib/upload-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAssetVariants } from "@/lib/asset-variants";
+import { probeVideo } from "@/lib/video-probe";
+import { videoRejection } from "@/lib/video-messages";
 
 export const dynamic = "force-dynamic";
 // Tiempo para crear la miniatura y la vista previa después de responder.
@@ -54,6 +56,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ass
     await deleteObject(asset.r2_key).catch(() => undefined);
     await admin.from("assets").delete().eq("id", asset.id);
     return NextResponse.json({ error: a.fileMismatch }, { status: 400 });
+  }
+
+  // Video: se entrega tal cual, así que se confirma aquí (leyendo solo las
+  // cabeceras) que sea H.264 y hasta 4K. El navegador ya lo revisó antes de
+  // subirlo; esto cubre a quien se salte esa revisión.
+  if (asset.kind === "video") {
+    const probe = await probeVideo((offset, length) => getObjectRange(asset.r2_key, offset, length), head.size);
+    if (!probe.ok) {
+      await deleteObject(asset.r2_key).catch(() => undefined);
+      await admin.from("assets").delete().eq("id", asset.id);
+      return NextResponse.json({ error: videoRejection(a, probe), code: "video_rejected" }, { status: 415 });
+    }
   }
 
   const { data, error } = await admin

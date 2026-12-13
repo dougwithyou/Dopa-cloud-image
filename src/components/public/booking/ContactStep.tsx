@@ -112,8 +112,10 @@ export function ContactStep({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder={t('phonePlaceholder')}
+            autoComplete="tel"
             className="w-full border border-ink/20 bg-white/40 px-4 py-3 font-body text-sm text-ink outline-none focus:border-clay"
           />
+          <span className="mt-1.5 block font-body text-xs text-ink/55">{t('phoneHint')}</span>
         </label>
 
         {error && <p className="font-body text-sm text-wine">{error}</p>}
