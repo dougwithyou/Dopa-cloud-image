@@ -1,7 +1,7 @@
 import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import { pickBi } from "@/lib/website/content";
-import { ArrowDot, ContactIcon, Emph, WImg, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps } from "./shared";
+import { ArrowDot, ContactIcon, Emph, WImg, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Editorial": láminas redondeadas sobre un fondo de color, como una
@@ -216,6 +216,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
               </a>
             ))}
           </div>
+          <WebsiteContactForm view={view} t={t} preview={preview} tone="dark" />
         </section>
       ) : null}
 

@@ -1,6 +1,6 @@
 import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, FaqList, WImg, WLink, plain, portfolioPhotos, filterSections, siteData, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, FaqList, WImg, WLink, plain, portfolioPhotos, filterSections, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 import { PortfolioFilter } from "./PortfolioFilter";
 
 /**
@@ -177,6 +177,7 @@ export function ClasicaTemplate({ view, t, preview }: TemplateProps) {
               </a>
             ))}
           </div>
+          <WebsiteContactForm view={view} t={t} preview={preview} />
         </section>
       ) : null}
 

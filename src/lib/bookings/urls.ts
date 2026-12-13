@@ -14,6 +14,11 @@ export function bookingConfirmationUrl(links: StudioLinks, bookingId: string): s
   return links.url(`/reserva/${bookingId}`);
 }
 
+/** Cuestionario después de reservar. */
+export function bookingQuestionnaireUrl(links: StudioLinks, bookingId: string): string {
+  return links.url(`/reserva/${bookingId}/cuestionario`);
+}
+
 export function bookingExtrasUrl(links: StudioLinks, bookingId: string): string {
   return links.url(`/reserva/${bookingId}/extras`);
 }

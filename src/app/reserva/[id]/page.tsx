@@ -6,6 +6,7 @@ import { getTranslations } from "@/lib/public-i18n/server";
 import { MetaPixel } from "@/components/public/landing/MetaPixel";
 import { themeToStyle } from "@/lib/landing/theme";
 import { loadBookingForPublicPage } from "@/lib/bookings/public";
+import { loadBookingQuestionnaire } from "@/lib/forms/server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false } };
@@ -20,7 +21,11 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ i
   const data = await loadBookingForPublicPage(id);
   if (!data) notFound();
   const locale = await getLocale();
-  const t = await getTranslations({ locale, namespace: "confirmation" });
+  const [t, tq, questionnaire] = await Promise.all([
+    getTranslations({ locale, namespace: "confirmation" }),
+    getTranslations({ locale, namespace: "questionnaire" }),
+    loadBookingQuestionnaire(id, locale),
+  ]);
   const home = data.studio.booking_slug ? `/${data.studio.booking_slug}` : "/";
 
   return (
@@ -35,6 +40,18 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ i
       <p className="font-body text-xs tracking-[0.14em] text-ink/40 uppercase">
         {t("bookingLabel")}: {data.booking.id.slice(0, 8)}
       </p>
+      {questionnaire ? (
+        <div className="mt-2 w-full max-w-md border border-ink/15 bg-white/50 px-6 py-5">
+          <p className="font-body text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/50">{tq("eyebrow")}</p>
+          <p className="mt-2 font-body text-sm text-ink/70">{questionnaire.answered ? tq("done") : tq("lead")}</p>
+          <Link
+            href={`/reserva/${data.booking.id}/cuestionario`}
+            className="mt-4 inline-flex items-center gap-2.5 bg-ink px-6 py-3 font-body text-xs font-semibold tracking-[0.14em] text-parchment uppercase transition-colors hover:bg-wine"
+          >
+            {questionnaire.answered ? tq("update") : tq("cta")}
+          </Link>
+        </div>
+      ) : null}
       <Link
         href={home}
         className="mt-4 inline-flex items-center gap-2.5 bg-clay px-8 py-3.5 font-body text-xs font-semibold tracking-[0.14em] text-parchment uppercase transition-colors hover:bg-wine"

@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import { pickBi } from "@/lib/website/content";
-import { ContactIcon, WImg, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, WImg, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /** Primera oración en tinta y el resto en gris, como un titular editorial. */
 function SplitHeading({ value }: { value: string }) {
@@ -213,6 +213,7 @@ export function DocumentalTemplate({ view, t, preview }: TemplateProps) {
               ))}
             </div>
           </div>
+          <WebsiteContactForm view={view} t={t} preview={preview} />
         </section>
       ) : null}
 

@@ -1,7 +1,7 @@
 import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import { pickBi } from "@/lib/website/content";
-import { ContactIcon, WImg, WLink, plain, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, WImg, WLink, plain, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /** Iniciales del estudio para el monograma (máximo 2 letras). */
 function initials(name: string) {
@@ -212,6 +212,7 @@ export function RetratoTemplate({ view, t, preview }: TemplateProps) {
             >
               {t("bookSession")}
             </WLink>
+            <WebsiteContactForm view={view} t={t} preview={preview} />
           </div>
         ) : null}
         <div className="grid gap-8 border-t border-[var(--w-line)] pt-8 text-[11px] uppercase tracking-[0.08em] text-[var(--w-muted)] sm:grid-cols-3">

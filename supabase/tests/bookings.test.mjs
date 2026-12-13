@@ -323,5 +323,72 @@ await as(U.b, async () => {
   );
 });
 
+// ---------- Formularios y cuestionarios ----------
+{
+  const { id: custF } = await one(`insert into public.customers (creator_id, name, email) values ('${cA}','Flor','flor@x.com') returning id`);
+  // Solo el servidor inserta (rutas con service role).
+  const { id: msgA } = await one(`insert into public.form_responses (creator_id, customer_id, kind, source, name, email, message)
+    values ('${cA}','${custF}','contact','website','Flor','flor@x.com','Hola, quiero una sesión') returning id`);
+  await db.exec(`insert into public.form_responses (creator_id, customer_id, booking_id, kind, source, email, answers)
+    values ('${cA}','${custF}','${bookA}','questionnaire','booking','flor@x.com','[{"q":"¿Qué buscas?","a":"Fotos familiares"}]')`);
+  check(
+    "Formularios: un solo cuestionario por reserva",
+    (await fails(`insert into public.form_responses (creator_id, booking_id, kind, source, email) values ('${cA}','${bookA}','questionnaire','booking','x@x.com')`)) !== null,
+  );
+  check(
+    "Formularios: no se enlaza a la reserva de otro estudio",
+    (await fails(`insert into public.form_responses (creator_id, booking_id, kind, source, email) values ('${cB}','${bookA}','questionnaire','booking','x@x.com')`)) !== null,
+  );
+  check(
+    "Formularios: tipo desconocido no entra",
+    (await fails(`insert into public.form_responses (creator_id, kind, source, email) values ('${cA}','spam','website','x@x.com')`)) !== null,
+  );
+  await as(U.a, async () => {
+    check("Formularios: el estudio ve sus respuestas", (await count(`select id from public.form_responses`)) === 2);
+    check(
+      "Formularios: el estudio marca como leído",
+      (await fails(`update public.form_responses set status = 'read' where id = '${msgA}'`)) === null,
+    );
+    check(
+      "Formularios: el estudio no cambia lo que escribió el cliente",
+      /permission denied/.test((await fails(`update public.form_responses set message = 'otro' where id = '${msgA}'`)) ?? ""),
+    );
+    check(
+      "Formularios: el estudio no inserta directo",
+      /permission denied/.test(
+        (await fails(`insert into public.form_responses (creator_id, kind, source, email) values ('${cA}','contact','website','x@x.com')`)) ?? "",
+      ),
+    );
+    check(
+      "Formularios: el estudio activa o desactiva y edita sus preguntas",
+      (await fails(
+        `update public.creators set contact_form_enabled = false, questionnaire_questions = '[{"id":"a","label":"Hola","long":false,"required":true}]' where id = '${cA}'`,
+      )) === null,
+    );
+  });
+  await as(U.b, async () => {
+    check("Formularios: otro estudio no ve las respuestas", (await count(`select id from public.form_responses`)) === 0);
+    await db.query(`delete from public.form_responses`);
+  });
+  check("Formularios: otro estudio no las borra", (await count(`select id from public.form_responses where creator_id = '${cA}'`)) === 2);
+  await db.exec(`set role anon;`);
+  check("Formularios: anon no lee", /permission denied/.test((await fails(`select * from public.form_responses`)) ?? ""));
+  check(
+    "Formularios: anon no inserta",
+    /permission denied/.test((await fails(`insert into public.form_responses (creator_id, kind, source, email) values ('${cA}','contact','website','x@x.com')`)) ?? ""),
+  );
+  await db.exec(`reset role;`);
+  check(
+    "Formularios: las preguntas deben ser una lista",
+    (await fails(`update public.creators set questionnaire_questions = '{"a":1}' where id = '${cA}'`)) !== null,
+  );
+  await db.exec(`delete from public.customers where id = '${custF}'`);
+  check(
+    "Formularios: borrar la ficha conserva las respuestas sin enlace",
+    (await one(`select count(*)::int n from public.form_responses where creator_id = '${cA}' and customer_id is null`)).n === 2,
+  );
+  await db.exec(`update public.creators set contact_form_enabled = true, questionnaire_questions = null where id = '${cA}'`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS DE RESERVAS PASARON" : `\n${failures} PRUEBAS DE RESERVAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

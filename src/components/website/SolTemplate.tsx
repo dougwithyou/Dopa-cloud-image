@@ -1,6 +1,6 @@
 import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Sol": alegre y con fuerza. Foto junto a un bloque de color con
@@ -160,6 +160,7 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
               </a>
             ))}
           </div>
+          <WebsiteContactForm view={view} t={t} preview={preview} tone="accent" />
         </section>
       ) : null}
 

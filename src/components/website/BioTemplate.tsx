@@ -1,5 +1,5 @@
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, Emph, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, Emph, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Enlace en bio": pensada para el enlace de Instagram. En el
@@ -150,6 +150,7 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
             <div id="contact" className="px-7 py-9 text-center">
               <h2 className={`${serif} text-[30px] leading-tight`}>{plain(tx(c.contact.heading) || t("contactHeading"))}</h2>
               <p className="mx-auto mt-2 max-w-[36ch] text-[12px] text-[var(--w-muted)]">{tx(c.contact.body) || t("contactBody")}</p>
+              <WebsiteContactForm view={view} t={t} preview={preview} compact />
             </div>
           ) : null}
 

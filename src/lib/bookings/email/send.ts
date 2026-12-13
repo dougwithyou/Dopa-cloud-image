@@ -20,6 +20,7 @@ import {
   buildAbandonedCartEmail,
   buildAdminBookingNotificationEmail,
   buildAdminInvoicePaidEmail,
+  buildAdminFormResponseEmail,
   buildAdminSessionRequestEmail,
   buildBookingCancellationEmail,
   buildBookingConfirmationEmail,
@@ -118,10 +119,14 @@ export async function sendBookingConfirmedEmails(params: {
   slot: AvailabilitySlotRow | null;
   locale: BookingLocale;
   extras: BookingEmailExtra[];
+  /** Enlace al cuestionario (si el estudio lo tiene activo). */
+  questionnaireUrl?: string;
 }): Promise<void> {
-  const { studio, customer, locale, ...rest } = params;
+  const { studio, customer, locale, questionnaireUrl, ...rest } = params;
   const ctx = { ...rest, client: customer };
-  await sendSafe(studio, customer.email, () => buildBookingConfirmationEmail({ ...ctx, locale: resolveLocale(locale) }));
+  await sendSafe(studio, customer.email, () =>
+    buildBookingConfirmationEmail({ ...ctx, questionnaireUrl, locale: resolveLocale(locale) }),
+  );
   await sendSafe(studio, await studioInbox(studio), () => buildAdminBookingNotificationEmail(ctx));
 }
 
@@ -217,4 +222,27 @@ export async function sendContractSignedEmail(params: {
 }): Promise<void> {
   const { studio, ...rest } = params;
   await sendSafe(studio, await studioInbox(studio), () => buildContractSignedNotificationEmail(rest));
+}
+
+/**
+ * Aviso al estudio de un mensaje de contacto o un cuestionario respondido.
+ * El "responder" del correo va directo al cliente.
+ */
+export async function sendFormResponseEmail(params: {
+  studio: Studio;
+  kind: "contact" | "questionnaire";
+  source: "website" | "bio" | "booking";
+  name: string | null;
+  email: string;
+  phone: string | null;
+  message: string | null;
+  answers: { q: string; a: string }[];
+  locale: BookingLocale;
+}): Promise<boolean> {
+  const { studio, ...rest } = params;
+  // El estudio responde al cliente con "Responder".
+  const withReply: Studio = { ...studio, booking_reply_to_email: rest.email };
+  return sendSafe(withReply, await studioInbox(studio), () =>
+    buildAdminFormResponseEmail({ ...rest, locale: resolveLocale(rest.locale) }),
+  );
 }

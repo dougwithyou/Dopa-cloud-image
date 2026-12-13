@@ -1,6 +1,6 @@
 import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, Emph, FaqList, WImg, WLink, initials, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, Emph, FaqList, WImg, WLink, initials, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Romántica": editorial de bodas. Portada con un título serif en
@@ -182,6 +182,7 @@ export function RomanticaTemplate({ view, t, preview }: TemplateProps) {
               </a>
             ))}
           </div>
+          <WebsiteContactForm view={view} t={t} preview={preview} tone="dark" />
         </section>
       ) : null}
 

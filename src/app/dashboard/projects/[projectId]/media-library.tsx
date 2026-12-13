@@ -22,7 +22,7 @@ type Notice = { error?: string; message?: string } | null;
 function Thumb({ item }: { item: LibraryItem }) {
   const e = useI18n().t.editor;
   if (!item.url) {
-    return <span className="flex h-full w-full items-center justify-center bg-neutral-100 text-[11px] text-amber-700">{e.uploading}</span>;
+    return <span className="flex h-full w-full items-center justify-center bg-neutral-100 text-[11px] text-amber-700">{e.pendingUpload}</span>;
   }
   return item.kind === "photo" ? (
     // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2

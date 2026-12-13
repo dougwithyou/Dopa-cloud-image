@@ -1,6 +1,6 @@
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import type { ResolvedImage } from "@/lib/website/server";
-import { ContactIcon, Emph, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, Emph, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 function Chevron() {
   return (
@@ -157,6 +157,7 @@ export function TarjetasTemplate({ view, t, preview }: TemplateProps) {
                 </div>
               </>
             ) : null}
+            <WebsiteContactForm view={view} t={t} preview={preview} compact tone="dark" />
             <p className="mt-6 text-[10px] opacity-60">
               © {year} {studio.name} · {t("rights")}
             </p>

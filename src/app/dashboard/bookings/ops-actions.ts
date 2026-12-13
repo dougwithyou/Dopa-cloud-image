@@ -441,3 +441,18 @@ export async function setRequestStatus(formData: FormData): Promise<void> {
   await supabase.from("session_requests").update({ status: status.data }).eq("id", id.data);
   refresh();
 }
+
+// ---------------------------------------------------------------------------
+// Formularios y cuestionarios
+// ---------------------------------------------------------------------------
+
+export async function setFormResponseStatus(formData: FormData): Promise<void> {
+  const { supabase } = await ctxOrLogin();
+  const id = Id.safeParse(formData.get("id"));
+  const status = z.enum(["new", "read", "archived"]).safeParse(formData.get("status"));
+  if (!id.success || !status.success) return;
+  // RLS: solo las respuestas del propio estudio.
+  await supabase.from("form_responses").update({ status: status.data }).eq("id", id.data);
+  refresh();
+  revalidatePath("/dashboard/clients");
+}

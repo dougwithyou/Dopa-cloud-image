@@ -1,6 +1,8 @@
 import "server-only";
 import type { BookingLocale, BookingRow } from "@/types/database";
 import { sendBookingConfirmedEmails } from "@/lib/bookings/email/send";
+import { studioLinks } from "@/lib/domains/urls";
+import { bookingQuestionnaireUrl } from "@/lib/bookings/urls";
 import {
   asLocale,
   fetchCreator,
@@ -30,7 +32,11 @@ export async function notifyBookingConfirmed(db: AdminDb, booking: BookingRow, l
       return;
     }
     const lang = locale ?? asLocale(studio.locale);
+    const questionnaireUrl = studio.questionnaire_enabled
+      ? bookingQuestionnaireUrl(await studioLinks(studio), booking.id)
+      : undefined;
     await sendBookingConfirmedEmails({
+      questionnaireUrl,
       studio,
       booking,
       customer,

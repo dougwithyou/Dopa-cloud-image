@@ -1,6 +1,6 @@
 import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, FaqList, WImg, WLink, plain, filterSections, siteData, siteLinks, type TemplateProps } from "./shared";
+import { ContactIcon, FaqList, WImg, WLink, plain, filterSections, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 import { PortfolioFilter } from "./PortfolioFilter";
 
 /**
@@ -182,6 +182,7 @@ export function GaleriaTemplate({ view, t, preview }: TemplateProps) {
           >
             {t("bookSession")}
           </WLink>
+          <WebsiteContactForm view={view} t={t} preview={preview} />
         </section>
       ) : null}
 

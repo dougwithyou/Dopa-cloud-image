@@ -130,6 +130,17 @@ const bookingConfirmationCopy = {
   signoff: string;
 }>;
 
+const questionnaireCopy = {
+  en: {
+    intro: 'To help us plan your session, please answer a short questionnaire (2 minutes).',
+    cta: 'Answer the questionnaire',
+  },
+  es: {
+    intro: 'Para preparar tu sesión, responde un cuestionario corto (2 minutos).',
+    cta: 'Responder el cuestionario',
+  },
+} as const;
+
 export function buildBookingConfirmationEmail(params: {
   booking: Booking;
   client: Client;
@@ -138,10 +149,12 @@ export function buildBookingConfirmationEmail(params: {
   slot: AvailabilitySlot | null;
   locale: Locale;
   extras?: BookingEmailExtra[];
+  questionnaireUrl?: string;
 }): EmailContent {
-  const { booking, client, landingPage, location, slot, locale } = params;
+  const { booking, client, landingPage, location, slot, locale, questionnaireUrl } = params;
   const extras = params.extras ?? [];
   const copy = bookingConfirmationCopy[locale];
+  const q = questionnaireCopy[locale];
   const sessionType = sessionTypeLabel(landingPage, locale);
   const clientName = client.name?.trim() || (locale === 'es' ? 'allí' : 'there');
   const when = dateTimeLine(slot, locale);
@@ -172,6 +185,11 @@ export function buildBookingConfirmationEmail(params: {
           ? `<p style="margin:16px 0 0;font-size:15px;font-weight:bold;line-height:1.5;">${escapeHtml(copy.extrasHeading)}</p>${detailsBlockHtml(paymentRows)}`
           : ''
       }
+      ${
+        questionnaireUrl
+          ? `<p style="margin:20px 0 4px;font-size:15px;line-height:1.5;">${escapeHtml(q.intro)}</p>${buttonHtml(q.cta, questionnaireUrl)}`
+          : ''
+      }
       <p style="margin:16px 0 4px;font-size:15px;line-height:1.5;">${copy.closing}</p>
       <p style="margin:16px 0 0;font-size:15px;line-height:1.5;">${copy.signoff}</p>
     `,
@@ -189,6 +207,7 @@ export function buildBookingConfirmationEmail(params: {
     ...(paymentRows.length > 0
       ? ['', copy.extrasHeading, ...paymentRows.map(([label, value]) => `${label}: ${value}`)]
       : [`${copy.detailLabels.paid}: ${paid}`]),
+    ...(questionnaireUrl ? ['', q.intro, `${q.cta}: ${questionnaireUrl}`] : []),
     '',
     copy.closing,
     '',
@@ -908,4 +927,47 @@ export function buildSessionRequestAckEmail(params: {
   });
   const text = [copy.greeting(params.firstName), '', copy.intro, '', ...rows.map(([l, v]) => `${l}: ${v}`), '', copy.closing, '', copy.signoff].join('\n');
   return { subject: copy.subject, html, text };
+}
+
+
+// ---------------------------------------------------------------------------
+// Formularios: contacto del sitio web / bio-site y cuestionario (aviso interno)
+// ---------------------------------------------------------------------------
+
+export function buildAdminFormResponseEmail(params: {
+  kind: 'contact' | 'questionnaire';
+  source: 'website' | 'bio' | 'booking';
+  name: string | null;
+  email: string;
+  phone: string | null;
+  message: string | null;
+  answers: { q: string; a: string }[];
+  locale: Locale;
+}): EmailContent {
+  const who = params.name?.trim() || params.email;
+  const where = params.source === 'bio' ? 'bio-site' : params.source === 'website' ? 'website' : 'booking';
+  const summary =
+    params.kind === 'contact' ? `New message from your ${where}: ${who}` : `Questionnaire answered: ${who}`;
+  const rows: Array<[string, string]> = [
+    ['Name', params.name || '—'],
+    ['Email', params.email],
+    ['Phone', params.phone || '—'],
+    ['Language', params.locale === 'es' ? 'Spanish' : 'English'],
+  ];
+  const qa = params.kind === 'contact' && params.message ? [{ q: 'Message', a: params.message }] : params.answers;
+  const qaHtml = qa
+    .map(
+      (r) =>
+        `<p style="margin:14px 0 2px;font-size:13px;font-weight:bold;line-height:1.4;">${escapeHtml(r.q)}</p><p style="margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(r.a)}</p>`,
+    )
+    .join('');
+  const html = renderHtmlEmail({
+    heading: params.kind === 'contact' ? 'New message' : 'Questionnaire answered',
+    bodyHtml: `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;">${escapeHtml(summary)}</p>${detailsBlockHtml(rows)}${qaHtml}<p style="margin:16px 0 0;font-size:14px;line-height:1.5;">Reply to this email to answer, or see it in the client's profile in your dashboard.</p>`,
+  });
+  return {
+    subject: summary,
+    html,
+    text: [summary, '', ...rows.map(([l, v]) => `${l}: ${v}`), '', ...qa.flatMap((r) => [r.q, r.a, ''])].join('\n'),
+  };
 }

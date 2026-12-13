@@ -8,6 +8,7 @@ import {
   DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListPartsCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -125,6 +126,29 @@ export async function completeMultipartUpload(
       MultipartUpload: { Parts: sorted.map((p) => ({ PartNumber: p.partNumber, ETag: p.etag })) },
     }),
   );
+}
+
+/**
+ * Partes ya subidas de un multipart en curso (para reanudar una subida
+ * interrumpida sin volver a mandar lo que R2 ya tiene).
+ */
+export async function listUploadedParts(
+  key: string,
+  uploadId: string,
+): Promise<{ partNumber: number; etag: string; size: number }[]> {
+  const parts: { partNumber: number; etag: string; size: number }[] = [];
+  let marker: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const res = await r2().send(
+      new ListPartsCommand({ Bucket: bucket(), Key: key, UploadId: uploadId, PartNumberMarker: marker, MaxParts: 1000 }),
+    );
+    for (const p of res.Parts ?? []) {
+      if (p.PartNumber && p.ETag) parts.push({ partNumber: p.PartNumber, etag: p.ETag, size: p.Size ?? 0 });
+    }
+    if (!res.IsTruncated || !res.NextPartNumberMarker) break;
+    marker = String(res.NextPartNumberMarker);
+  }
+  return parts;
 }
 
 export async function abortMultipartUpload(key: string, uploadId: string): Promise<void> {

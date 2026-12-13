@@ -64,6 +64,7 @@ export type StudioHome = Pick<
   | "home_whatsapp"
   | "home_email"
   | "home_website"
+  | "contact_form_enabled"
 >;
 
 /** Logo, textos, portada y contacto de la página principal del estudio. */
@@ -71,7 +72,7 @@ export async function loadStudioHome(studioId: string): Promise<StudioHome | nul
   const { data } = await bookingsDb()
     .from("creators")
     .select(
-      "brand_logo_url, home_title_es, home_title_en, home_lead_es, home_lead_en, home_cover_url, home_cover_focal_x, home_cover_focal_y, home_show_request, home_instagram, home_whatsapp, home_email, home_website",
+      "brand_logo_url, home_title_es, home_title_en, home_lead_es, home_lead_en, home_cover_url, home_cover_focal_x, home_cover_focal_y, home_show_request, home_instagram, home_whatsapp, home_email, home_website, contact_form_enabled",
     )
     .eq("id", studioId)
     .maybeSingle();

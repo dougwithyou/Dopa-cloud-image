@@ -7,6 +7,8 @@ import { safeTimeZone } from "@/lib/bookings/time";
 import { BookingSettingsForm } from "@/components/bookings/settings-form";
 import { CheckIcon } from "@/components/icons";
 import { ProviderSignatureCard } from "@/components/bookings/provider-signature-card";
+import { FormsSettingsCard } from "@/components/bookings/forms-settings";
+import { parseQuestions, defaultQuestions } from "@/lib/forms/questionnaire";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -15,7 +17,7 @@ export async function generateMetadata() {
 
 export default async function BookingSettingsPage({ searchParams }: { searchParams: Promise<{ connect?: string }> }) {
   const { creator } = await requireCreator();
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const s = t.bookings.settings;
   const { connect } = await searchParams;
 
@@ -56,6 +58,16 @@ export default async function BookingSettingsPage({ searchParams }: { searchPara
           replyToEmail: creator.booking_reply_to_email ?? "",
           holdMinutes: creator.hold_duration_minutes,
           pixel: creator.meta_pixel_id ?? "",
+        }}
+      />
+
+      <FormsSettingsCard
+        initial={{
+          contactForm: creator.contact_form_enabled,
+          questionnaire: creator.questionnaire_enabled,
+          questions: parseQuestions(creator.questionnaire_questions) ?? defaultQuestions(locale),
+          isDefault: !parseQuestions(creator.questionnaire_questions),
+          defaults: defaultQuestions(locale),
         }}
       />
 

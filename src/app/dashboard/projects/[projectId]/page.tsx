@@ -407,7 +407,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
               : P.media.galleryHelp}
           </p>
         </div>
-        <Uploader projectId={project.id} accept={ACCEPT_ATTRIBUTE} disabledReason={uploadBlocked} />
+        <Uploader
+          projectId={project.id}
+          accept={ACCEPT_ATTRIBUTE}
+          disabledReason={uploadBlocked}
+          pending={files
+            .filter((f) => f.upload_status === "pending")
+            .map((f) => ({ id: f.id, file_name: f.file_name, size_bytes: f.size_bytes }))}
+          completeIds={files.filter((f) => f.upload_status === "complete").map((f) => f.id)}
+        />
         <MediaLibrary
           projectId={project.id}
           template={isFeed ? "feed" : "gallery"}

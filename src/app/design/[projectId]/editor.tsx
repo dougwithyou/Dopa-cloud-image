@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { PhotoGalleryTemplate, type GalleryScene } from "@/components/templates/photo-gallery";
 import type { FeedMedia } from "@/components/feed-post";
 import { ArrowLeftIcon, EyeIcon } from "@/components/icons";
@@ -26,6 +26,192 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
       <h3 className="mb-3 text-sm font-medium text-neutral-700">{title}</h3>
       {children}
     </section>
+  );
+}
+
+/** Tipo de dato propio del arrastre, para no aceptar archivos ni texto. */
+const DRAG_TYPE = "application/x-hidopa-asset";
+
+function dragHasPhoto(e: React.DragEvent) {
+  return Array.from(e.dataTransfer.types).includes(DRAG_TYPE);
+}
+
+function startPhotoDrag(e: React.DragEvent, id: string) {
+  e.dataTransfer.setData(DRAG_TYPE, id);
+  e.dataTransfer.effectAllowed = "copy";
+}
+
+/** Zona de portada: muestra la actual y recibe una foto arrastrada. */
+function CoverDropZone({
+  cover,
+  onDropPhoto,
+  className = "",
+}: {
+  cover: FeedMedia | undefined;
+  onDropPhoto: (id: string) => void;
+  className?: string;
+}) {
+  const d_ = useI18n().t.design;
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      onDragOver={(e) => {
+        if (!dragHasPhoto(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        const id = e.dataTransfer.getData(DRAG_TYPE);
+        if (!id) return;
+        e.preventDefault();
+        onDropPhoto(id);
+      }}
+      className={`relative overflow-hidden rounded-lg border-2 border-dashed transition ${
+        over ? "border-neutral-900 bg-neutral-100" : "border-neutral-300"
+      } ${className}`}
+    >
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2
+        <img src={cover.thumbUrl ?? cover.url} alt="" className="h-full w-full object-cover" />
+      ) : null}
+      <span
+        className={`absolute inset-x-0 bottom-0 px-2 py-1.5 text-center text-[11px] font-medium text-white ${
+          over ? "bg-neutral-900/80" : "bg-black/50"
+        }`}
+      >
+        {over ? d_.coverDropNow : d_.coverDrop}
+      </span>
+    </div>
+  );
+}
+
+/** Cuadrícula de fotos: tocar elige la portada; también se pueden arrastrar. */
+function PhotoGrid({
+  photos,
+  activeId,
+  onPick,
+  className,
+}: {
+  photos: FeedMedia[];
+  activeId: string | undefined;
+  onPick: (id: string) => void;
+  className: string;
+}) {
+  return (
+    <ul className={className}>
+      {photos.map((m) => {
+        const active = activeId === m.id;
+        return (
+          <li key={m.id}>
+            <button
+              type="button"
+              draggable
+              onDragStart={(e) => startPhotoDrag(e, m.id)}
+              onClick={() => onPick(m.id)}
+              title={m.file_name}
+              aria-pressed={active}
+              className={`relative block aspect-square w-full cursor-grab overflow-hidden rounded bg-neutral-100 active:cursor-grabbing ${
+                active ? "ring-2 ring-neutral-900 ring-offset-1" : "opacity-85 hover:opacity-100"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2 */}
+              <img src={m.thumbUrl ?? m.url} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * Foto de portada: todas las fotos de la galería (no solo las primeras), con
+ * búsqueda por nombre en la vista ampliada. Se elige tocando o arrastrando la
+ * foto a la portada (aquí o en la vista previa).
+ */
+function CoverPhotoPicker({
+  photos,
+  cover,
+  onChange,
+}: {
+  photos: FeedMedia[];
+  cover: FeedMedia | undefined;
+  onChange: (id: string) => void;
+}) {
+  const d_ = useI18n().t.design;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? photos.filter((p) => p.file_name.toLowerCase().includes(q)) : photos;
+  }, [photos, query]);
+  const pick = (id: string) => {
+    if (photos.some((p) => p.id === id)) onChange(id);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <>
+      <p className="mb-2 mt-4 flex items-baseline justify-between text-xs text-neutral-500">
+        <span>{d_.coverPhoto}</span>
+        <span>{d_.coverCount(photos.length)}</span>
+      </p>
+      <CoverDropZone cover={cover} onDropPhoto={pick} className="aspect-[3/2] w-full" />
+      <PhotoGrid
+        photos={photos}
+        activeId={cover?.id}
+        onPick={pick}
+        className="mt-2 grid max-h-64 grid-cols-4 gap-1.5 overflow-y-auto pr-1"
+      />
+      <button type="button" className="btn-secondary mt-2 w-full py-1.5 text-xs" onClick={() => setOpen(true)}>
+        {d_.coverAll(photos.length)}
+      </button>
+
+      {open ? (
+        <div className="fixed inset-0 z-50 flex flex-col bg-white" role="dialog" aria-modal="true" aria-label={d_.coverPhoto}>
+          <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 px-4 py-3">
+            <p className="text-sm font-semibold">{d_.coverPhoto}</p>
+            <input
+              type="search"
+              className="input min-w-0 flex-1 py-1.5 text-sm sm:max-w-xs"
+              placeholder={d_.coverSearch}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button type="button" className="btn-primary ml-auto px-4 py-1.5" onClick={() => setOpen(false)}>
+              {d_.coverDone}
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 md:flex-row">
+            <div className="shrink-0 md:w-72">
+              <CoverDropZone cover={cover} onDropPhoto={pick} className="aspect-[3/2] w-full md:sticky md:top-0" />
+              <p className="mt-2 hidden text-xs text-neutral-500 md:block">{d_.coverHelp}</p>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {filtered.length === 0 ? (
+                <p className="p-6 text-center text-sm text-neutral-500">{d_.coverNoMatch}</p>
+              ) : (
+                <PhotoGrid
+                  photos={filtered}
+                  activeId={cover?.id}
+                  onPick={pick}
+                  className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -88,6 +274,8 @@ export function GalleryEditor({
   const [pending, startTransition] = useTransition();
   const dirty = JSON.stringify(design) !== JSON.stringify(saved);
   const photos = items.filter((m) => m.kind === "photo");
+  const cover = photos.find((m) => m.id === design.coverAssetId) ?? photos[0];
+  const [previewDrop, setPreviewDrop] = useState(false);
 
   const set = <K extends keyof GalleryDesign>(key: K, value: GalleryDesign[K]) => {
     setNotice(null);
@@ -130,7 +318,30 @@ export function GalleryEditor({
 
       <div className="flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
         {/* Vista previa en vivo */}
-        <div className="min-h-0 flex-1 overflow-y-auto lg:p-4">
+        <div
+          className="relative min-h-0 flex-1 overflow-y-auto lg:p-4"
+          onDragOver={(e) => {
+            if (!dragHasPhoto(e)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+            setPreviewDrop(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPreviewDrop(false);
+          }}
+          onDrop={(e) => {
+            setPreviewDrop(false);
+            const id = e.dataTransfer.getData(DRAG_TYPE);
+            if (!id || !photos.some((p) => p.id === id)) return;
+            e.preventDefault();
+            set("coverAssetId", id);
+          }}
+        >
+          {previewDrop ? (
+            <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-center">
+              <span className="mt-4 rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white shadow-lg">{d_.coverDropNow}</span>
+            </div>
+          ) : null}
           <div className="overflow-hidden bg-white lg:rounded-xl lg:shadow-sm">
             <PhotoGalleryTemplate
               title={title}
@@ -226,26 +437,7 @@ export function GalleryEditor({
               ))}
             </div>
             {photos.length > 0 ? (
-              <>
-                <p className="mb-2 mt-4 text-xs text-neutral-500">{d_.coverPhoto}</p>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {photos.slice(0, 60).map((m, i) => {
-                    const active = design.coverAssetId ? design.coverAssetId === m.id : i === 0;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => set("coverAssetId", m.id)}
-                        className={`h-14 w-14 shrink-0 overflow-hidden rounded ${active ? "ring-2 ring-neutral-900 ring-offset-1" : "opacity-80 hover:opacity-100"}`}
-                        title={m.file_name}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2 */}
-                        <img src={m.thumbUrl ?? m.url} alt="" className="h-full w-full object-cover" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
+              <CoverPhotoPicker photos={photos} cover={cover} onChange={(id) => set("coverAssetId", id)} />
             ) : null}
           </Panel>
 

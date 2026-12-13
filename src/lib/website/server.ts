@@ -33,6 +33,10 @@ export type WebsiteView = {
   sessions: WebsiteSession[];
   portfolio: PublicPortfolioSection[];
   contacts: ContactLink[];
+  /** Mostrar el formulario de contacto en la sección "Contacto". */
+  contactForm: boolean;
+  /** De dónde llegan los mensajes: el sitio web o el bio-site. */
+  formSource: "website" | "bio";
 };
 
 /** Página del estudio (service role; el panel usa su propio cliente con RLS). */
@@ -55,7 +59,7 @@ const money = (cents: number, currency: string, locale: string) =>
 export async function loadWebsiteView(
   studio: PublicStudio,
   locale: "es" | "en",
-  row: Pick<StudioWebsiteRow, "template" | "palette" | "content"> | null,
+  row: (Pick<StudioWebsiteRow, "template" | "palette" | "content"> & { kind?: WebsiteKind }) | null,
   override?: { template?: string | null; palette?: string | null },
 ): Promise<WebsiteView> {
   const template: WebsiteTemplate = isWebsiteTemplate(override?.template) ? override.template : row?.template ?? "editorial";
@@ -114,5 +118,7 @@ export async function loadWebsiteView(
     sessions,
     portfolio,
     contacts: home ? contactLinks(home) : [],
+    contactForm: Boolean(home?.contact_form_enabled ?? true) && Boolean(studio.booking_slug),
+    formSource: row?.kind === "bio" || template === "bio" ? "bio" : "website",
   };
 }

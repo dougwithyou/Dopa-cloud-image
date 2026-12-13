@@ -141,6 +141,12 @@ export type CreatorRow = {
   home_whatsapp: string | null;
   home_email: string | null;
   home_website: string | null;
+  /** Formulario de contacto en el sitio web y el bio-site. */
+  contact_form_enabled: boolean;
+  /** Cuestionario para el cliente después de reservar. */
+  questionnaire_enabled: boolean;
+  /** Preguntas propias del cuestionario (null = las predeterminadas). */
+  questionnaire_questions: QuestionnaireQuestion[] | null;
   /** Solo servidor: comisión de la plataforma sobre cada reserva (%). */
   booking_platform_fee_percent: number;
   /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
@@ -747,6 +753,29 @@ export type ContractRow = {
   updated_at: string;
 };
 
+export type QuestionnaireQuestion = { id: string; label: string; long: boolean; required: boolean };
+
+export type FormResponseKind = "contact" | "questionnaire";
+export type FormResponseSource = "website" | "bio" | "booking";
+
+export type FormResponseRow = {
+  id: string;
+  creator_id: string;
+  customer_id: string | null;
+  booking_id: string | null;
+  kind: FormResponseKind;
+  source: FormResponseSource;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  message: string | null;
+  answers: { q: string; a: string }[];
+  locale: "en" | "es";
+  status: "new" | "read" | "archived";
+  created_at: string;
+  updated_at: string;
+};
+
 export type SessionRequestRow = {
   id: string;
   creator_id: string;
@@ -811,6 +840,9 @@ export type Database = {
           | "home_whatsapp"
           | "home_email"
           | "home_website"
+          | "contact_form_enabled"
+          | "questionnaire_enabled"
+          | "questionnaire_questions"
           | "booking_platform_fee_percent"
           | "booking_direct_charges"
           | "referred_by_code"
@@ -1095,6 +1127,20 @@ export type Database = {
       page_views: SimpleTable<PageViewRow, "id" | "event" | "visitor_id" | "promo_param" | "locale" | "created_at">;
       invoices: SimpleTable<InvoiceRow, Exclude<keyof InvoiceRow, "creator_id" | "number" | "client_email" | "title" | "total_cents">>;
       contracts: SimpleTable<ContractRow, Exclude<keyof ContractRow, "creator_id">>;
+      form_responses: SimpleTable<
+        FormResponseRow,
+        | "id"
+        | "customer_id"
+        | "booking_id"
+        | "name"
+        | "phone"
+        | "message"
+        | "answers"
+        | "locale"
+        | "status"
+        | "created_at"
+        | "updated_at"
+      >;
       session_requests: SimpleTable<
         SessionRequestRow,
         "id" | "customer_id" | "preferred_date" | "phone" | "locale" | "status" | "created_at"

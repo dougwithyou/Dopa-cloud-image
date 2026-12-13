@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 // Las versiones livianas de fotos pendientes se crean aquí, con tiempo acotado.
 export const maxDuration = 300;
 
-const STALE_HOURS = 24;
+// Plazo para reanudar una subida interrumpida antes de liberar el espacio.
+const STALE_HOURS = 72;
 
 /**
  * Cron diario (vercel.json): aborta subidas 'pending' abandonadas para liberar

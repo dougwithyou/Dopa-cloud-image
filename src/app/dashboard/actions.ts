@@ -170,29 +170,94 @@ export async function createProject(_prev: ActionState, formData: FormData): Pro
     .object({
       title: z.string().trim().min(1, (await msg()).enterTitle).max(160),
       type: z.enum(["photo_session", "monthly_content"]),
-      clientId: z.union([Id, z.literal("")]).optional(),
     })
     .safeParse({
       title: formData.get("title"),
       type: formData.get("type"),
-      clientId: formData.get("clientId") ?? undefined,
     });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? (await msg()).invalidData };
 
-  // El cliente es opcional (también se puede agregar después). La FK compuesta
-  // (creator_id, client_id) impide usar un cliente de otro creador.
+  // El cliente se elige a propósito: uno existente, uno nuevo o "sin cliente
+  // por ahora". La FK compuesta (creator_id, client_id) impide usar uno ajeno.
+  const resolved = await resolveClientChoice(supabase, creator, formData);
+  if ("error" in resolved) return { error: resolved.error };
+
   const { data, error } = await supabase
     .from("projects")
     .insert({
       creator_id: creator.id,
       title: parsed.data.title,
       type: parsed.data.type,
-      client_id: parsed.data.clientId || null,
+      client_id: resolved.client?.id ?? null,
     })
     .select("id")
     .single();
   if (error || !data) return { error: (await msg()).createProjectFailed };
+  revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/projects/${data.id}`);
+}
+
+/**
+ * Cliente elegido en un formulario: uno existente (clientId), uno nuevo
+ * (clientId = "new" + nombre y correo; si el correo ya existe se reutiliza) o
+ * ninguno (clientId = "none"). Vacío = no eligió: error, para no asignar por
+ * descuido una galería al cliente equivocado.
+ */
+async function resolveClientChoice(
+  supabase: Awaited<ReturnType<typeof ctxOrThrow>>["supabase"],
+  creator: Awaited<ReturnType<typeof ctxOrThrow>>["creator"],
+  formData: FormData,
+): Promise<{ client: ClientForAccess | null } | { error: string }> {
+  const choice = formData.get("clientId");
+  if (choice === "none") return { client: null };
+  if (!choice) return { error: (await msg()).pickClient };
+
+  if (choice === "new") {
+    const parsed = z
+      .object({
+        name: z.string().trim().min(1, (await msg()).clientName).max(120),
+        email: z.email((await msg()).invalidEmail).transform((v) => v.trim().toLowerCase()),
+      })
+      .safeParse({ name: formData.get("name"), email: formData.get("email") });
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? (await msg()).invalidData };
+
+    // Si ya existe un cliente con ese correo, se reutiliza.
+    const { data: existing } = await supabase
+      .from("clients")
+      .select("id, name, email, user_id")
+      .eq("creator_id", creator.id)
+      .eq("email", parsed.data.email)
+      .maybeSingle();
+
+    if (existing) {
+      return { client: existing };
+    } else {
+      const limit = await checkClientLimit(creator);
+      if (!limit.ok) return { error: limit.message };
+      // RLS (creator_id propio) + trigger enforce_client_limit en la base.
+      const { data: created, error } = await supabase
+        .from("clients")
+        .insert({ creator_id: creator.id, name: parsed.data.name, email: parsed.data.email })
+        .select("id, name, email, user_id")
+        .single();
+      if (error || !created) {
+        const mapped = await limitErrorFromDb(error?.message);
+        return { error: mapped?.message ?? (await msg()).createClientFailed };
+      }
+      return { client: created };
+    }
+  } else {
+    const clientId = Id.safeParse(choice);
+    if (!clientId.success) return { error: (await msg()).pickClient };
+    const { data: found } = await supabase
+      .from("clients")
+      .select("id, name, email, user_id")
+      .eq("id", clientId.data)
+      .eq("creator_id", creator.id)
+      .maybeSingle();
+    if (!found) return { error: (await msg()).clientNotFound };
+    return { client: found };
+  }
 }
 
 /**
@@ -214,55 +279,10 @@ export async function addClientToProject(_prev: ActionState, formData: FormData)
     .maybeSingle();
   if (!project) return { error: (await msg()).projectNotFound };
 
-  let client: ClientForAccess | null = null;
-  const choice = formData.get("clientId");
-
-  if (choice === "new") {
-    const parsed = z
-      .object({
-        name: z.string().trim().min(1, (await msg()).clientName).max(120),
-        email: z.email((await msg()).invalidEmail).transform((v) => v.trim().toLowerCase()),
-      })
-      .safeParse({ name: formData.get("name"), email: formData.get("email") });
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-
-    // Si ya existe un cliente con ese correo, se reutiliza.
-    const { data: existing } = await supabase
-      .from("clients")
-      .select("id, name, email, user_id")
-      .eq("creator_id", creator.id)
-      .eq("email", parsed.data.email)
-      .maybeSingle();
-
-    if (existing) {
-      client = existing;
-    } else {
-      const limit = await checkClientLimit(creator);
-      if (!limit.ok) return { error: limit.message };
-      // RLS (creator_id propio) + trigger enforce_client_limit en la base.
-      const { data: created, error } = await supabase
-        .from("clients")
-        .insert({ creator_id: creator.id, name: parsed.data.name, email: parsed.data.email })
-        .select("id, name, email, user_id")
-        .single();
-      if (error || !created) {
-        const mapped = await limitErrorFromDb(error?.message);
-        return { error: mapped?.message ?? (await msg()).createClientFailed };
-      }
-      client = created;
-    }
-  } else {
-    const clientId = Id.safeParse(choice);
-    if (!clientId.success) return { error: (await msg()).pickClient };
-    const { data: found } = await supabase
-      .from("clients")
-      .select("id, name, email, user_id")
-      .eq("id", clientId.data)
-      .eq("creator_id", creator.id)
-      .maybeSingle();
-    if (!found) return { error: (await msg()).clientNotFound };
-    client = found;
-  }
+  const resolved = await resolveClientChoice(supabase, creator, formData);
+  if ("error" in resolved) return { error: resolved.error };
+  if (!resolved.client) return { error: (await msg()).pickClient };
+  const client = resolved.client;
 
   // La FK compuesta (creator_id, client_id) impide usar un cliente ajeno.
   const { error: updateError } = await supabase

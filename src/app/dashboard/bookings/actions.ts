@@ -8,6 +8,8 @@ import { getI18n } from "@/i18n/server";
 import { generateSlots, MAX_SLOTS_PER_BATCH } from "@/lib/bookings/slots";
 import { safeTimeZone, studioDateTimeToIso } from "@/lib/bookings/time";
 import { RESERVED_SUBDOMAINS } from "@/lib/domains/host";
+import { MAX_QUESTIONS, parseQuestions, questionId } from "@/lib/forms/questionnaire";
+import type { QuestionnaireQuestion } from "@/types/database";
 
 // Acciones del panel de Reservas. Escriben con el cliente de la sesión: RLS
 // garantiza que cada creador solo toca sus filas.
@@ -236,4 +238,55 @@ export async function updateBookingSettings(_prev: ActionState, formData: FormDa
   if (error) return { error: error.code === "23505" ? s.slugTaken : t.errors.couldNotSave };
   revalidatePath("/dashboard/bookings", "layout");
   return { message: s.saved };
+}
+
+/**
+ * Formulario de contacto (sitio web y bio-site) y cuestionario después de
+ * reservar: activarlos y editar las preguntas. `questions` vacío o "default"
+ * vuelve a las predeterminadas.
+ */
+export async function updateFormsSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, creator } = await ctxOrLogin();
+  const t = await texts();
+  const f = t.bookings.forms;
+  const raw = String(formData.get("questions") ?? "");
+  let questions: QuestionnaireQuestion[] | null = null;
+  if (raw && raw !== "default") {
+    let json: unknown;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      return { error: f.invalid };
+    }
+    const list = z
+      .array(z.object({ id: z.string().max(40).optional(), label: z.string(), long: z.boolean(), required: z.boolean() }))
+      .max(MAX_QUESTIONS)
+      .safeParse(json);
+    if (!list.success) return { error: f.invalid };
+    const taken = new Set<string>();
+    const cleaned = list.data
+      .map((q) => ({ ...q, label: q.label.trim() }))
+      .filter((q) => q.label)
+      .map((q) => {
+        const id = q.id && /^[a-z0-9_-]{1,40}$/.test(q.id) && !taken.has(q.id) ? q.id : questionId(q.label, taken);
+        taken.add(id);
+        return { id, label: q.label, long: q.long, required: q.required };
+      });
+    if (cleaned.length === 0) questions = null;
+    else {
+      questions = parseQuestions(cleaned);
+      if (!questions) return { error: f.invalid };
+    }
+  }
+  const { error } = await supabase
+    .from("creators")
+    .update({
+      contact_form_enabled: formData.get("contactForm") === "on",
+      questionnaire_enabled: formData.get("questionnaire") === "on",
+      questionnaire_questions: questions,
+    })
+    .eq("id", creator.id);
+  if (error) return { error: t.errors.couldNotSave };
+  revalidatePath("/dashboard/bookings", "layout");
+  return { message: f.saved };
 }

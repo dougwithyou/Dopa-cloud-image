@@ -6,6 +6,7 @@ import type { ResolvedImage, WebsiteView } from "@/lib/website/server";
 import type { Translator } from "@/lib/public-i18n/core";
 import type { ContactLink } from "@/lib/landing/studio-home";
 import type { FilterSection } from "./PortfolioFilter";
+import { ContactForm } from "./ContactForm";
 
 /** Lo que recibe cada plantilla. `preview`: vista previa del panel (sin enlaces vivos a otras páginas). */
 export type TemplateProps = { view: WebsiteView; t: Translator; preview?: boolean };
@@ -197,4 +198,37 @@ export function filterSections(portfolio: WebsiteView["portfolio"]): FilterSecti
   return portfolio
     .filter((s) => s.photos.length)
     .map((s) => ({ id: s.id, title: s.title, photos: s.photos.map((p) => ({ id: p.id, src: p.previewUrl, w: p.width, h: p.height })) }));
+}
+
+/** Formulario de contacto dentro de la sección "Contacto" de cada plantilla. */
+export function WebsiteContactForm({
+  view,
+  t,
+  preview,
+  compact,
+  tone,
+}: TemplateProps & { compact?: boolean; tone?: "light" | "dark" | "accent" }) {
+  if (!view.contactForm) return null;
+  return (
+    <ContactForm
+      studio={view.studio.slug}
+      source={view.formSource}
+      locale={view.locale}
+      preview={preview}
+      compact={compact}
+      tone={tone}
+      copy={{
+        name: t("formName"),
+        email: t("formEmail"),
+        phone: t("formPhone"),
+        message: t("formMessage"),
+        messagePlaceholder: t("formMessagePlaceholder"),
+        send: t("formSend"),
+        sending: t("formSending"),
+        sent: t("formSent"),
+        error: t("formError"),
+        preview: t("formPreview"),
+      }}
+    />
+  );
 }

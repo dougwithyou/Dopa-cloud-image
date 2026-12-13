@@ -6,7 +6,65 @@ import { FormMessage, SubmitButton } from "@/components/submit-button";
 import { addClientToProject, createClient, createProject, renameProject, updateBusinessName } from "./actions";
 import { PencilIcon } from "@/components/icons";
 
-export function CreateProjectForm({ clients }: { clients: { id: string; name: string }[] }) {
+type ClientOption = { id: string; name: string; email: string };
+
+/**
+ * Selector de cliente: empieza vacío (nadie preseleccionado, para no mandar
+ * una galería al cliente equivocado) y deja elegir uno existente, crear uno
+ * nuevo ahí mismo o, si se permite, dejarla sin cliente por ahora.
+ */
+function ClientPicker({
+  clients,
+  allowNone,
+  disabledReason,
+}: {
+  clients: ClientOption[];
+  allowNone?: boolean;
+  disabledReason?: string;
+}) {
+  const f = useI18n().t.forms;
+  const [choice, setChoice] = useState("");
+  const picked = clients.find((c) => c.id === choice);
+  return (
+    <div className="space-y-3">
+      <select className="input" id="clientId" name="clientId" value={choice} onChange={(e) => setChoice(e.target.value)} required>
+        <option value="" disabled>
+          {f.chooseClient}
+        </option>
+        {allowNone ? <option value="none">{f.noClientYet}</option> : null}
+        <option value="new">{f.newClient}</option>
+        {clients.length > 0 ? (
+          <optgroup label={f.existingClients}>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} · {c.email}
+              </option>
+            ))}
+          </optgroup>
+        ) : null}
+      </select>
+      {picked ? <p className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-700">{f.clientFor(picked.name, picked.email)}</p> : null}
+      {choice === "none" ? <p className="text-xs text-neutral-500">{f.clientNoneHint}</p> : null}
+      {choice === "new" ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="name">{f.name}</label>
+              <input className="input" id="name" name="name" placeholder={f.namePlaceholder} required maxLength={120} />
+            </div>
+            <div>
+              <label className="label" htmlFor="email">{f.email}</label>
+              <input className="input" id="email" name="email" type="email" placeholder={f.emailPlaceholder} required />
+            </div>
+          </div>
+          {disabledReason ? <p className="text-sm text-amber-700">{disabledReason}</p> : <p className="text-xs text-neutral-500">{f.clientNewHint}</p>}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export function CreateProjectForm({ clients, newClientBlocked }: { clients: ClientOption[]; newClientBlocked?: string }) {
   const [state, action] = useActionState(createProject, null);
   const { t } = useI18n();
   const f = t.forms;
@@ -35,14 +93,7 @@ export function CreateProjectForm({ clients }: { clients: { id: string; name: st
       </fieldset>
       <div>
         <label className="label" htmlFor="clientId">{f.clientOptional}</label>
-        <select className="input" id="clientId" name="clientId" defaultValue="">
-          <option value="">{f.noClientYet}</option>
-          {clients.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <ClientPicker clients={clients} allowNone disabledReason={newClientBlocked} />
         <p className="mt-1 text-xs text-neutral-500">{f.clientLater}</p>
       </div>
       <FormMessage state={state} />
@@ -97,44 +148,14 @@ export function AddClientToProjectForm({
   const [state, action] = useActionState(addClientToProject, null);
   const f = useI18n().t.forms;
   const options = clients.filter((c) => c.id !== currentClientId);
-  const [choice, setChoice] = useState<string>(options[0]?.id ?? "new");
-  const isNew = choice === "new";
 
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="projectId" value={projectId} />
       <div>
         <label className="label" htmlFor="clientId">{f.client}</label>
-        <select
-          className="input"
-          id="clientId"
-          name="clientId"
-          value={choice}
-          onChange={(e) => setChoice(e.target.value)}
-        >
-          {options.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} · {c.email}
-            </option>
-          ))}
-          <option value="new">{f.newClient}</option>
-        </select>
+        <ClientPicker clients={options} disabledReason={disabledReason} />
       </div>
-
-      {isNew ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="name">{f.name}</label>
-            <input className="input" id="name" name="name" placeholder={f.namePlaceholder} required maxLength={120} />
-          </div>
-          <div>
-            <label className="label" htmlFor="email">{f.email}</label>
-            <input className="input" id="email" name="email" type="email" placeholder={f.emailPlaceholder} required />
-          </div>
-        </div>
-      ) : null}
-
-      {isNew && disabledReason ? <p className="text-sm text-amber-700">{disabledReason}</p> : null}
       <FormMessage state={state} />
       <SubmitButton className="btn-primary" pendingLabel={f.adding}>
         {submitLabel ?? f.addClient}
