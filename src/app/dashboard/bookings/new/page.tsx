@@ -6,7 +6,7 @@ import { safeTimeZone } from "@/lib/bookings/time";
 import { BackLink } from "@/components/back-home";
 import { ManualBookingForm } from "@/components/bookings/manual-booking-form";
 import { UpgradeNote } from "@/components/bookings/upgrade-note";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -16,7 +16,7 @@ export async function generateMetadata() {
 export default async function NewBookingPage() {
   const { supabase, creator } = await requireCreator();
   const { t, locale } = await getI18n();
-  if (!PLANS[creator.plan].manualPayments) {
+  if (!limitsFor(creator.plan).manualPayments) {
     return (
       <div className="space-y-6">
         <BackLink href="/dashboard/bookings">{t.bookings.nav.calendar}</BackLink>

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
-import { PLANS, PROMO_MONTHS, formatPrice, formatPromoPrice } from "@/lib/plans";
+import { PLANS, PROMO_MONTHS, TRIAL_DAYS, formatPrice, formatPromoPrice, isPaidPlan } from "@/lib/plans";
+import { trialDaysFor } from "@/lib/growth/program";
+import { purgeDate } from "@/lib/free-plan";
 import { trialDaysLeft } from "@/lib/subscription";
 import { formatBytes, formatDate } from "@/lib/format";
 import { getUsage } from "@/lib/limits";
@@ -17,20 +19,39 @@ export async function generateMetadata() {
   return { title: t.account.billing.meta };
 }
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ notice?: string; checkout?: string }> }) {
   const { creator } = await requireCreator();
-  const { notice } = await searchParams;
+  const { notice, checkout } = await searchParams;
   const { t, locale } = await getI18n();
   const b = t.account.billing;
-  const plan = PLANS[creator.plan];
+  const plan = isPaidPlan(creator.plan) ? PLANS[creator.plan] : null;
   const days = trialDaysLeft(creator);
-  const canceled = creator.subscription_status === "canceled";
+  // En Gratis (o una cuenta antigua cancelada) se ofrece pasar a un plan de pago.
+  const canUpgrade = !plan || creator.subscription_status === "canceled";
+  const trialEligible = !creator.stripe_subscription_id;
+  const trialLength = trialDaysFor({ founder: creator.founder, referred: Boolean(creator.referred_by_code) }, TRIAL_DAYS);
+  const purgeOn = !plan && creator.downgraded_at ? purgeDate(creator.downgraded_at, creator.storage_purge_warned_at).toISOString() : null;
   const [usage, ai] = await Promise.all([getUsage(creator.id), getAiCredits(creator)]);
   const freeBytes = Math.max(0, creator.storage_limit_bytes - usage.storageUsedBytes);
 
   return (
     <div className="max-w-3xl space-y-8">
       <h1 className="dash-title">{b.title}</h1>
+
+      {checkout === "canceled" && !plan ? (
+        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{b.checkoutCanceled}</p>
+      ) : null}
+
+      {purgeOn ? (
+        <section className={`rounded-xl px-4 py-3 text-sm ${usage.storageUsedBytes > creator.storage_limit_bytes ? "bg-amber-50 text-amber-900" : "bg-neutral-50 text-neutral-700"}`}>
+          <p className="font-semibold">{b.downgradedTitle}</p>
+          <p className="mt-1">
+            {usage.storageUsedBytes > creator.storage_limit_bytes
+              ? b.overLimit(formatBytes(usage.storageUsedBytes), formatBytes(creator.storage_limit_bytes), formatDate(purgeOn, locale))
+              : b.underLimit}
+          </p>
+        </section>
+      ) : null}
 
       {notice === "use-portal" ? (
         <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -51,14 +72,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <div>
             <p className="text-sm text-neutral-500">{b.currentPlan}</p>
             <p className="text-xl font-semibold">
-              {t.labels.planName[creator.plan]} · {formatPrice(plan)}
-              {b.perMonth}
+              {t.labels.planName[creator.plan]} · {plan ? formatPrice(plan) : b.freePrice}
+              {plan ? b.perMonth : null}
             </p>
-            {creator.subscription_status === "trialing" ? (
+            {plan && creator.subscription_status === "trialing" ? (
               <p className="mt-1 text-sm text-neutral-600">{t.labels.planPromo.firstCharges(PROMO_MONTHS, formatPromoPrice(plan))}</p>
             ) : null}
           </div>
-          <span className="badge bg-neutral-100 text-neutral-700">{t.labels.subscriptionStatus[creator.subscription_status]}</span>
+          {plan ? <span className="badge bg-neutral-100 text-neutral-700">{t.labels.subscriptionStatus[creator.subscription_status]}</span> : null}
         </div>
 
         {days !== null ? (
@@ -96,9 +117,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </p>
         </div>
 
-        <p className="text-xs text-neutral-500">{t.labels.planPromo.changeNote}</p>
+        {plan ? <p className="text-xs text-neutral-500">{t.labels.planPromo.changeNote}</p> : null}
 
-        {creator.stripe_customer_id ? (
+        {plan && creator.stripe_customer_id ? (
           <form action="/api/stripe/portal" method="post">
             <SubmitButton className="btn-primary" pendingLabel={b.opening}>
               {b.manage}
@@ -107,19 +128,23 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         ) : null}
       </section>
 
-      {canceled ? (
-        <section className="card space-y-4 p-6">
-          <h2 className="font-semibold">{b.reactivate}</h2>
-          <p className="text-sm text-neutral-600">
-            {b.reactivateText}
-            {creator.portal_access_until ? b.portalsUntil(formatDate(creator.portal_access_until, locale)) : ""}
-          </p>
+      {canUpgrade ? (
+        <section id="planes" className="card space-y-4 p-6">
+          <h2 className="font-semibold">{plan ? b.reactivate : b.upgradeTitle}</h2>
+          <p className="text-sm text-neutral-600">{trialEligible ? b.upgradeTrial(trialLength) : b.upgradeNoTrial}</p>
           <form action="/api/stripe/checkout" method="post" className="space-y-4">
-            <PlanPicker defaultPlan={creator.plan} />
+            <PlanPicker defaultPlan={plan ? creator.plan : "medium"} />
             <SubmitButton className="btn-brand" pendingLabel={b.openingCheckout}>
-              {b.subscribe}
+              {trialEligible ? b.startTrial(trialLength) : b.subscribe}
             </SubmitButton>
           </form>
+          {creator.stripe_customer_id ? (
+            <form action="/api/stripe/portal" method="post">
+              <SubmitButton className="btn-secondary" pendingLabel={b.opening}>
+                {b.manage}
+              </SubmitButton>
+            </form>
+          ) : null}
         </section>
       ) : null}
 

@@ -768,6 +768,14 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
     starter.rows.length === 1 && starter.rows[0].domain_allowed === false,
     JSON.stringify(starter.rows),
   );
+  await db.exec(`reset role; update public.creators set plan = 'free' where id = '${cA}'; set role anon;`);
+  const freeHost = await db.query(`select * from public.resolve_studio_host(null, 'galeria.estudioa.com')`);
+  check(
+    "Dominio: en Gratis tampoco está permitido",
+    freeHost.rows.length === 1 && freeHost.rows[0].domain_allowed === false,
+    JSON.stringify(freeHost.rows),
+  );
+  await db.exec(`reset role; update public.creators set plan = 'entry' where id = '${cA}'; set role anon;`);
   check("Dominio: anon no lee la tabla", /permission denied/.test(await fails(`select * from public.creator_domains`)));
   await db.exec(`reset role;`);
   await as(U.creatorA, async () => {

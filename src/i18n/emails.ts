@@ -96,6 +96,35 @@ const emails = defineMessages(
       text: (name: string, amount: string, link: string) =>
         `Hola ${name}: un fotógrafo que invitaste ya es cliente. Sumamos ${amount} de saldo a tu cuenta para tu próximo cobro. ${link}`,
     },
+    freePlan: {
+      downSubject: "Tu cuenta pasó al plan Gratis",
+      downTitle: "Ahora estás en el plan Gratis",
+      downBodyHtml: (name: string) =>
+        `Hola ${name}, tu suscripción terminó y tu cuenta pasó al plan Gratis. Tus galerías y clientes siguen funcionando, con 5 GB de espacio y 1 página de reservas publicada.`,
+      overHtml: (used: string, limit: string, date: string) =>
+        `Hoy usas <strong>${used}</strong> y el plan Gratis incluye ${limit}. Hasta el <strong>${date}</strong> no puedes subir archivos nuevos; puedes borrar lo que no necesites o volver a un plan de pago. Si después de esa fecha sigues por encima de ${limit}, borraremos automáticamente los archivos más antiguos hasta quedar en ${limit}. Te avisaremos antes.`,
+      fitsHtml: "Tus archivos caben en el plan Gratis, así que no tienes que hacer nada.",
+      downButton: "Ver mi plan",
+      downText: (name: string, over: string, link: string) =>
+        `Hola ${name}: tu suscripción terminó y tu cuenta pasó al plan Gratis (5 GB, 1 página de reservas). ${over} Revisa tu plan en ${link}`,
+      overText: (used: string, limit: string, date: string) =>
+        `Usas ${used} y el plan incluye ${limit}. Si el ${date} sigues por encima, borraremos los archivos más antiguos hasta quedar en ${limit}.`,
+      warnSubject: (date: string) => `El ${date} borraremos archivos de tu cuenta`,
+      warnTitle: "Tu cuenta sigue por encima de 5 GB",
+      warnBodyHtml: (name: string, used: string, limit: string, extra: string, date: string) =>
+        `Hola ${name}, usas <strong>${used}</strong> y el plan Gratis incluye ${limit}. El <strong>${date}</strong> borraremos automáticamente unos <strong>${extra}</strong> de tus archivos más antiguos (originales y versiones) para quedar en ${limit}. No se puede deshacer.`,
+      warnActionsHtml: "Para evitarlo, descarga y borra lo que no necesites o elige un plan de pago.",
+      warnButton: "Elegir un plan",
+      warnText: (name: string, used: string, limit: string, extra: string, date: string, link: string) =>
+        `Hola ${name}: usas ${used} y el plan Gratis incluye ${limit}. El ${date} borraremos unos ${extra} de tus archivos más antiguos. Para evitarlo, borra archivos o elige un plan de pago: ${link}`,
+      doneSubject: "Borramos archivos antiguos de tu cuenta",
+      doneTitle: "Tu cuenta quedó dentro de 5 GB",
+      doneBodyHtml: (name: string, count: number, freed: string, limit: string) =>
+        `Hola ${name}, como pasaron 30 días en el plan Gratis y la cuenta seguía por encima de ${limit}, borramos ${count} ${count === 1 ? "archivo" : "archivos"} (los más antiguos, ${freed} en total). Ya puedes volver a subir archivos.`,
+      doneButton: "Ver mi cuenta",
+      doneText: (name: string, count: number, freed: string, limit: string, link: string) =>
+        `Hola ${name}: borramos ${count} archivos antiguos (${freed}) para que tu cuenta quede dentro de ${limit}. ${link}`,
+    },
     paymentFailed: {
       subject: (app: string) => `No pudimos procesar tu pago en ${app}`,
       title: "Problema con tu pago",
@@ -231,6 +260,35 @@ const emails = defineMessages(
       button: "See my referrals",
       text: (name: string, amount: string, link: string) =>
         `Hi ${name}: a photographer you invited is now a customer. We added ${amount} of credit to your account for your next charge. ${link}`,
+    },
+    freePlan: {
+      downSubject: "Your account moved to the Free plan",
+      downTitle: "You're now on the Free plan",
+      downBodyHtml: (name: string) =>
+        `Hi ${name}, your subscription ended and your account moved to the Free plan. Your galleries and clients keep working, with 5 GB of storage and 1 published booking page.`,
+      overHtml: (used: string, limit: string, date: string) =>
+        `You're using <strong>${used}</strong> and the Free plan includes ${limit}. Until <strong>${date}</strong> you can't upload new files; you can delete what you don't need or go back to a paid plan. If you're still over ${limit} after that date, we'll automatically delete your oldest files until you're at ${limit}. We'll warn you first.`,
+      fitsHtml: "Your files fit in the Free plan, so there's nothing you need to do.",
+      downButton: "View my plan",
+      downText: (name: string, over: string, link: string) =>
+        `Hi ${name}: your subscription ended and your account moved to the Free plan (5 GB, 1 booking page). ${over} Check your plan at ${link}`,
+      overText: (used: string, limit: string, date: string) =>
+        `You're using ${used} and the plan includes ${limit}. If you're still over on ${date}, we'll delete your oldest files until you're at ${limit}.`,
+      warnSubject: (date: string) => `On ${date} we'll delete files from your account`,
+      warnTitle: "Your account is still over 5 GB",
+      warnBodyHtml: (name: string, used: string, limit: string, extra: string, date: string) =>
+        `Hi ${name}, you're using <strong>${used}</strong> and the Free plan includes ${limit}. On <strong>${date}</strong> we'll automatically delete about <strong>${extra}</strong> of your oldest files (originals and versions) to get you to ${limit}. This can't be undone.`,
+      warnActionsHtml: "To avoid it, download and delete what you don't need or choose a paid plan.",
+      warnButton: "Choose a plan",
+      warnText: (name: string, used: string, limit: string, extra: string, date: string, link: string) =>
+        `Hi ${name}: you're using ${used} and the Free plan includes ${limit}. On ${date} we'll delete about ${extra} of your oldest files. To avoid it, delete files or choose a paid plan: ${link}`,
+      doneSubject: "We deleted old files from your account",
+      doneTitle: "Your account is now within 5 GB",
+      doneBodyHtml: (name: string, count: number, freed: string, limit: string) =>
+        `Hi ${name}, since 30 days passed on the Free plan and the account was still over ${limit}, we deleted ${count} ${count === 1 ? "file" : "files"} (the oldest ones, ${freed} in total). You can upload files again.`,
+      doneButton: "View my account",
+      doneText: (name: string, count: number, freed: string, limit: string, link: string) =>
+        `Hi ${name}: we deleted ${count} old files (${freed}) so your account is within ${limit}. ${link}`,
     },
     paymentFailed: {
       subject: (app: string) => `We couldn't process your ${app} payment`,

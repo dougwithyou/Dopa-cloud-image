@@ -19,9 +19,9 @@ const ACTIONS = [
   { href: "/dashboard/bookings/pages/new", Icon: LayersIcon },
 ] as const;
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ checkout?: string; welcome?: string }> }) {
   const { supabase, creator } = await requireCreator();
-  const { checkout } = await searchParams;
+  const { checkout, welcome } = await searchParams;
   const h = (await getI18n()).t.dash.homePage;
   const { data: recent, count } = await supabase
     .from("projects")
@@ -33,9 +33,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-10">
-      {checkout === "success" ? (
+      {checkout === "success" || welcome === "free" ? (
         <p className="rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-800">
-          {h.trialStarted}
+          {checkout === "success" ? h.trialStarted : h.freeStarted}
         </p>
       ) : null}
 

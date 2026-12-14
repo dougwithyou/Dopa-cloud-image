@@ -4,7 +4,19 @@
 // (USD/mes); los primeros PROMO_MONTHS cobros van a $4.99 · $17.99 · $49.99.
 
 export const PLAN_IDS = ["entry", "medium", "high"] as const;
+/** Planes pagos (con producto en Stripe). */
 export type PlanId = (typeof PLAN_IDS)[number];
+/** Plan de un fotógrafo: el gratis (sin tarjeta) o uno pago. */
+export type PlanTier = "free" | PlanId;
+export const FREE_PLAN_ID = "free" as const;
+/**
+ * Días que tiene quien baja al plan gratis (canceló o terminó la prueba sin
+ * pagar) para quedar dentro de los 5 GB. Después se borra lo que sobra,
+ * empezando por lo más antiguo, con un correo de aviso antes.
+ */
+export const FREE_GRACE_DAYS = 30;
+/** Días antes del borrado en que se manda el aviso final. */
+export const FREE_PURGE_WARNING_DAYS = 7;
 
 export const TRIAL_DAYS = 30;
 /** El plan anual cuesta 10 meses del precio mensual: 2 meses gratis. */
@@ -22,15 +34,8 @@ export const PROMO_MONTHS = 3;
 const GB = 1024 ** 3;
 const TB = 1024 ** 4;
 
-export interface Plan {
-  id: PlanId;
-  /** Nombre comercial (en Stripe); en la app se muestra el de los textos (labels.planName). */
-  name: string;
-  /** Precio mensual normal en centavos de USD (el de Stripe). */
-  priceCents: number;
-  /** Precio de promoción de los primeros PROMO_MONTHS cobros. */
-  promoPriceCents: number;
-  currency: "usd";
+/** Lo que incluye un plan (gratis o pago). */
+export interface PlanLimits {
   storageBytes: number;
   /** null = clientes ilimitados */
   clientLimit: number | null;
@@ -40,12 +45,27 @@ export interface Plan {
   manualPayments: boolean;
   /** Dominio propio para galerías, portal y reservas (p. ej. galeria.estudio.com). */
   customDomain: boolean;
-  /**
-   * Comisión de HiDopa sobre cada pago que el cliente le hace al fotógrafo
-   * (anticipo, saldo, factura o extra). La de Stripe la paga el fotógrafo
-   * aparte, en todos los planes (ver platformFeeCents).
-   */
+  /** Comisión de HiDopa sobre cada pago que el cliente le hace al fotógrafo. */
   bookingFeePercent: number;
+  /** Comisión de la plataforma sobre el margen de cada venta de la tienda de impresiones. */
+  storeFeePercent: number;
+  /** Usos de la IA al mes ("Rellenar con IA" y "Escribir con IA"). */
+  aiCreditsMonthly: number;
+  /** Recordatorios por SMS a los clientes (sesión y pago), pagados por HiDopa. */
+  smsReminders: boolean;
+  /** Muestra "Hecho con HiDopa Cloud" en lo que ve el cliente. */
+  poweredBy: boolean;
+}
+
+export interface Plan extends PlanLimits {
+  id: PlanId;
+  /** Nombre comercial (en Stripe); en la app se muestra el de los textos (labels.planName). */
+  name: string;
+  /** Precio mensual normal en centavos de USD (el de Stripe). */
+  priceCents: number;
+  /** Precio de promoción de los primeros PROMO_MONTHS cobros. */
+  promoPriceCents: number;
+  currency: "usd";
   /** lookup_key del precio normal (mensual) en Stripe. */
   lookupKey: string;
   /** lookup_key del precio anual (ANNUAL_MONTHS_CHARGED meses) en Stripe. */
@@ -56,12 +76,6 @@ export interface Plan {
   promoCouponId: string;
   /** Id fijo del producto en Stripe. */
   stripeProductId: string;
-  /** Comisión de la plataforma sobre el margen de cada venta de la tienda de impresiones. */
-  storeFeePercent: number;
-  /** Usos de la IA al mes ("Rellenar con IA" y "Escribir con IA"). */
-  aiCreditsMonthly: number;
-  /** Recordatorios por SMS a los clientes (sesión y pago), pagados por HiDopa. */
-  smsReminders: boolean;
 }
 
 export const PLANS: Record<PlanId, Plan> = {
@@ -82,9 +96,10 @@ export const PLANS: Record<PlanId, Plan> = {
     legacyLookupKeys: ["hidopa_entry_monthly_v1"],
     promoCouponId: "hidopa_promo_entry_v1",
     stripeProductId: "hidopa_cloud_entry",
-    storeFeePercent: 15,
+    storeFeePercent: 5,
     aiCreditsMonthly: 10,
     smsReminders: true,
+    poweredBy: false,
   },
   medium: {
     id: "medium",
@@ -106,6 +121,7 @@ export const PLANS: Record<PlanId, Plan> = {
     storeFeePercent: 10,
     aiCreditsMonthly: 50,
     smsReminders: true,
+    poweredBy: false,
   },
   high: {
     id: "high",
@@ -127,8 +143,36 @@ export const PLANS: Record<PlanId, Plan> = {
     storeFeePercent: 0,
     aiCreditsMonthly: 200,
     smsReminders: true,
+    poweredBy: false,
   },
 };
+
+/**
+ * Plan gratis: sin tarjeta, 5 GB, 1 página de reserva, 5 % por cobro (más lo
+ * de Stripe), 15 % en la tienda, sin SMS ni dominio propio y con la marca de
+ * HiDopa Cloud visible.
+ */
+export const FREE_PLAN: PlanLimits = {
+  storageBytes: 5 * GB,
+  clientLimit: null,
+  landingLimit: 1,
+  manualPayments: false,
+  customDomain: false,
+  bookingFeePercent: 5,
+  storeFeePercent: 15,
+  aiCreditsMonthly: 3,
+  smsReminders: false,
+  poweredBy: true,
+};
+
+/** Lo que incluye el plan de un fotógrafo. */
+export function limitsFor(tier: PlanTier | string | null | undefined): PlanLimits {
+  return isPlanId(tier) ? PLANS[tier] : FREE_PLAN;
+}
+
+export function isPaidPlan(tier: PlanTier | string | null | undefined): tier is PlanId {
+  return isPlanId(tier);
+}
 
 export function isPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && (PLAN_IDS as readonly string[]).includes(value);
@@ -192,7 +236,7 @@ export function promoCouponParams(plan: Plan) {
 }
 
 /** Puede crear otra página de reserva con `current` páginas. */
-export function canAddLanding(plan: Plan, current: number): boolean {
+export function canAddLanding(plan: PlanLimits, current: number): boolean {
   return plan.landingLimit === null || current < plan.landingLimit;
 }
 
@@ -214,10 +258,10 @@ export interface AiCreditWindow {
  * pago fallido): los del plan, por mes calendario (UTC). Sin suscripción: 0.
  */
 export function aiCreditWindow(
-  creator: { plan: PlanId; subscription_status: string; created_at: string; trial_ends_at: string | null },
+  creator: { plan: PlanTier; subscription_status: string; created_at: string; trial_ends_at: string | null },
   now = new Date(),
 ): AiCreditWindow {
-  const plan = PLANS[creator.plan];
+  const plan = limitsFor(creator.plan);
   if (creator.subscription_status === "trialing") {
     return { limit: Math.min(TRIAL_AI_CREDITS, plan.aiCreditsMonthly), since: creator.created_at, resetsAt: creator.trial_ends_at };
   }

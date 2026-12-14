@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { isPlatformAdmin } from "@/lib/admin/data";
-import { PLANS } from "@/lib/plans";
+import { PLANS, isPaidPlan } from "@/lib/plans";
 import { sendReferralReward } from "@/lib/email";
 import {
   TIER_COMMISSION,
@@ -275,7 +275,8 @@ export async function handleReferralInvoicePaid(invoice: Stripe.Invoice): Promis
 
   if (code.kind === "member") {
     if (referral.reward_granted_at || !referrer.stripe_customer_id) return;
-    const amount = PLANS[referrer.plan].priceCents;
+    // En Gratis, el saldo equivale a un mes de Starter (se usa si se suscribe).
+    const amount = (isPaidPlan(referrer.plan) ? PLANS[referrer.plan] : PLANS.entry).priceCents;
     await stripe().customers.createBalanceTransaction(
       referrer.stripe_customer_id,
       { amount: -amount, currency: "usd", description: "Mes gratis por referido", metadata: { referral_id: referral.id } },

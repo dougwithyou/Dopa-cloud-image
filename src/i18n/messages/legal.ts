@@ -45,9 +45,10 @@ export const legal = defineMessages(
         },
         {
           id: "planes",
-          title: "3. Prueba gratis, planes y cobros",
+          title: "3. Plan gratis, prueba, planes y cobros",
           paragraphs: [
-            `La prueba gratis dura ${f.trialDays} días y pide una tarjeta. No cobramos nada durante la prueba. Si no cancelas antes de que termine, empieza tu suscripción en el plan y la modalidad que elegiste (mensual, o anual con 2 meses gratis).`,
+            `Puedes usar ${f.app} gratis, sin tarjeta, con el plan Gratis: ${f.free.storageGb} GB de almacenamiento, una página de reserva y la marca de ${f.app} visible en lo que ven tus clientes.`,
+            `La prueba gratis de los planes pagos dura ${f.trialDays} días y pide una tarjeta. No cobramos nada durante la prueba. Si no cancelas antes de que termine, empieza tu suscripción en el plan y la modalidad que elegiste (mensual, o anual con 2 meses gratis).`,
             `Los primeros ${f.promoMonths} cobros después de la prueba van con precio de lanzamiento. Desde el siguiente se cobra el precio normal del plan, que mostramos en la página de precios antes de que te registres.`,
             "La suscripción se renueva sola cada mes y se cobra a tu tarjeta por medio de Stripe. Los precios están en dólares estadounidenses (USD) y pueden sumar impuestos según dónde estés.",
             "Puedes cambiar de plan cuando quieras desde Facturación. Stripe ajusta el cobro de forma proporcional y desde ese momento aplican los límites del plan nuevo.",
@@ -60,8 +61,8 @@ export const legal = defineMessages(
           title: "4. Cancelar y reembolsos",
           paragraphs: [
             "Puedes cancelar cuando quieras desde Facturación. La cancelación aplica al final del mes ya pagado: hasta ese día sigues usando todo.",
+            `Cuando cancelas o termina tu prueba sin que se haga el cobro, tu cuenta pasa al plan Gratis. Desde ese día tienes ${f.free.graceDays} días para quedar dentro de sus ${f.free.storageGb} GB: mientras uses más, no puedes subir archivos nuevos y solo queda publicada una página de reserva. Si al terminar ese plazo sigues usando más de ${f.free.storageGb} GB, borramos los archivos que sobren, empezando por los más antiguos. Te avisamos por correo antes de borrar nada.`,
             "Los cobros de la suscripción no se reembolsan, tampoco por los días que no uses, salvo cuando la ley lo exija.",
-            `Cuando la suscripción termina, tus clientes conservan el acceso a su portal durante ${f.graceDays} días para descargar su material. Tus páginas de reserva dejan de recibir reservas nuevas.`,
             `Puedes pedirnos que borremos tu cuenta y tus datos escribiendo a ${f.email}. Lo hacemos en un plazo de 30 días, salvo lo que debamos guardar por ley (por ejemplo, registros de pagos).`,
           ],
         },
@@ -71,7 +72,7 @@ export const legal = defineMessages(
           paragraphs: [
             "Para cobrar reservas, facturas y extras conectas tu propia cuenta de Stripe. Tus clientes te pagan a ti: el dinero llega a tu cuenta de Stripe y tú eres el vendedor ante ellos.",
             "Al conectar Stripe aceptas también los términos de Stripe, incluido su acuerdo de cuentas conectadas (Stripe Connected Account Agreement). Stripe cobra su propia comisión por cada pago.",
-            `De cada pago con tarjeta que te hacen tus clientes (anticipo, saldo, factura o extra) se descuenta la comisión de procesamiento que cobre Stripe (con tarjetas locales o extranjeras) y, según tu plan, la de ${f.app}: ${f.starterBookingFee} % en Starter y 0 % en Pro y Agencia. Todo se descuenta automáticamente del pago.`,
+            `De cada pago con tarjeta que te hacen tus clientes (anticipo, saldo, factura o extra) se descuenta la comisión de procesamiento que cobre Stripe (con tarjetas locales o extranjeras) y, según tu plan, la de ${f.app}: ${f.free.bookingFee} % en Gratis, ${f.starterBookingFee} % en Starter y 0 % en Pro y Agencia. Todo se descuenta automáticamente del pago.`,
             "Tú decides tus precios, tus políticas de cancelación y reembolso, y eres responsable de cumplirlas con tus clientes, de entregar el servicio que vendes y de declarar y pagar tus impuestos.",
             "Si haces un reembolso desde el panel, las comisiones (la de Stripe y la nuestra) no se devuelven. Al reembolsar eliges quién las asume: tú (el cliente recibe el total y se descuentan de tu saldo de Stripe) o el cliente (recibe el pago menos las comisiones). Las disputas y contracargos se resuelven según las reglas de Stripe y te corresponden como vendedor.",
           ],
@@ -81,7 +82,7 @@ export const legal = defineMessages(
           title: "6. Tienda de impresiones",
           paragraphs: [
             "Puedes activar una tienda en tus galerías para que tus clientes compren impresiones, canvas, álbumes y otros productos. Los produce y los envía un laboratorio externo.",
-            `En estas compras, ${f.app} cobra al comprador, paga al laboratorio y te transfiere tu ganancia a tu cuenta de Stripe. Nuestra comisión depende de tu plan: ${f.storeFees.starter} % en Starter, ${f.storeFees.pro} % en Pro y ${f.storeFees.agency} % en Agencia.`,
+            `En estas compras, ${f.app} cobra al comprador, paga al laboratorio y te transfiere tu ganancia a tu cuenta de Stripe. Nuestra comisión depende de tu plan: ${f.free.storeFee} % en Gratis, ${f.storeFees.starter} % en Starter, ${f.storeFees.pro} % en Pro y ${f.storeFees.agency} % en Agencia.`,
             "Los plazos de producción y de envío dependen del laboratorio y de la empresa de transporte.",
           ],
         },
@@ -341,9 +342,10 @@ export const legal = defineMessages(
         },
         {
           id: "planes",
-          title: "3. Free trial, plans and billing",
+          title: "3. Free plan, trial, plans and billing",
           paragraphs: [
-            `The free trial lasts ${f.trialDays} days and requires a card. We charge nothing during the trial. If you don't cancel before it ends, your subscription starts on the plan and billing period you chose (monthly, or yearly with 2 months free).`,
+            `You can use ${f.app} for free, with no card, on the Free plan: ${f.free.storageGb} GB of storage, one booking page and ${f.app} branding shown to your clients.`,
+            `The free trial of the paid plans lasts ${f.trialDays} days and requires a card. We charge nothing during the trial. If you don't cancel before it ends, your subscription starts on the plan and billing period you chose (monthly, or yearly with 2 months free).`,
             `Your first ${f.promoMonths} charges after the trial are at the launch price. From the next one on, you pay the plan's regular price, shown on the pricing page before you sign up.`,
             "Your subscription renews automatically every month and is charged to your card through Stripe. Prices are in US dollars (USD) and may include taxes depending on where you are.",
             "You can change plans at any time from Billing. Stripe prorates the charge and the new plan's limits apply from then on.",
@@ -356,8 +358,8 @@ export const legal = defineMessages(
           title: "4. Cancelling and refunds",
           paragraphs: [
             "You can cancel at any time from Billing. Cancellation takes effect at the end of the month you already paid for: until then you keep using everything.",
+            `When you cancel, or your trial ends without a successful charge, your account moves to the Free plan. From that day you have ${f.free.graceDays} days to get within its ${f.free.storageGb} GB: while you use more, you can't upload new files and only one booking page stays published. If you still use more than ${f.free.storageGb} GB when that period ends, we delete the extra files, oldest first. We email you before deleting anything.`,
             "Subscription charges are not refunded, including for unused days, except where the law requires it.",
-            `When your subscription ends, your clients keep access to their portal for ${f.graceDays} days to download their content. Your booking pages stop taking new bookings.`,
             `You can ask us to delete your account and data by writing to ${f.email}. We do it within 30 days, except for what we must keep by law (for example, payment records).`,
           ],
         },
@@ -367,7 +369,7 @@ export const legal = defineMessages(
           paragraphs: [
             "To charge for bookings, invoices and add-ons you connect your own Stripe account. Your clients pay you: the money goes to your Stripe account and you are the seller to them.",
             "By connecting Stripe you also accept Stripe's terms, including the Stripe Connected Account Agreement. Stripe charges its own fee on each payment.",
-            `Each card payment your clients make (deposit, balance, invoice or add-on) has whatever processing fee Stripe charges deducted (local or foreign cards) and, depending on your plan, ${f.app}'s fee: ${f.starterBookingFee}% on Starter and 0% on Pro and Agency. Everything is deducted automatically from the payment.`,
+            `Each card payment your clients make (deposit, balance, invoice or add-on) has whatever processing fee Stripe charges deducted (local or foreign cards) and, depending on your plan, ${f.app}'s fee: ${f.free.bookingFee}% on Free, ${f.starterBookingFee}% on Starter and 0% on Pro and Agency. Everything is deducted automatically from the payment.`,
             "You set your prices and your cancellation and refund policies, and you are responsible for honoring them with your clients, delivering the service you sell, and reporting and paying your taxes.",
             "If you refund from the dashboard, fees (Stripe's and ours) aren't refunded. When refunding you choose who covers them: you (the client gets the full amount and the fees come out of your Stripe balance) or the client (they get the payment minus the fees). Disputes and chargebacks follow Stripe's rules and are yours as the seller.",
           ],
@@ -377,7 +379,7 @@ export const legal = defineMessages(
           title: "6. Print store",
           paragraphs: [
             "You can turn on a store in your galleries so your clients can buy prints, canvases, albums and other products. An outside lab produces and ships them.",
-            `For these purchases, ${f.app} charges the buyer, pays the lab and transfers your earnings to your Stripe account. Our fee depends on your plan: ${f.storeFees.starter}% on Starter, ${f.storeFees.pro}% on Pro and ${f.storeFees.agency}% on Agency.`,
+            `For these purchases, ${f.app} charges the buyer, pays the lab and transfers your earnings to your Stripe account. Our fee depends on your plan: ${f.free.storeFee}% on Free, ${f.storeFees.starter}% on Starter, ${f.storeFees.pro}% on Pro and ${f.storeFees.agency}% on Agency.`,
             "Production and shipping times depend on the lab and the carrier.",
           ],
         },

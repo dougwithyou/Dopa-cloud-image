@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import type { CreatorDomainRow, CreatorRow } from "@/types/database";
 import { RESERVED_SUBDOMAINS } from "./host";
 import { VercelDomainError, normalizeDomain, vercelDomains } from "./vercel";
@@ -41,7 +41,7 @@ export async function getCustomDomain(creatorId: string): Promise<CreatorDomainR
 /** Conecta (o cambia) el dominio del estudio y devuelve su estado. */
 export async function connectCustomDomain(creator: CreatorRow, input: string): Promise<DomainResult> {
   const current = await getCustomDomain(creator.id);
-  if (!PLANS[creator.plan].customDomain) return { domain: current, error: "plan" };
+  if (!limitsFor(creator.plan).customDomain) return { domain: current, error: "plan" };
   if (!creator.booking_slug || RESERVED_SUBDOMAINS.has(creator.booking_slug)) return { domain: current, error: "no_slug" };
   const domain = normalizeDomain(input);
   if (!domain) return { domain: current, error: "invalid" };

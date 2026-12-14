@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { calculateItems, LAB_ID, WhccError } from "@/lib/labs/whcc";
 import { normalizeQuantity } from "@/lib/print-offerings";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { quoteOrder, retailPriceCents, shippingCentsFor } from "@/lib/print-pricing";
 import { stripe } from "@/lib/stripe";
 import { getStoreAccess, loadStoreProducts, newOrderReference, orderUrl } from "@/lib/store";
@@ -213,7 +213,7 @@ export async function POST(req: NextRequest) {
         subtotal_cents: quote.subtotalCents,
         shipping_cents: quote.shippingCents,
         lab_cost_cents: quote.labProductCostCents,
-        platform_fee_percent: PLANS[access.creator.plan].storeFeePercent,
+        platform_fee_percent: limitsFor(access.creator.plan).storeFeePercent,
         lab: LAB_ID,
         locale,
       })

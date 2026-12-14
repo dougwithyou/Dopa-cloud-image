@@ -50,7 +50,7 @@ export const labels = defineMessages(
     } as Record<string, string>,
     orientation: { horizontal: "horizontal", vertical: "vertical", cuadrado: "cuadrado" } as Record<string, string>,
     occasions: { holiday: "Fiestas", wedding: "Bodas", graduation: "Graduación", baby: "Bebé", birthday: "Cumpleaños" } as Record<string, string>,
-    planName: { entry: "Starter", medium: "Pro", high: "Agencia" },
+    planName: { free: "Gratis", entry: "Starter", medium: "Pro", high: "Agencia" },
     planPromo: {
       badge: (months: number) => `Promo ${months} meses`,
       then: (price: string) => `luego ${price}/mes`,
@@ -66,8 +66,12 @@ export const labels = defineMessages(
       perYear: "/año",
       yearEquiv: (monthly: string) => `Equivale a ${monthly}/mes`,
       yearNote: "Anual: pagas 10 meses y usas 12. No se combina con la promo de los primeros meses.",
+      freePrice: "$0",
+      freeForever: "Gratis para siempre",
+      noCard: "Sin tarjeta",
     },
     planHighlights: {
+      free: ["5 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "5 % de comisión por pago", "Solo cobros con tarjeta", "3 créditos de IA al mes", "Con la marca de HiDopa Cloud"],
       entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "2.1 % de comisión por pago", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
       medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales", "Tu propio dominio", "50 créditos de IA al mes"],
       high: ["Todo lo de Pro", "2 TB de almacenamiento", "200 créditos de IA al mes", "Ideal para agencias y equipos"],
@@ -122,7 +126,7 @@ export const labels = defineMessages(
     },
     orientation: { horizontal: "landscape", vertical: "portrait", cuadrado: "square" },
     occasions: { holiday: "Holidays", wedding: "Weddings", graduation: "Graduation", baby: "Baby", birthday: "Birthday" },
-    planName: { entry: "Starter", medium: "Pro", high: "Agency" },
+    planName: { free: "Free", entry: "Starter", medium: "Pro", high: "Agency" },
     planPromo: {
       badge: (months: number) => `${months}-month promo`,
       then: (price: string) => `then ${price}/mo`,
@@ -138,8 +142,12 @@ export const labels = defineMessages(
       perYear: "/yr",
       yearEquiv: (monthly: string) => `Works out to ${monthly}/mo`,
       yearNote: "Yearly: pay for 10 months, use 12. It doesn't combine with the first-months promo.",
+      freePrice: "$0",
+      freeForever: "Free forever",
+      noCard: "No card",
     },
     planHighlights: {
+      free: ["5 GB of storage", "Unlimited clients", "1 booking page", "5% fee per payment", "Card payments only", "3 AI credits a month", "HiDopa Cloud branding shown"],
       entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "2.1% fee per payment", "Card payments only", "10 AI credits a month"],
       medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments", "Your own domain", "50 AI credits a month"],
       high: ["Everything in Pro", "2 TB of storage", "200 AI credits a month", "Ideal for agencies and teams"],

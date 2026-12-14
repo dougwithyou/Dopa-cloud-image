@@ -16,6 +16,10 @@
     {
       "path": "/api/cron/sms-reminders",
       "schedule": "37 14 * * *"
+    },
+    {
+      "path": "/api/cron/free-plan-storage",
+      "schedule": "51 6 * * *"
     }
   ]
 }

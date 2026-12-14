@@ -3,7 +3,7 @@ import { getI18n } from "@/i18n/server";
 import { studioLinks } from "@/lib/domains/urls";
 import { BackLink } from "@/components/back-home";
 import { NewPageFlow, type PageKind } from "@/components/bookings/new-page-flow";
-import { PLANS, canAddLanding } from "@/lib/plans";
+import { canAddLanding, limitsFor } from "@/lib/plans";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -25,7 +25,7 @@ export default async function NewPage({ searchParams }: Search) {
     supabase.from("studio_websites").select("kind, template"),
     creator.booking_slug ? studioLinks(creator) : Promise.resolve(null),
   ]);
-  const plan = PLANS[creator.plan];
+  const plan = limitsFor(creator.plan);
   const find = (kind: "main" | "bio") => (sites ?? []).find((s) => s.kind === kind)?.template ?? null;
   return (
     <div className="space-y-6">

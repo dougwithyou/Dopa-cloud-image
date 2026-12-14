@@ -9,7 +9,7 @@ import { TemplateThumbnail } from "@/components/bookings/template-picker";
 import { CopyButton } from "@/components/copy-button";
 import { AutoSubmitSelect } from "@/components/bookings/auto-submit-select";
 import { UpgradeNote } from "@/components/bookings/upgrade-note";
-import { PLANS, canAddLanding } from "@/lib/plans";
+import { canAddLanding, limitsFor } from "@/lib/plans";
 import type { WebsiteKind } from "@/lib/website/content";
 import { landingGaps } from "@/lib/landing/readiness";
 import { deleteLanding, duplicateLanding, moveLanding, setLandingStatus } from "../landing-actions";
@@ -52,7 +52,7 @@ export default async function PagesPage() {
   const site = (kind: WebsiteKind) => (sites ?? []).find((s) => s.kind === kind) ?? null;
   const main = site("main");
   const bio = site("bio");
-  const plan = PLANS[creator.plan];
+  const plan = limitsFor(creator.plan);
   const canAdd = canAddLanding(plan, list.length);
   const limit = plan.landingLimit;
   const short = (url: string) => url.replace(/^https?:\/\//, "");

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession, homePathFor } from "@/lib/auth";
-import { APP_NAME, portalGracePeriodDays } from "@/lib/env";
+import { APP_NAME } from "@/lib/env";
 import { dashFont } from "@/lib/fonts";
-import { PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatAnnualMonthly, formatAnnualPrice, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
+import { FREE_GRACE_DAYS, PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatAnnualMonthly, formatAnnualPrice, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
 import { BillingIntervalToggle } from "@/components/billing-interval-toggle";
 import { Folder, type FolderColor } from "@/components/dashboard/folder";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -154,7 +154,7 @@ function MarqueeRow({ items, reverse = false, duration }: { items: React.ReactNo
 export default async function Home() {
   const { supabase, user } = await getSession();
   if (user) redirect(await homePathFor(supabase, user));
-  const graceDays = portalGracePeriodDays();
+  const graceDays = FREE_GRACE_DAYS;
   const [{ t, locale }, mode] = await Promise.all([getI18n(), getRegistrationMode()]);
   const L = t.landing;
   const G = t.growth.home;
@@ -667,7 +667,7 @@ export default async function Home() {
         <section id="precios" className="group/billing scroll-mt-24 rounded-[36px] bg-white px-5 py-10 sm:px-10 sm:py-14">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="dash-title">
-              {L.pricing.title}<sup>({PLAN_IDS.length})</sup>
+              {L.pricing.title}<sup>({PLAN_IDS.length + 1})</sup>
             </h2>
             <p className="max-w-sm text-neutral-500">
               {L.pricing.lead(TRIAL_DAYS, PROMO_MONTHS)}
@@ -676,7 +676,33 @@ export default async function Home() {
           <div className="mt-8">
             <BillingIntervalToggle id="pricing-interval" />
           </div>
-          <div className="mt-10 grid gap-x-5 gap-y-8 md:grid-cols-3">
+          <div className="mt-10 grid gap-x-5 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
+            <Folder
+              color="gray"
+              tab={<span className="rounded-full bg-white px-3 py-1 text-xs font-medium">{L.planTab.free}</span>}
+            >
+              <div className="flex h-full flex-col px-6 pt-3 pb-6">
+                <p className="text-lg font-semibold">{t.labels.planName.free}</p>
+                <p className="mt-2 text-5xl tracking-[-0.04em]">{t.labels.billing.freePrice}</p>
+                <p className="mt-1 text-sm text-black/60">{t.labels.billing.freeForever}</p>
+                <div className="folder-dots mt-5" />
+                <ul className="mt-5 space-y-2.5 text-sm">
+                  {t.labels.planHighlights.free.map((h) => (
+                    <li key={h} className="flex items-start gap-2.5">
+                      <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white">
+                        <CheckIcon className="h-3 w-3" />
+                      </span>
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-auto pt-8">
+                  <Link href={signupHref} className="btn-secondary w-full py-3">
+                    {cta(L.pricing.freeCta)}
+                  </Link>
+                </div>
+              </div>
+            </Folder>
             {PLAN_IDS.map((id) => {
               const plan = PLANS[id];
               return (

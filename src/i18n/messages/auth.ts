@@ -29,7 +29,7 @@ export const auth = defineMessages(
     signup: {
       meta: "Crear cuenta",
       title: "Crea tu cuenta de creador",
-      lead: (days: number) => `${days} días de prueba gratis en cualquier plan.`,
+      lead: (days: number) => `Empieza gratis, sin tarjeta. Prueba cualquier plan de pago ${days} días.`,
       haveAccount: "¿Ya tienes cuenta?",
       signIn: "Inicia sesión",
     },
@@ -58,7 +58,7 @@ export const auth = defineMessages(
     onboarding: {
       meta: "Empezar",
       title: "Configura tu estudio",
-      lead: "Dos pasos: el nombre de tu negocio y tu plan. Después crearás tus proyectos y agregarás a tus clientes.",
+      lead: "Dos pasos: el nombre de tu negocio y tu plan. Empieza gratis o prueba un plan de pago 30 días.",
       canceled: "No completaste el pago. Puedes intentarlo de nuevo cuando quieras.",
       signOut: "Cerrar sesión",
       businessName: "Nombre de tu negocio",
@@ -66,6 +66,8 @@ export const auth = defineMessages(
       businessHelp: "Tus clientes lo verán en su portal.",
       opening: "Abriendo pago seguro…",
       start: (days: number) => `Comenzar prueba gratis de ${days} días`,
+      startFree: "Empezar gratis",
+      freeNote: "Sin tarjeta. Cuando quieras puedes probar un plan de pago 30 días desde Configuración → Plan.",
       cardNote: "Pedimos tu tarjeta en Stripe, pero no se cobra nada hasta que termine la prueba. Te avisaremos 3 días antes.",
       choosePlan: "Elige tu plan",
       perMonth: "/mes",
@@ -135,7 +137,7 @@ export const auth = defineMessages(
     signup: {
       meta: "Create account",
       title: "Create your creator account",
-      lead: (days: number) => `${days}-day free trial on any plan.`,
+      lead: (days: number) => `Start free, no card needed. Try any paid plan for ${days} days.`,
       haveAccount: "Already have an account?",
       signIn: "Sign in",
     },
@@ -164,7 +166,7 @@ export const auth = defineMessages(
     onboarding: {
       meta: "Get started",
       title: "Set up your studio",
-      lead: "Two steps: your business name and your plan. Then you'll create projects and add your clients.",
+      lead: "Two steps: your business name and your plan. Start free or try a paid plan for 30 days.",
       canceled: "You didn't complete the payment. You can try again anytime.",
       signOut: "Sign out",
       businessName: "Business name",
@@ -172,6 +174,8 @@ export const auth = defineMessages(
       businessHelp: "Your clients will see it in their portal.",
       opening: "Opening secure checkout…",
       start: (days: number) => `Start ${days}-day free trial`,
+      startFree: "Start free",
+      freeNote: "No card needed. You can try a paid plan for 30 days anytime from Settings → Plan.",
       cardNote: "We ask for your card on Stripe, but nothing is charged until the trial ends. We'll remind you 3 days before.",
       choosePlan: "Choose your plan",
       perMonth: "/mo",

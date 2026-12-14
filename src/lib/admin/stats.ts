@@ -3,7 +3,7 @@
 
 export const ADMIN_STATUSES = ["trialing", "active", "past_due", "canceled", "incomplete"] as const;
 export type AdminStatus = (typeof ADMIN_STATUSES)[number];
-export const ADMIN_PLANS = ["entry", "medium", "high"] as const;
+export const ADMIN_PLANS = ["free", "entry", "medium", "high"] as const;
 export type AdminPlan = (typeof ADMIN_PLANS)[number];
 export const REVENUE_SOURCES = ["subscriptions", "booking_fees", "store"] as const;
 export type RevenueSource = (typeof REVENUE_SOURCES)[number];
@@ -82,7 +82,7 @@ export function buildAdminStats(input: {
   const inWindow = new Set(months);
 
   const byStatus = zeroStatuses();
-  const byPlan = { entry: zeroStatuses(), medium: zeroStatuses(), high: zeroStatuses() };
+  const byPlan = { free: zeroStatuses(), entry: zeroStatuses(), medium: zeroStatuses(), high: zeroStatuses() };
   const signupCount = new Map(months.map((m) => [m, 0]));
   const perCreator: AdminStats["perCreator"] = {};
   for (const c of input.creators) {

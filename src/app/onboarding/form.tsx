@@ -10,7 +10,7 @@ export function OnboardingForm({ businessName, plans }: { businessName?: string;
   const [state, action] = useActionState(startTrial, null);
   const o = useI18n().t.auth.onboarding;
   return (
-    <form action={action} className="space-y-6">
+    <form action={action} className="group/onb space-y-6">
       <div>
         <label className="label" htmlFor="businessName">{o.businessName}</label>
         <input
@@ -26,11 +26,16 @@ export function OnboardingForm({ businessName, plans }: { businessName?: string;
       </div>
       {plans}
       <FormMessage state={state} />
+      {/* El texto cambia según el plan elegido (radio nativo, sin JS). */}
       <SubmitButton className="btn-brand w-full py-3" pendingLabel={o.opening}>
-        {o.start(TRIAL_DAYS)}
+        <span className="group-has-[input[value=free]:checked]/onb:hidden">{o.start(TRIAL_DAYS)}</span>
+        <span className="hidden group-has-[input[value=free]:checked]/onb:inline">{o.startFree}</span>
       </SubmitButton>
-      <p className="text-center text-xs text-neutral-500">
+      <p className="text-center text-xs text-neutral-500 group-has-[input[value=free]:checked]/onb:hidden">
         {o.cardNote}
+      </p>
+      <p className="hidden text-center text-xs text-neutral-500 group-has-[input[value=free]:checked]/onb:block">
+        {o.freeNote}
       </p>
     </form>
   );

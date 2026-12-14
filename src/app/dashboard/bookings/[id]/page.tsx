@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { requireCreator } from "@/lib/auth";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { getI18n } from "@/i18n/server";
 import { formatSlotDateTime, safeTimeZone } from "@/lib/bookings/time";
 import { productCopy } from "@/lib/bookings/pricing";
@@ -136,8 +136,8 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         />
       ) : null}
       <EditBookingCard
-        onlyNote={booking.status === "cancelled" || bookingStripeLocked(booking) || !PLANS[creator.plan].manualPayments}
-        lockedText={!bookingStripeLocked(booking) && !PLANS[creator.plan].manualPayments ? t.bookings.plan.manualBlocked : undefined}
+        onlyNote={booking.status === "cancelled" || bookingStripeLocked(booking) || !limitsFor(creator.plan).manualPayments}
+        lockedText={!bookingStripeLocked(booking) && !limitsFor(creator.plan).manualPayments ? t.bookings.plan.manualBlocked : undefined}
         booking={{
           id: booking.id,
           status: booking.status,

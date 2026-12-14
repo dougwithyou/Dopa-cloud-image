@@ -1,7 +1,7 @@
 // Recordatorios por SMS: a quién, cuándo y qué texto. Puro (sin red ni base de
 // datos) para poder probarlo con node --test.
 
-import { PLANS, type PlanId } from "../plans.ts";
+import { limitsFor, type PlanTier } from "../plans.ts";
 
 /** Prefijo de país por zona horaria del estudio, para teléfonos sin "+". */
 const TZ_COUNTRY: Record<string, string> = {
@@ -67,9 +67,9 @@ export function toE164(raw: string | null | undefined, studioTimeZone: string): 
 }
 
 /** ¿El plan y la suscripción incluyen los SMS? (los paga HiDopa). */
-export function smsIncluded(creator: { plan: PlanId; subscription_status: string; sms_reminders_enabled: boolean }): boolean {
+export function smsIncluded(creator: { plan: PlanTier; subscription_status: string; sms_reminders_enabled: boolean }): boolean {
   if (!creator.sms_reminders_enabled) return false;
-  if (!PLANS[creator.plan]?.smsReminders) return false;
+  if (!limitsFor(creator.plan).smsReminders) return false;
   return creator.subscription_status === "active" || creator.subscription_status === "trialing";
 }
 

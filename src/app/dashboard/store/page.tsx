@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { requireCreator } from "@/lib/auth";
 import { refreshConnectStatus } from "@/lib/connect";
 import { whccConfigured } from "@/lib/labs/whcc";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { syncPrintCatalog } from "@/lib/print-catalog";
 import { estimateProcessingFeeCents, formatUsd, retailPriceCents, settle, MIN_MARKUP_PERCENT } from "@/lib/print-pricing";
 import { SubmitButton } from "@/components/submit-button";
@@ -42,7 +42,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const catalogEmpty = (products ?? []).length === 0;
   if (labReady && catalogEmpty) after(() => syncPrintCatalog().catch((e) => console.error("[store] sync", e)));
 
-  const feePercent = PLANS[creator.plan].storeFeePercent;
+  const feePercent = limitsFor(creator.plan).storeFeePercent;
   const byId = new Map((overrides ?? []).map((o) => [o.product_id, o]));
   const groups = new Map<string, { ref: string; name: string; category: string; description: string | null; rows: NonNullable<typeof products> }>();
   for (const p of products ?? []) {

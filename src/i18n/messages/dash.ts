@@ -16,6 +16,9 @@ export const dash = defineMessages(
       incomplete: "Tu suscripción está incompleta. Las subidas están bloqueadas.",
       portalUntil: (date: string) => ` Tus clientes ven su portal hasta el ${date}.`,
       fix: "Resolver",
+      freeOver: (used: string, limit: string, date: string) =>
+        `Usas ${used} y el plan Gratis incluye ${limit}: las subidas están bloqueadas. El ${date} borraremos los archivos más antiguos que sobren.`,
+      freeFix: "Ver opciones",
     },
     nav: {
       label: "Menú principal",
@@ -56,6 +59,7 @@ export const dash = defineMessages(
     homePage: {
       meta: "Inicio",
       trialStarted: "¡Listo! Tu prueba gratuita comenzó. Empieza creando tu primer proyecto.",
+      freeStarted: "¡Listo! Tu cuenta Gratis está activa. Empieza creando tu primer proyecto.",
       hello: (name: string) => `Hola, ${name}`,
       titleA: "Panel de",
       titleB: "proyectos",
@@ -104,6 +108,9 @@ export const dash = defineMessages(
       incomplete: "Your subscription is incomplete. Uploads are blocked.",
       portalUntil: (date: string) => ` Your clients can see their portal until ${date}.`,
       fix: "Fix it",
+      freeOver: (used: string, limit: string, date: string) =>
+        `You're using ${used} and the Free plan includes ${limit}: uploads are blocked. On ${date} we'll delete the oldest files over the limit.`,
+      freeFix: "See options",
     },
     nav: {
       label: "Main menu",
@@ -144,6 +151,7 @@ export const dash = defineMessages(
     homePage: {
       meta: "Home",
       trialStarted: "All set! Your free trial has started. Begin by creating your first project.",
+      freeStarted: "All set! Your Free account is active. Begin by creating your first project.",
       hello: (name: string) => `Hi, ${name}`,
       titleA: "Projects",
       titleB: "dashboard",

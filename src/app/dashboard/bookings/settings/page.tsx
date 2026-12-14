@@ -11,7 +11,7 @@ import { FormsSettingsCard } from "@/components/bookings/forms-settings";
 import { parseQuestions, defaultQuestions } from "@/lib/forms/questionnaire";
 import { SmsSettingsCard } from "@/components/bookings/sms-settings";
 import { smsConfigured } from "@/lib/sms/twilio";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -77,7 +77,7 @@ export default async function BookingSettingsPage({ searchParams }: { searchPara
       <SmsSettingsCard
         initial={{
           enabled: creator.sms_reminders_enabled,
-          included: Boolean(PLANS[creator.plan]?.smsReminders),
+          included: Boolean(limitsFor(creator.plan).smsReminders),
           live: smsConfigured(),
         }}
       />

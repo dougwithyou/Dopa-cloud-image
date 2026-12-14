@@ -101,6 +101,17 @@ export const account = defineMessages(
       openingCheckout: "Abriendo pago…",
       subscribe: "Suscribirme",
       business: "Tu negocio",
+      freePrice: "$0",
+      upgradeTitle: "Prueba un plan de pago",
+      upgradeTrial: (days: number) =>
+        `${days} días gratis. Pedimos tu tarjeta en Stripe; si no cancelas antes de que termine la prueba, se cobra el plan. Si cancelas, vuelves a Gratis.`,
+      upgradeNoTrial: "Ya usaste tu prueba gratis, así que el plan se cobra al suscribirte. Si cancelas, vuelves a Gratis.",
+      startTrial: (days: number) => `Comenzar prueba de ${days} días`,
+      checkoutCanceled: "No completaste el pago. Sigues en el plan Gratis.",
+      downgradedTitle: "Tu cuenta pasó al plan Gratis",
+      overLimit: (used: string, limit: string, date: string) =>
+        `Usas ${used} y el plan Gratis incluye ${limit}. Mientras estés por encima no puedes subir archivos nuevos. Hasta el ${date} puedes borrar lo que no necesites o elegir un plan de pago; si ese día sigues por encima, borraremos los archivos más antiguos hasta quedar en ${limit}. Te avisaremos por correo antes.`,
+      underLimit: "Tus archivos caben en el plan Gratis. Solo queda publicada 1 página de reservas.",
     },
     clients: {
       meta: "Clientes",
@@ -265,6 +276,17 @@ export const account = defineMessages(
       openingCheckout: "Opening checkout…",
       subscribe: "Subscribe",
       business: "Your business",
+      freePrice: "$0",
+      upgradeTitle: "Try a paid plan",
+      upgradeTrial: (days: number) =>
+        `${days} days free. We ask for your card on Stripe; if you don't cancel before the trial ends, the plan is charged. If you cancel, you go back to Free.`,
+      upgradeNoTrial: "You already used your free trial, so the plan is charged when you subscribe. If you cancel, you go back to Free.",
+      startTrial: (days: number) => `Start ${days}-day trial`,
+      checkoutCanceled: "You didn't complete the payment. You're still on the Free plan.",
+      downgradedTitle: "Your account moved to the Free plan",
+      overLimit: (used: string, limit: string, date: string) =>
+        `You're using ${used} and the Free plan includes ${limit}. While you're over, you can't upload new files. Until ${date} you can delete what you don't need or choose a paid plan; if you're still over that day, we'll delete your oldest files until you're at ${limit}. We'll email you first.`,
+      underLimit: "Your files fit in the Free plan. Only 1 booking page stays published.",
     },
     clients: {
       meta: "Clients",

@@ -3,9 +3,12 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { applyPromoCoupon, creatorEmail, syncSubscription } from "@/lib/billing";
-import { sendPaymentFailed, sendTrialEnding } from "@/lib/email";
+import { sendDowngradedToFree, sendPaymentFailed, sendTrialEnding } from "@/lib/email";
 import { requireEnv, portalGracePeriodDays } from "@/lib/env";
-import { PLANS, formatPrice, formatPromoPrice } from "@/lib/plans";
+import { PLANS, formatPrice, formatPromoPrice, isPaidPlan } from "@/lib/plans";
+import { getUsage } from "@/lib/limits";
+import { purgeDate } from "@/lib/free-plan";
+import type { CreatorRow } from "@/types/database";
 import { fulfillOrder, markOrderPaid } from "@/lib/print-fulfillment";
 import { handleReferralInvoicePaid } from "@/lib/growth/server";
 import { bookingSessionKind, handleBookingSessionCompleted, handleBookingSessionExpired } from "@/lib/bookings/webhook";
@@ -84,7 +87,7 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       if (session.mode !== "subscription" || !session.subscription) return;
       const subscriptionId =
         typeof session.subscription === "string" ? session.subscription : session.subscription.id;
-      await syncSubscription(subscriptionId, session.client_reference_id ?? session.metadata?.creator_id);
+      await syncAndNotify(subscriptionId, session.client_reference_id ?? session.metadata?.creator_id);
       return;
     }
 
@@ -116,15 +119,16 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {
-      await syncSubscription(event.data.object.id);
+      await syncAndNotify(event.data.object.id);
       return;
     }
 
     case "customer.subscription.trial_will_end": {
       // Stripe lo envía 3 días antes de que termine la prueba.
-      const result = await syncSubscription(event.data.object.id);
+      const result = await syncAndNotify(event.data.object.id);
       if (!result) return;
       const { creator, subscription } = result;
+      if (!isPaidPlan(creator.plan)) return;
       if (subscription.status !== "trialing" || !subscription.trial_end) return;
       if (subscription.cancel_at_period_end || subscription.cancel_at) return; // no se cobrará
       // Precio de promoción para los primeros cobros (si se suscribió con prueba).
@@ -154,8 +158,8 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       const invoice = event.data.object;
       const sub = invoice.parent?.subscription_details?.subscription;
       if (!sub) return;
-      const result = await syncSubscription(typeof sub === "string" ? sub : sub.id);
-      if (!result) return;
+      const result = await syncAndNotify(typeof sub === "string" ? sub : sub.id);
+      if (!result || !isPaidPlan(result.creator.plan)) return;
       const to = await creatorEmail(result.creator);
       if (to) {
         await sendPaymentFailed({
@@ -172,4 +176,26 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       // Evento no manejado: se registra como procesado para no reintentarlo.
       return;
   }
+}
+
+/** Sincroniza y, si la cuenta acaba de pasar al plan Gratis, se lo avisa. */
+async function syncAndNotify(subscriptionId: string, creatorIdHint?: string | null) {
+  const result = await syncSubscription(subscriptionId, creatorIdHint);
+  if (result?.downgraded) await notifyDowngrade(result.creator);
+  return result;
+}
+
+async function notifyDowngrade(creator: CreatorRow): Promise<void> {
+  const to = await creatorEmail(creator);
+  if (!to) return;
+  const usage = await getUsage(creator.id);
+  const deadline = purgeDate(creator.downgraded_at ?? new Date());
+  await sendDowngradedToFree({
+    to,
+    businessName: creator.business_name,
+    usedBytes: usage.storageUsedBytes,
+    limitBytes: creator.storage_limit_bytes,
+    deadline,
+    locale: creator.locale,
+  });
 }

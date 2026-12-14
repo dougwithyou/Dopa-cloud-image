@@ -10,6 +10,7 @@ import { studioMetadata } from "@/lib/studio-meta";
 import { StudioBrand } from "@/components/studio-brand";
 import { ProjectView } from "@/components/templates/project-view";
 import { GateForm } from "./gate-form";
+import { PoweredByBadge } from "@/components/powered-by-badge";
 import { loadStoreConfig } from "@/lib/store";
 import { LanguageSwitch } from "@/components/language-switch";
 import { getI18n } from "@/i18n/server";
@@ -73,6 +74,7 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
     ]);
     if (viewer) after(() => recordView(viewer));
     return (
+      <>
       <ProjectView
         project={gallery}
         authorName={gallery.businessName}
@@ -85,6 +87,8 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
         activity={viewer ? activity : null}
         initialFavorites={favorites}
       />
+      <PoweredByBadge creatorId={gallery.creatorId} />
+      </>
     );
   }
 
@@ -111,6 +115,7 @@ export default async function SharedGalleryPage({ params }: { params: Promise<{ 
         <GateForm token={token} businessName={gallery.businessName} />
         <LanguageSwitch className="mt-5 text-neutral-500" />
       </div>
+      <PoweredByBadge creatorId={gallery.creatorId} className="absolute inset-x-0 bottom-0" />
     </main>
   );
 }

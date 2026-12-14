@@ -12,6 +12,7 @@ test("los textos legales toman precios y comisiones de los planes", () => {
   assert.deepEqual(f.storeFees, { starter: PLANS.entry.storeFeePercent, pro: PLANS.medium.storeFeePercent, agency: PLANS.high.storeFeePercent });
   assert.equal(f.ai.agency, PLANS.high.aiCreditsMonthly);
   assert.equal(f.graceDays, 14);
+  assert.deepEqual(f.free, { storageGb: 5, bookingFee: 5, storeFee: 15, graceDays: 30 });
 });
 
 test("un estudio no puede usar las direcciones de las páginas legales", () => {

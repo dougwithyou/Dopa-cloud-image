@@ -5,7 +5,7 @@ import { compCouponForTier, founderCouponForPlan, priceIdForPlan, promoCouponFor
 import { compCouponParams, trialDaysFor } from "@/lib/growth/program";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appUrl, portalGracePeriodDays } from "@/lib/env";
-import { PLANS, TRIAL_DAYS, type BillingInterval, type PlanId } from "@/lib/plans";
+import { FREE_PLAN, FREE_PLAN_ID, PLANS, TRIAL_DAYS, isPaidPlan, type BillingInterval, type PlanId } from "@/lib/plans";
 import type { CreatorRow, SubscriptionStatus } from "@/types/database";
 import { isPlatformAdmin } from "@/lib/admin/data";
 
@@ -101,7 +101,7 @@ export async function createCheckoutSession(
     },
     metadata: { creator_id: creator.id, plan, interval },
     success_url: appUrl("/api/stripe/checkout/success?session_id={CHECKOUT_SESSION_ID}"),
-    cancel_url: appUrl("/onboarding?checkout=canceled"),
+    cancel_url: appUrl("/dashboard/billing?checkout=canceled"),
   });
   if (!session.url) throw new Error("Stripe no devolvió la URL de Checkout");
   return session.url;
@@ -117,7 +117,8 @@ export async function setAmbassadorDiscount(creator: CreatorRow, active: boolean
   const sub = await stripe().subscriptions.retrieve(creator.stripe_subscription_id, { expand: ["items.data.price"] });
   if (sub.status === "canceled" || sub.status === "incomplete_expired") return;
   const price = sub.items.data[0]?.price;
-  const plan = (price && planFromPrice(price)) || creator.plan;
+  const plan = (price && planFromPrice(price)) || (isPaidPlan(creator.plan) ? creator.plan : null);
+  if (!plan) return;
   if (active && creator.ambassador_tier && compCovers({ ...creator, ambassador_active: true }, plan)) {
     const comp = await compCouponForTier(creator.ambassador_tier);
     await stripe().subscriptions.update(sub.id, { discounts: [{ coupon: comp }], metadata: { promo_applied: "1" } });
@@ -195,11 +196,17 @@ async function findCreatorForSubscription(
 /**
  * Lee la suscripción ACTUAL desde Stripe (no confía en el payload del evento,
  * que puede llegar desordenado) y la refleja en `creators`.
+ *
+ * En prueba, activa o con pago pendiente queda el plan de pago. Si se cancela
+ * (o nunca se completó), la cuenta pasa al plan Gratis: sigue activa con sus
+ * límites, y si venía de un plan de pago empieza el plazo de 30 días para
+ * quedar dentro de 5 GB (`downgraded_at`). `downgraded` avisa al webhook para
+ * enviar el correo.
  */
 export async function syncSubscription(
   subscriptionId: string,
   creatorIdHint?: string | null,
-): Promise<{ creator: CreatorRow; subscription: Stripe.Subscription } | null> {
+): Promise<{ creator: CreatorRow; subscription: Stripe.Subscription; downgraded: boolean } | null> {
   const sub = await stripe().subscriptions.retrieve(subscriptionId, { expand: ["items.data.price"] });
   const creator = await findCreatorForSubscription(sub, creatorIdHint);
   if (!creator) {
@@ -219,38 +226,56 @@ export async function syncSubscription(
   // Un evento tardío de una suscripción antigua no debe pisar la actual.
   if (creator.stripe_subscription_id && creator.stripe_subscription_id !== sub.id && status !== "active" && status !== "trialing") {
     console.info(`[stripe] Ignorando suscripción antigua ${sub.id} del creador ${creator.id}`);
-    return { creator, subscription: sub };
+    return { creator, subscription: sub, downgraded: false };
   }
 
   const price = sub.items.data[0]?.price;
-  const plan = (price && planFromPrice(price)) || creator.plan;
-  const limits = PLANS[plan];
+  const paidPlan = (price && planFromPrice(price)) || (isPaidPlan(creator.plan) ? creator.plan : "entry");
+  const paid = status === "trialing" || status === "active" || status === "past_due";
 
-  const good = status === "trialing" || status === "active";
-  let portalAccessUntil: string | null = null;
-  if (!good) {
-    portalAccessUntil =
-      creator.portal_access_until ??
-      new Date(Date.now() + portalGracePeriodDays() * 86_400_000).toISOString();
+  let update: Partial<CreatorRow>;
+  let downgraded = false;
+  if (paid) {
+    const limits = PLANS[paidPlan];
+    update = {
+      plan: paidPlan,
+      stripe_customer_id: idOf(sub.customer),
+      stripe_subscription_id: sub.id,
+      subscription_status: status,
+      trial_ends_at: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
+      storage_limit_bytes: limits.storageBytes,
+      client_limit: limits.clientLimit,
+      booking_platform_fee_percent: limits.bookingFeePercent,
+      portal_access_until:
+        status === "past_due"
+          ? (creator.portal_access_until ??
+            new Date(Date.now() + portalGracePeriodDays() * 86_400_000).toISOString())
+          : null,
+      downgraded_at: null,
+      storage_purge_warned_at: null,
+    };
+  } else {
+    downgraded = isPaidPlan(creator.plan);
+    update = {
+      plan: FREE_PLAN_ID,
+      stripe_customer_id: idOf(sub.customer),
+      stripe_subscription_id: sub.id,
+      subscription_status: "active",
+      trial_ends_at: null,
+      storage_limit_bytes: FREE_PLAN.storageBytes,
+      client_limit: FREE_PLAN.clientLimit,
+      booking_platform_fee_percent: FREE_PLAN.bookingFeePercent,
+      portal_access_until: null,
+      ...(downgraded ? { downgraded_at: new Date().toISOString(), storage_purge_warned_at: null } : {}),
+    };
   }
-
-  const update: Partial<CreatorRow> = {
-    plan,
-    stripe_customer_id: idOf(sub.customer),
-    stripe_subscription_id: sub.id,
-    subscription_status: status,
-    trial_ends_at: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
-    storage_limit_bytes: limits.storageBytes,
-    client_limit: limits.clientLimit,
-    booking_platform_fee_percent: limits.bookingFeePercent,
-    portal_access_until: portalAccessUntil,
-  };
 
   const admin = createAdminClient();
   const { data, error } = await admin.from("creators").update(update).eq("id", creator.id).select("*").single();
   if (error) throw error;
-  if (limits.landingLimit !== null) await keepPublishedLandings(data.id, limits.landingLimit);
-  return { creator: data, subscription: sub };
+  const landingLimit = paid ? PLANS[paidPlan].landingLimit : FREE_PLAN.landingLimit;
+  if (landingLimit !== null) await keepPublishedLandings(data.id, landingLimit);
+  return { creator: data, subscription: sub, downgraded };
 }
 
 /**

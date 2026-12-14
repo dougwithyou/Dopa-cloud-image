@@ -21,6 +21,7 @@ test("solo planes pagos con la suscripción al día y el aviso encendido", () =>
   const base = { plan: "entry" as const, subscription_status: "active", sms_reminders_enabled: true };
   assert.equal(smsIncluded(base), true);
   assert.equal(smsIncluded({ ...base, plan: "high" }), true);
+  assert.equal(smsIncluded({ ...base, plan: "free" }), false);
   assert.equal(smsIncluded({ ...base, subscription_status: "trialing" }), true);
   assert.equal(smsIncluded({ ...base, subscription_status: "canceled" }), false);
   assert.equal(smsIncluded({ ...base, subscription_status: "past_due" }), false);

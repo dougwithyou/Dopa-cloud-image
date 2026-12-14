@@ -59,7 +59,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
       ) : null}
       {founder ? <p className="mt-6 rounded-lg bg-dash-yellow-soft px-4 py-3 text-sm">{t.growth.home.founderNote}</p> : null}
       <div className="card mt-8 p-6 sm:p-8">
-        <OnboardingForm businessName={creator?.business_name} plans={<PlanPicker defaultPlan={creator?.plan ?? "medium"} />} />
+        <OnboardingForm businessName={creator?.business_name} plans={<PlanPicker includeFree defaultPlan="free" />} />
       </div>
       <form action="/auth/signout" method="post" className="mt-6 text-center">
         <button className="text-sm text-neutral-500 hover:text-neutral-900">{o.signOut}</button>

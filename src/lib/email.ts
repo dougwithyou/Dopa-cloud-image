@@ -167,6 +167,97 @@ export async function sendPaymentFailed(opts: { to: string; businessName: string
   await send({ to: opts.to, subject: m.subject(APP_NAME), html, text: m.text(opts.businessName, opts.graceDays, manage) });
 }
 
+function longDate(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "long", year: "numeric" }).format(date);
+}
+
+function gb(bytes: number, locale: Locale): string {
+  const n = bytes / 1024 ** 3;
+  return `${new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n)} GB`;
+}
+
+/** La suscripción terminó y la cuenta pasó al plan Gratis. */
+export async function sendDowngradedToFree(opts: {
+  to: string;
+  businessName: string;
+  usedBytes: number;
+  limitBytes: number;
+  deadline: Date;
+  locale: Locale;
+}) {
+  const m = emailText(opts.locale).freePlan;
+  const link = appUrl("/dashboard/billing");
+  const over = opts.usedBytes > opts.limitBytes;
+  const used = gb(opts.usedBytes, opts.locale);
+  const limit = gb(opts.limitBytes, opts.locale);
+  const date = longDate(opts.deadline, opts.locale);
+  const html = layout(
+    opts.locale,
+    m.downTitle,
+    `<p style="line-height:1.6">${m.downBodyHtml(escapeHtml(opts.businessName))}</p>
+     <p style="line-height:1.6">${over ? m.overHtml(escapeHtml(used), escapeHtml(limit), escapeHtml(date)) : m.fitsHtml}</p>
+     ${button(link, m.downButton)}`,
+  );
+  await send({
+    to: opts.to,
+    subject: m.downSubject,
+    html,
+    text: m.downText(opts.businessName, over ? m.overText(used, limit, date) : "", link),
+  });
+}
+
+/** Aviso previo: en unos días se borrarán los archivos más antiguos. */
+export async function sendStoragePurgeWarning(opts: {
+  to: string;
+  businessName: string;
+  usedBytes: number;
+  limitBytes: number;
+  purgeOn: Date;
+  locale: Locale;
+}) {
+  const m = emailText(opts.locale).freePlan;
+  const link = appUrl("/dashboard/billing");
+  const used = gb(opts.usedBytes, opts.locale);
+  const limit = gb(opts.limitBytes, opts.locale);
+  const extra = gb(Math.max(0, opts.usedBytes - opts.limitBytes), opts.locale);
+  const date = longDate(opts.purgeOn, opts.locale);
+  const html = layout(
+    opts.locale,
+    m.warnTitle,
+    `<p style="line-height:1.6">${m.warnBodyHtml(escapeHtml(opts.businessName), escapeHtml(used), escapeHtml(limit), escapeHtml(extra), escapeHtml(date))}</p>
+     <p style="line-height:1.6">${m.warnActionsHtml}</p>
+     ${button(link, m.warnButton)}`,
+  );
+  await send({
+    to: opts.to,
+    subject: m.warnSubject(date),
+    html,
+    text: m.warnText(opts.businessName, used, limit, extra, date, link),
+  });
+}
+
+/** Resumen del borrado automático de archivos antiguos. */
+export async function sendStoragePurged(opts: {
+  to: string;
+  businessName: string;
+  count: number;
+  freedBytes: number;
+  limitBytes: number;
+  locale: Locale;
+}) {
+  const m = emailText(opts.locale).freePlan;
+  const link = appUrl("/dashboard");
+  const freed = gb(opts.freedBytes, opts.locale);
+  const limit = gb(opts.limitBytes, opts.locale);
+  const html = layout(
+    opts.locale,
+    m.doneTitle,
+    `<p style="line-height:1.6">${m.doneBodyHtml(escapeHtml(opts.businessName), opts.count, escapeHtml(freed), escapeHtml(limit))}</p>
+     ${button(link, m.doneButton)}`,
+  );
+  await send({ to: opts.to, subject: m.doneSubject, html, text: m.doneText(opts.businessName, opts.count, freed, limit, link) });
+}
+
 /** Aviso al fotógrafo: su dominio propio quedó activo (lo revisa el cron). */
 export async function sendDomainActiveEmail(opts: { to: string; businessName: string; domain: string; locale: Locale }) {
   const m = emailText(opts.locale).domainActive;

@@ -9,7 +9,7 @@ import { getTemplate } from "@/lib/landing/templates";
 import { DEFAULT_SECTION_ORDER } from "@/lib/landing/sections";
 import { LANDING_SLUG as SLUG, RESERVED_LANDING_SLUGS, slugify } from "@/lib/landing/slug";
 import { studioDateTimeToIso } from "@/lib/bookings/time";
-import { PLANS, canAddLanding } from "@/lib/plans";
+import { canAddLanding, limitsFor } from "@/lib/plans";
 import { blocksPublishing, landingGaps } from "@/lib/landing/readiness";
 
 // Acciones de landings, extras y códigos de descuento. Escriben con el cliente
@@ -49,7 +49,7 @@ export async function createLanding(_prev: ActionState, formData: FormData): Pro
   if (!SLUG.test(slug)) return { error: t.bookings.editor.errors.slug };
 
   const { count } = await supabase.from("landing_pages").select("id", { count: "exact", head: true });
-  const plan = PLANS[creator.plan];
+  const plan = limitsFor(creator.plan);
   if (!canAddLanding(plan, count ?? 0)) return { error: t.bookings.plan.landingLimit(plan.landingLimit ?? 0) };
   const { data, error } = await supabase
     .from("landing_pages")
@@ -97,7 +97,7 @@ export async function setLandingStatus(formData: FormData): Promise<void> {
       return;
     }
   }
-  const limit = PLANS[creator.plan].landingLimit;
+  const limit = limitsFor(creator.plan).landingLimit;
   if (status.data === "published" && limit !== null) {
     // Starter: solo `limit` páginas publicadas a la vez.
     const { count } = await supabase
@@ -145,7 +145,7 @@ export async function duplicateLanding(formData: FormData): Promise<void> {
   const { data: page } = await supabase.from("landing_pages").select("*").eq("id", id.data).maybeSingle();
   if (!page) return;
   const { count } = await supabase.from("landing_pages").select("id", { count: "exact", head: true });
-  if (!canAddLanding(PLANS[creator.plan], count ?? 0)) return; // la lista ya muestra el aviso del plan
+  if (!canAddLanding(limitsFor(creator.plan), count ?? 0)) return; // la lista ya muestra el aviso del plan
   const suffix = (await texts()).bookings.landings.copySuffix;
   const { id: _id, created_at: _c, updated_at: _u, slug, ...rest } = page;
   let copy: { id: string } | null = null;

@@ -7,9 +7,9 @@ export function canUpload(creator: Pick<CreatorRow, "subscription_status">): boo
   return UPLOAD_STATUSES.includes(creator.subscription_status);
 }
 
-/** ¿Ha completado alguna vez el checkout? */
-export function hasSubscription(creator: Pick<CreatorRow, "stripe_subscription_id">): boolean {
-  return Boolean(creator.stripe_subscription_id);
+/** ¿Puede usar el panel? Plan Gratis, o completó alguna vez el checkout. */
+export function hasSubscription(creator: Pick<CreatorRow, "stripe_subscription_id" | "plan">): boolean {
+  return creator.plan === "free" || Boolean(creator.stripe_subscription_id);
 }
 
 /** Días completos de prueba restantes (redondeando hacia arriba). */

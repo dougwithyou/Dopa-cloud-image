@@ -3,6 +3,7 @@ import { defineMessages } from "@/i18n/define";
 export const common = defineMessages(
   {
     back: "Volver",
+    madeWith: "Hecho con",
     backHome: "Inicio",
     cancel: "Cancelar",
     close: "Cerrar",
@@ -31,6 +32,7 @@ export const common = defineMessages(
   },
   {
     back: "Back",
+    madeWith: "Made with",
     backHome: "Home",
     cancel: "Cancel",
     close: "Close",

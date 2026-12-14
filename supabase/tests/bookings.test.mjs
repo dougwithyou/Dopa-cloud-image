@@ -315,6 +315,36 @@ await as(U.b, async () => {
   await db.exec(`update public.bookings set paid_at = now(), status = 'confirmed' where id = '${pend}'`);
   check("El servidor sí confirma el pago en Starter", (await one(`select status from public.bookings where id = '${pend}'`)).status === "confirmed");
 }
+// ---------- Plan Gratis: mismos límites que Starter ----------
+await db.exec(`update public.creators set plan = 'free' where id = '${cB}'`);
+await as(U.b, async () => {
+  check(
+    "Gratis no puede crear una segunda página de reserva",
+    /landing_limit_exceeded/.test(
+      (await fails(`insert into public.landing_pages (creator_id, slug, headline_en) values ('${cB}','otra-free','Otra')`)) ?? "",
+    ),
+  );
+  check(
+    "Gratis no puede crear una reserva manual",
+    /manual_payments_not_in_plan/.test(
+      (await fails(`insert into public.bookings (creator_id, location_id, slot_id, status, amount_cents, payment_method, paid_at, created_by_admin)
+        values ('${cB}','${locB}','${sB1}','confirmed',1000,'cash',now(),true)`)) ?? "",
+    ),
+  );
+  check(
+    "Gratis no puede cambiar su plan ni el plazo de borrado",
+    /permission denied/.test((await fails(`update public.creators set plan = 'high' where id = '${cB}'`)) ?? "") &&
+      /permission denied/.test((await fails(`update public.creators set downgraded_at = null where id = '${cB}'`)) ?? ""),
+  );
+});
+{
+  const c = await one(`select plan from public.creators where id = '${cB}'`);
+  check("El plan Gratis existe en la restricción de planes", c.plan === "free");
+  check(
+    "Un plan desconocido sigue rechazado",
+    /creators_plan_check/.test((await fails(`update public.creators set plan = 'gold' where id = '${cB}'`)) ?? ""),
+  );
+}
 await db.exec(`update public.creators set plan = 'medium' where id = '${cB}'`);
 await as(U.b, async () => {
   check(

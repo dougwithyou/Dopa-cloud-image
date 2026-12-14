@@ -6,7 +6,7 @@ import { StudioAddressCard } from "@/components/studio-address-card";
 import { studioRootDomain } from "@/lib/domains/urls";
 import { appUrl } from "@/lib/env";
 import { DomainCard } from "@/components/domain-card";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { customDomainsConfigured } from "@/lib/domains/custom";
 
 export async function generateMetadata() {
@@ -43,7 +43,7 @@ export default async function BrandPage() {
 
       <DomainCard
         initial={domain ?? null}
-        allowed={PLANS[creator.plan].customDomain}
+        allowed={limitsFor(creator.plan).customDomain}
         hasAddress={Boolean(creator.booking_slug)}
         configured={customDomainsConfigured()}
       />

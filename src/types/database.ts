@@ -89,7 +89,7 @@ export type GalleryActivityRow = {
 };
 
 export type SubscriptionStatus = "trialing" | "active" | "past_due" | "canceled" | "incomplete";
-export type PlanTier = "entry" | "medium" | "high";
+export type PlanTier = "free" | "entry" | "medium" | "high";
 export type ProjectType = "photo_session" | "monthly_content";
 export type ProjectStatus = "draft" | "published" | "archived";
 export type AssetKind = "photo" | "video";
@@ -149,6 +149,10 @@ export type CreatorRow = {
   questionnaire_questions: QuestionnaireQuestion[] | null;
   /** Recordatorios por SMS a los clientes (si el plan los incluye). */
   sms_reminders_enabled: boolean;
+  /** Cuándo bajó al plan gratis desde uno pago (empieza el plazo para quedar en 5 GB). */
+  downgraded_at: string | null;
+  /** Cuándo se avisó por correo que se borrará lo que pase de 5 GB. */
+  storage_purge_warned_at: string | null;
   /** Solo servidor: comisión de la plataforma sobre cada reserva (%). */
   booking_platform_fee_percent: number;
   /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
@@ -867,6 +871,8 @@ export type Database = {
           | "questionnaire_enabled"
           | "questionnaire_questions"
           | "sms_reminders_enabled"
+          | "downgraded_at"
+          | "storage_purge_warned_at"
           | "booking_platform_fee_percent"
           | "booking_direct_charges"
           | "referred_by_code"

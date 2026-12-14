@@ -254,20 +254,21 @@ export const landing = defineMessages(
       { tag: "Creadores", title: "Contenido mensual", text: "El feed del mes de cada cliente, con sus copies listos para publicar." },
       { tag: "Agencias", title: "Varias marcas", text: "Todos tus clientes en un solo lugar, cada uno en su portal privado." },
     ],
-    planTab: { entry: "Para empezar", medium: "Recomendado", high: "Para agencias" },
+    planTab: { free: "Sin tarjeta", entry: "Para empezar", medium: "Recomendado", high: "Para agencias" },
     pricing: {
       title: "Planes",
       lead: (days: number, months: number) =>
-        `Todos traen reservas, contratos, facturas y galerías con ${days} días gratis. Precio de lanzamiento los primeros ${months} meses.`,
+        `Empieza gratis, sin tarjeta. Los planes de pago traen ${days} días de prueba y precio de lanzamiento los primeros ${months} meses.`,
       perMonth: " /mes",
       trial: (days: number) => `${days} días de prueba`,
       cta: "Empezar prueba gratis",
+      freeCta: "Empezar gratis",
     },
     faq: { title: "Preguntas frecuentes", lead: "Lo que más nos preguntan antes de empezar." },
     faqs: (trialDays: number, graceDays: number, promoMonths: number) => [
       {
-        q: "¿Necesito tarjeta para la prueba?",
-        a: `Sí. Son ${trialDays} días gratis y no se cobra nada hasta que terminan. Puedes cancelar antes desde Configuración.`,
+        q: "¿Necesito tarjeta?",
+        a: `No para el plan Gratis. Para probar Starter, Pro o Agencia ${trialDays} días sí la pedimos, pero no se cobra nada hasta que termina la prueba. Si cancelas antes, pasas al plan Gratis.`,
       },
       {
         q: `¿Qué pasa después de los ${promoMonths} meses de promoción?`,
@@ -275,7 +276,11 @@ export const landing = defineMessages(
       },
       {
         q: "¿Cómo recibo el pago de las reservas?",
-        a: "Conectas tu cuenta de Stripe una vez. Tus clientes pagan con tarjeta y el dinero llega directo a tu cuenta; Stripe cobra su comisión por cada pago. En Starter se suma un 2.1 % por cada pago (el anticipo y el saldo, cada uno por su lado); en Pro y Agencia, 0 %.",
+        a: "Conectas tu cuenta de Stripe una vez. Tus clientes pagan con tarjeta y el dinero llega directo a tu cuenta; Stripe cobra su comisión por cada pago. En Gratis se suma un 5 % por cada pago y en Starter un 2.1 % (el anticipo y el saldo, cada uno por su lado); en Pro y Agencia, 0 %.",
+      },
+      {
+        q: "¿Qué incluye el plan Gratis?",
+        a: "5 GB, clientes ilimitados, galerías, contratos, 1 página de reserva publicada y 3 créditos de IA al mes. Solo cobros con tarjeta, con un 5 % por pago, y tus páginas muestran «Hecho con HiDopa Cloud». No pide tarjeta y no vence.",
       },
       {
         q: "¿Qué no incluye Starter?",
@@ -287,7 +292,7 @@ export const landing = defineMessages(
       },
       {
         q: "¿Cómo me ayuda la IA?",
-        a: "Escribe los textos de tu página de reserva a partir de una descripción corta, en español e inglés, y redacta borradores de contratos. Viene en todos los planes con créditos al mes: 10 en Starter, 50 en Pro y 200 en Agencia (5 durante la prueba gratis). Cada uso gasta 1 crédito.",
+        a: "Escribe los textos de tu página de reserva a partir de una descripción corta, en español e inglés, y redacta borradores de contratos. Viene en todos los planes con créditos al mes: 3 en Gratis, 10 en Starter, 50 en Pro y 200 en Agencia (5 durante la prueba gratis). Cada uso gasta 1 crédito.",
       },
       {
         q: "¿Puedo cambiar lo que escribe la IA?",
@@ -319,12 +324,12 @@ export const landing = defineMessages(
       },
       {
         q: "¿Qué pasa si cancelo?",
-        a: `Tus clientes conservan el acceso a su portal durante ${graceDays} días para descargar su material.`,
+        a: `Tu cuenta pasa al plan Gratis: tus galerías y clientes siguen funcionando. Si usas más de 5 GB, tienes ${graceDays} días para borrar archivos o volver a un plan de pago; después borramos los más antiguos hasta quedar en 5 GB, con aviso por correo antes.`,
       },
     ],
     final: {
       title: "Tu próxima sesión empieza aquí.",
-      lead: (app: string, days: number) => `Crea tu cuenta y prueba ${app} gratis durante ${days} días con todas las funciones.`,
+      lead: (app: string, days: number) => `Crea tu cuenta de ${app} gratis, sin tarjeta, y prueba los planes de pago ${days} días cuando quieras.`,
       cta: "Crear mi cuenta",
     },
     footer: {
@@ -589,20 +594,21 @@ export const landing = defineMessages(
       { tag: "Creators", title: "Monthly content", text: "Each client's monthly feed, with captions ready to post." },
       { tag: "Agencies", title: "Multiple brands", text: "All your clients in one place, each in their own private portal." },
     ],
-    planTab: { entry: "To get started", medium: "Recommended", high: "For agencies" },
+    planTab: { free: "No card", entry: "To get started", medium: "Recommended", high: "For agencies" },
     pricing: {
       title: "Plans",
       lead: (days: number, months: number) =>
-        `Every plan has bookings, contracts, invoices and galleries, with ${days} days free. Launch price for the first ${months} months.`,
+        `Start free, no card needed. Paid plans come with a ${days}-day trial and launch price for the first ${months} months.`,
       perMonth: " /mo",
       trial: (days: number) => `${days}-day trial`,
       cta: "Start free trial",
+      freeCta: "Start free",
     },
     faq: { title: "Frequently asked questions", lead: "What people ask us most before getting started." },
     faqs: (trialDays: number, graceDays: number, promoMonths: number) => [
       {
-        q: "Do I need a card for the trial?",
-        a: `Yes. You get ${trialDays} free days and nothing is charged until they end. You can cancel before then from Settings.`,
+        q: "Do I need a card?",
+        a: `Not for the Free plan. To try Starter, Pro or Agency for ${trialDays} days we do ask for one, but nothing is charged until the trial ends. If you cancel before then, you move to the Free plan.`,
       },
       {
         q: `What happens after the ${promoMonths}-month promo?`,
@@ -610,7 +616,11 @@ export const landing = defineMessages(
       },
       {
         q: "How do I get paid for bookings?",
-        a: "Connect your Stripe account once. Your clients pay by card and the money goes straight to your account; Stripe charges its fee per payment. Starter adds 2.1% on each payment (deposit and balance, each on its own); Pro and Agency, 0%.",
+        a: "Connect your Stripe account once. Your clients pay by card and the money goes straight to your account; Stripe charges its fee per payment. Free adds 5% on each payment and Starter 2.1% (deposit and balance, each on its own); Pro and Agency, 0%.",
+      },
+      {
+        q: "What's in the Free plan?",
+        a: "5 GB, unlimited clients, galleries, contracts, 1 published booking page and 3 AI credits a month. Card payments only, with a 5% fee per payment, and your pages show “Made with HiDopa Cloud”. No card needed and it never expires.",
       },
       {
         q: "What does Starter leave out?",
@@ -622,7 +632,7 @@ export const landing = defineMessages(
       },
       {
         q: "How does AI help me?",
-        a: "It writes your booking page copy from a short description, in English and Spanish, and drafts your contracts. Every plan includes monthly credits: 10 on Starter, 50 on Pro and 200 on Agency (5 during the free trial). Each use spends 1 credit.",
+        a: "It writes your booking page copy from a short description, in English and Spanish, and drafts your contracts. Every plan includes monthly credits: 3 on Free, 10 on Starter, 50 on Pro and 200 on Agency (5 during the free trial). Each use spends 1 credit.",
       },
       {
         q: "Can I change what AI writes?",
@@ -654,12 +664,12 @@ export const landing = defineMessages(
       },
       {
         q: "What happens if I cancel?",
-        a: `Your clients keep access to their portal for ${graceDays} days to download their content.`,
+        a: `Your account moves to the Free plan: your galleries and clients keep working. If you use more than 5 GB, you have ${graceDays} days to delete files or go back to a paid plan; after that we delete the oldest ones until you're at 5 GB, with an email warning first.`,
       },
     ],
     final: {
       title: "Your next session starts here.",
-      lead: (app: string, days: number) => `Create your account and try ${app} free for ${days} days with every feature.`,
+      lead: (app: string, days: number) => `Create your ${app} account for free, no card needed, and try the paid plans for ${days} days whenever you want.`,
       cta: "Create my account",
     },
     footer: {
