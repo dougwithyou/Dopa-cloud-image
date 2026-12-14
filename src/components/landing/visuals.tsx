@@ -1,29 +1,23 @@
 import { CheckIcon, DownloadIcon } from "@/components/icons";
 
 /*
- * Fotos reales de Hi Dopa Studio (en /public/landing/photos, ya optimizadas) y
- * capturas reales de la plataforma para los mockups de la página principal.
+ * Fotos de muestra (gratis, de Pexels) recortadas a la proporción de cada
+ * contenedor, en /public/landing/photos; y capturas reales de la plataforma
+ * para los mockups de la página principal.
  */
 
-const PHOTOS: { src: string; pos: string }[] = [
-  { src: "/landing/photos/p0.webp", pos: "center 35%" }, // Familia en Navidad
-  { src: "/landing/photos/p1.webp", pos: "center 30%" }, // Boda civil
-  { src: "/landing/photos/p2.webp", pos: "center 30%" }, // Mamá e hijo en otoño
-  { src: "/landing/photos/p3.webp", pos: "center 30%" }, // Novia
-  { src: "/landing/photos/p4.webp", pos: "center 22%" }, // Retrato corporativo
-  { src: "/landing/photos/p5.webp", pos: "center 35%" }, // Maternidad
-  { src: "/landing/photos/p6.webp", pos: "center 35%" }, // Bebé en Navidad
-  { src: "/landing/photos/p7.webp", pos: "center 55%" }, // Familia caminando
-  { src: "/landing/photos/p8.webp", pos: "center 30%" }, // Evento
-  { src: "/landing/photos/p9.webp", pos: "center 40%" }, // Evento en grupo
-];
+export type Photo =
+  | "family-autumn-480x600" | "family-tree-480x600" | "baby-santa-480x600" | "bride-480x600" | "maternity-480x600"
+  | "shoulders-480x600" | "couple-480x600" | "creator-480x600" | "couple-smile-480x600" | "swing-480x600" | "forest-480x600"
+  | "family-autumn-240x240" | "family-tree-240x240" | "bride-240x240" | "couple-240x240" | "maternity-240x240"
+  | "family-tree-640x512" | "couple-640x512" | "family-tree-800x400" | "couple-smile-240x180"
+  | "couple-smile-640x939" | "creator-640x939" | "team-640x939";
 
-export function Shot({ n, className = "" }: { n: number; className?: string }) {
-  const photo = PHOTOS[n % PHOTOS.length];
+export function Shot({ p, className = "" }: { p: Photo; className?: string }) {
   return (
     <span
       className={`block bg-neutral-200 ${className}`}
-      style={{ backgroundImage: `url(${photo.src})`, backgroundSize: "cover", backgroundPosition: photo.pos }}
+      style={{ backgroundImage: `url(/landing/photos/${p}.webp)`, backgroundSize: "cover", backgroundPosition: "center" }}
       aria-hidden
     />
   );

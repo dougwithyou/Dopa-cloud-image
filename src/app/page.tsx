@@ -8,7 +8,7 @@ import { BillingIntervalToggle } from "@/components/billing-interval-toggle";
 import { Folder, type FolderColor } from "@/components/dashboard/folder";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
-import { ChipIcon, FloatingChip, SCREENS, ScreenCard, ScreenPhone, Shot, SquiggleLine } from "@/components/landing/visuals";
+import { ChipIcon, FloatingChip, SCREENS, ScreenCard, ScreenPhone, Shot, SquiggleLine, type Photo } from "@/components/landing/visuals";
 import { ContractStepMock, GalleryStepMock, GradientRibbon, LandingStepMock, SlotsStepMock } from "@/components/landing/home-visuals";
 import { ContractDraftDemo, PromptBuildDemo } from "@/components/landing/ai-demo";
 import { MobileMenu } from "@/components/landing/mobile-menu";
@@ -74,7 +74,8 @@ const FEATURE_CARDS = [
   { Icon: ChartIcon, tone: "bg-white text-neutral-950", isNew: true },
 ] as const;
 
-const AUDIENCE_SHOTS = [1, 8, 9];
+const AUDIENCE_SHOTS: Photo[] = ["couple-smile-640x939", "creator-640x939", "team-640x939"];
+const MARQUEE_SHOTS: Photo[] = ["family-autumn-240x240", "family-tree-240x240", "bride-240x240", "couple-240x240", "maternity-240x240"];
 
 /** Precio visible solo con Mensual / solo con Anual (selector de la sección Precios). */
 const PRICE_MONTHLY = "group-has-[#pricing-interval-year:checked]/billing:hidden";
@@ -88,10 +89,10 @@ function PrintVisual({ kind }: { kind: number }) {
     return (
       <div className="relative mx-auto h-28 w-full max-w-[170px] sm:h-32" aria-hidden>
         <span className="absolute top-3 left-2 w-[55%] -rotate-6 bg-white p-1.5 pb-4 shadow-md">
-          <Shot n={2} className="aspect-[4/5]" />
+          <Shot p="swing-480x600" className="aspect-[4/5]" />
         </span>
         <span className="absolute top-0 right-2 w-[55%] rotate-[5deg] bg-white p-1.5 pb-4 shadow-lg">
-          <Shot n={0} className="aspect-[4/5]" />
+          <Shot p="forest-480x600" className="aspect-[4/5]" />
         </span>
       </div>
     );
@@ -100,7 +101,7 @@ function PrintVisual({ kind }: { kind: number }) {
     return (
       <div className="flex h-28 items-center justify-center sm:h-32" aria-hidden>
         <span className="block w-[72%] max-w-[150px] shadow-[6px_8px_0_rgb(0_0_0/0.18)]">
-          <Shot n={3} className="aspect-[5/4] border-[5px] border-black/10" />
+          <Shot p="couple-640x512" className="aspect-[5/4] border-[5px] border-black/10" />
         </span>
       </div>
     );
@@ -109,9 +110,9 @@ function PrintVisual({ kind }: { kind: number }) {
     return (
       <div className="flex h-28 items-center justify-center sm:h-32" aria-hidden>
         <span className="flex w-[86%] max-w-[180px] -rotate-3 gap-px rounded-md bg-white p-1.5 shadow-lg">
-          <Shot n={1} className="aspect-square flex-1 rounded-l-sm" />
+          <Shot p="bride-240x240" className="aspect-square flex-1 rounded-l-sm" />
           <span className="flex flex-1 flex-col gap-1 p-1">
-            <Shot n={4} className="aspect-[4/3] w-full rounded-sm" />
+            <Shot p="couple-smile-240x180" className="aspect-[4/3] w-full rounded-sm" />
             <span className="h-1 w-3/4 rounded-full bg-neutral-200" />
             <span className="h-1 w-1/2 rounded-full bg-neutral-200" />
           </span>
@@ -123,7 +124,7 @@ function PrintVisual({ kind }: { kind: number }) {
     <div className="relative flex h-28 items-center justify-center sm:h-32" aria-hidden>
       <span className="absolute h-[70%] w-[46%] max-w-[96px] translate-x-4 rotate-6 rounded-sm bg-white/70 shadow" />
       <span className="relative flex w-[46%] max-w-[96px] -rotate-3 flex-col gap-1 rounded-sm bg-white p-1.5 shadow-lg">
-        <Shot n={5} className="aspect-[4/5] w-full" />
+        <Shot p="baby-santa-480x600" className="aspect-[4/5] w-full" />
         <span className="mx-auto h-1 w-2/3 rounded-full bg-neutral-300" />
         <span className="mx-auto h-1 w-1/3 rounded-full bg-neutral-200" />
       </span>
@@ -173,7 +174,7 @@ export default async function Home() {
     </span>
   );
   const photo = (n: number, key: string, rotate: string) => (
-    <Shot key={key} n={n} className={`h-14 w-14 shrink-0 rounded-2xl sm:h-16 sm:w-16 ${rotate}`} />
+    <Shot key={key} p={MARQUEE_SHOTS[n % MARQUEE_SHOTS.length]} className={`h-14 w-14 shrink-0 rounded-2xl sm:h-16 sm:w-16 ${rotate}`} />
   );
   const half = Math.ceil(L.pills.length / 2);
   const rowA = L.pills.slice(0, half).flatMap((label, i) => [pill(label, i), ...(i % 2 === 1 ? [photo(i, `a${i}`, "-rotate-6")] : [])]);
@@ -644,7 +645,7 @@ export default async function Home() {
             <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
               {L.audiences.map((a, i) => (
                 <div key={a.title} className="relative flex aspect-[3/4.4] w-[70vw] max-w-[280px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[26px] p-5 text-white sm:w-auto sm:max-w-none">
-                  <Shot n={AUDIENCE_SHOTS[i]} className="absolute inset-0" />
+                  <Shot p={AUDIENCE_SHOTS[i]} className="absolute inset-0" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                   <div className="relative">
                     <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase backdrop-blur">{a.tag}</span>

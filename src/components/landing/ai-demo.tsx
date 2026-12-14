@@ -231,7 +231,7 @@ export function PromptBuildDemo({
           </div>
         </Skeleton>
         <div className={`relative ${step(shown >= 1)}`}>
-          <Shot n={0} className="aspect-[16/8]" />
+          <Shot p="family-tree-800x400" className="aspect-[16/8]" />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pt-8 pb-3 text-white">
             <p className="text-[10px] font-semibold tracking-[0.14em] text-white/80 uppercase">
               {text.eyebrow}

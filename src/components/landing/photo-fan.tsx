@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Shot } from "@/components/landing/visuals";
+import { Shot, type Photo } from "@/components/landing/visuals";
 
-const CARDS = [1, 5, 0, 4, 3, 6, 2, 7, 8];
+const CARDS: Photo[] = [
+  "family-autumn-480x600", "family-tree-480x600", "baby-santa-480x600", "bride-480x600", "maternity-480x600",
+  "shoulders-480x600", "couple-480x600", "creator-480x600", "couple-smile-480x600",
+];
 const SPREAD = 0.155; // separación entre fotos, como fracción del ancho
 const SECONDS_PER_CARD = 3.2;
 
@@ -80,7 +83,7 @@ export function PhotoFan({ className = "" }: { className?: string }) {
 
   return (
     <div ref={box} className={`relative ${className}`} aria-hidden>
-      {CARDS.map((n, i) => (
+      {CARDS.map((p, i) => (
         <span
           key={i}
           ref={(node) => {
@@ -89,7 +92,7 @@ export function PhotoFan({ className = "" }: { className?: string }) {
           className="absolute top-0 left-1/2 block w-[30%] max-w-[210px] rounded-[20px] bg-white p-1.5 shadow-[0_30px_60px_-25px_rgb(0_0_0/0.6)] will-change-transform sm:p-2"
           style={{ opacity: 0 }}
         >
-          <Shot n={n} className="aspect-[4/5] rounded-[15px]" />
+          <Shot p={p} className="aspect-[4/5] rounded-[15px]" />
         </span>
       ))}
     </div>

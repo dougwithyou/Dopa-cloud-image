@@ -1,5 +1,7 @@
 import { CalendarIcon, CheckIcon, ClockIcon, DownloadIcon, LockIcon, MapPinIcon } from "@/components/icons";
-import { Shot } from "@/components/landing/visuals";
+import { Shot, type Photo } from "@/components/landing/visuals";
+
+const GALLERY_SHOTS: Photo[] = ["family-autumn-480x600", "swing-480x600", "shoulders-480x600", "forest-480x600", "baby-santa-480x600", "family-tree-480x600"];
 
 /*
  * Cinta decorativa de la portada, firma de la demo de contratos y las
@@ -81,7 +83,7 @@ export function LandingStepMock({ text }: { text: StepMockText }) {
   return (
     <div className={CARD} aria-hidden>
       <div className="relative">
-        <Shot n={0} className="aspect-[5/4]" />
+        <Shot p="family-tree-640x512" className="aspect-[5/4]" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/30" />
         <div className="absolute inset-x-0 top-0 p-3">
           <StudioBar name={text.studio} dark />
@@ -201,9 +203,9 @@ export function GalleryStepMock({ text }: { text: StepMockText }) {
         </div>
       </div>
       <div className="grid grid-cols-3 gap-1">
-        {[7, 2, 5, 0, 6, 1].map((n, i) => (
-          <span key={n} className="relative">
-            <Shot n={n} className="aspect-[4/5] rounded-[3px]" />
+        {GALLERY_SHOTS.map((p, i) => (
+          <span key={p} className="relative">
+            <Shot p={p} className="aspect-[4/5] rounded-[3px]" />
             <Heart on={i === 0 || i === 2 || i === 4} />
           </span>
         ))}
