@@ -78,3 +78,11 @@ test("Comisión: porcentaje del pago durante 12 meses", () => {
   );
   assert.equal(commissionFor({ amountPaidCents: 0, percent: 20, firstPaidAt: first, paidAt: first }), 0);
 });
+
+test("referidos: la prueba gratis ($0) no da recompensa; el primer pago real sí", async () => {
+  const { referralPaymentCounts } = await import("./program.ts");
+  assert.equal(referralPaymentCounts({ amountPaidCents: 0, subscription: true }), false);
+  assert.equal(referralPaymentCounts({ amountPaidCents: null, subscription: true }), false);
+  assert.equal(referralPaymentCounts({ amountPaidCents: 2999, subscription: false }), false);
+  assert.equal(referralPaymentCounts({ amountPaidCents: 2999, subscription: true }), true);
+});

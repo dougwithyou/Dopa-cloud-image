@@ -13,7 +13,8 @@ import { isPlatformAdmin } from "@/lib/admin/data";
 // Checkout y portal
 // ---------------------------------------------------------------------------
 
-async function ensureCustomer(creator: CreatorRow, email: string | undefined): Promise<string> {
+/** Cliente de Stripe del fotógrafo (lo crea si aún no tiene, p. ej. en el plan Gratis). */
+export async function ensureCustomer(creator: CreatorRow, email: string | undefined): Promise<string> {
   if (creator.stripe_customer_id) return creator.stripe_customer_id;
   const customer = await stripe().customers.create(
     {

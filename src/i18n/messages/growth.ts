@@ -180,7 +180,7 @@ export const growth = defineMessages(
       nav: "Referidos",
       title: "Invita fotógrafos",
       lead: (days: number) =>
-        `Comparte tu enlace. Quien llega con él tiene ${days} días gratis y, cuando empiece a pagar, tú ganas un mes gratis.`,
+        `Comparte tu enlace. Quien llega con él tiene ${days} días gratis y, cuando termine su prueba y pague su primer mes, tú ganas un mes gratis.`,
       leadAmbassador: (percent: number, months: number) =>
         `Comparte tu enlace o tu código. Quien llega con él entra sin lista de espera y tiene 45 días gratis; tú ganas el ${percent} % de lo que pague durante sus primeros ${months} meses.`,
       linkTitle: "Tu enlace",
@@ -205,7 +205,7 @@ export const growth = defineMessages(
       how: [
         "Comparte tu enlace en tu bio, historias o con colegas.",
         "Tu referido crea su cuenta y elige su plan.",
-        "Con su primer pago, sumamos a tu cuenta el valor de un mes de tu plan.",
+        "Cuando termina su prueba gratis y paga su primer mes, sumamos a tu cuenta el valor de un mes de tu plan (aunque estés en el plan Gratis).",
       ],
       howTitle: "Cómo funciona",
       ambassadorTitle: (tier: string) => `Programa de embajadores · ${tier}`,
@@ -471,7 +471,7 @@ export const growth = defineMessages(
       nav: "Referrals",
       title: "Invite photographers",
       lead: (days: number) =>
-        `Share your link. People who join with it get ${days} free days and, once they start paying, you earn a free month.`,
+        `Share your link. People who join with it get ${days} free days and, once their trial ends and they pay their first month, you earn a free month.`,
       leadAmbassador: (percent: number, months: number) =>
         `Share your link or code. People who join with it skip the waitlist and get 45 free days; you earn ${percent}% of what they pay during their first ${months} months.`,
       linkTitle: "Your link",
@@ -496,7 +496,7 @@ export const growth = defineMessages(
       how: [
         "Share your link in your bio, stories or with colleagues.",
         "Your referral creates an account and picks a plan.",
-        "With their first payment, we add one month of your plan to your account.",
+        "When their free trial ends and they pay their first month, we add one month of your plan to your account (even on the Free plan).",
       ],
       howTitle: "How it works",
       ambassadorTitle: (tier: string) => `Ambassador program · ${tier}`,

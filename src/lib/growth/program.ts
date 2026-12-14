@@ -178,3 +178,13 @@ export function commissionFor(opts: {
 export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
+
+/**
+ * ¿Este pago cuenta para la recompensa de referido? Solo un pago real de la
+ * suscripción: las facturas de la prueba gratis son de $0 y no cuentan, así
+ * que la recompensa llega cuando el invitado termina su prueba y paga su
+ * primer mes (sea cual sea el plan de quien lo invitó).
+ */
+export function referralPaymentCounts(invoice: { amountPaidCents: number | null | undefined; subscription: boolean }): boolean {
+  return invoice.subscription && (invoice.amountPaidCents ?? 0) > 0;
+}

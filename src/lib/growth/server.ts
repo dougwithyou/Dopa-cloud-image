@@ -7,12 +7,14 @@ import { stripe } from "@/lib/stripe";
 import { isPlatformAdmin } from "@/lib/admin/data";
 import { PLANS, isPaidPlan } from "@/lib/plans";
 import { sendReferralReward } from "@/lib/email";
+import { ensureCustomer } from "@/lib/billing";
 import {
   TIER_COMMISSION,
   commissionFor,
   formatCents,
   normalizeCode,
   randomCode,
+  referralPaymentCounts,
   suggestReferralCode,
   waitlistPositions,
   type RegistrationMode,
@@ -240,13 +242,16 @@ function idOf(value: string | { id: string } | null | undefined): string | null 
 }
 
 /**
- * Un referido pagó una factura: la primera vez, quien lo invitó (código de
- * fotógrafo) recibe un mes gratis como saldo en Stripe; si el código es de
+ * Un referido pagó una factura. Las facturas de la prueba gratis son de $0 y
+ * no cuentan: la recompensa llega con su primer pago real (terminó la prueba
+ * y pagó su primer mes). Quien lo invitó con su código de fotógrafo recibe un
+ * mes gratis como saldo en Stripe, tenga el plan que tenga (en Gratis, sin
+ * tarjeta, se le crea el cliente para guardar el saldo); si el código es de
  * embajador, cada factura de los primeros 12 meses suma su comisión.
  */
 export async function handleReferralInvoicePaid(invoice: Stripe.Invoice): Promise<void> {
-  if (!invoice.id || !invoice.amount_paid || invoice.amount_paid <= 0) return;
-  if (!invoice.parent?.subscription_details?.subscription) return;
+  if (!invoice.id) return;
+  if (!referralPaymentCounts({ amountPaidCents: invoice.amount_paid, subscription: Boolean(invoice.parent?.subscription_details?.subscription) })) return;
   const customerId = idOf(invoice.customer);
   if (!customerId) return;
 
@@ -274,11 +279,13 @@ export async function handleReferralInvoicePaid(invoice: Stripe.Invoice): Promis
   if (!code || !referrer) return;
 
   if (code.kind === "member") {
-    if (referral.reward_granted_at || !referrer.stripe_customer_id) return;
+    if (referral.reward_granted_at) return;
+    const { data: referrerUser } = await admin.auth.admin.getUserById(referrer.user_id);
+    const customerId = referrer.stripe_customer_id ?? (await ensureCustomer(referrer, referrerUser?.user?.email ?? undefined));
     // En Gratis, el saldo equivale a un mes de Starter (se usa si se suscribe).
     const amount = (isPaidPlan(referrer.plan) ? PLANS[referrer.plan] : PLANS.entry).priceCents;
     await stripe().customers.createBalanceTransaction(
-      referrer.stripe_customer_id,
+      customerId,
       { amount: -amount, currency: "usd", description: "Mes gratis por referido", metadata: { referral_id: referral.id } },
       { idempotencyKey: `referral-reward-${referral.id}` },
     );
@@ -290,8 +297,7 @@ export async function handleReferralInvoicePaid(invoice: Stripe.Invoice): Promis
       .select("id")
       .maybeSingle();
     if (marked) {
-      const { data: user } = await admin.auth.admin.getUserById(referrer.user_id);
-      const to = user?.user?.email;
+      const to = referrerUser?.user?.email;
       if (to) {
         await sendReferralReward({ to, name: referrer.business_name, amount: formatCents(amount), locale: referrer.locale }).catch(
           (err) => console.error("[growth] correo de recompensa", err),
