@@ -89,6 +89,41 @@ body {
  * de cada elemento (p-5, text-xs…) siguen mandando.
  */
 @layer components {
+  /* Barra flotante del panel en el teléfono (ver dashboard-nav.tsx). */
+  .dash {
+    --nav-h: 64px;
+    --nav-bottom: max(16px, calc(env(safe-area-inset-bottom) - 10px));
+    --nav-space: calc(var(--nav-h) + var(--nav-bottom) + 24px);
+  }
+  @media (max-width: 1023px) {
+    html:has(.dash) {
+      scroll-padding-bottom: var(--nav-space);
+    }
+  }
+  .dash-tabbar {
+    background: rgb(255 255 255 / 0.78);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .dash-tabbar {
+      background: rgb(255 255 255 / 0.96);
+    }
+  }
+  /* Barras de Guardar de los editores: misma forma flotante. */
+  .dash-floatbar {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: var(--nav-bottom);
+  }
+  @media (min-width: 1024px) {
+    .dash-floatbar {
+      left: calc(15rem + 16px);
+      right: 16px;
+      bottom: 16px;
+    }
+  }
+
   .dash {
     font-family: var(--font-dash), var(--font-sans);
     background: var(--color-dash-bg);
@@ -178,40 +213,31 @@ html:has(.bk-public) {
   color: var(--ink);
 }
 
-/* "duo" split solid/outline text effect — signature Dopa treatment for
-   emphasized words, echoing the logo's duotone wordmark. Usage:
-   <span class="duo" data-text="otoño">otoño</span> */
+/* Palabra resaltada (**así** en los textos): completa en el color de acento,
+   sin contorno. Sobre foto o fondo oscuro la portada pone --duo-color. */
 .duo {
-  position: relative;
-  display: inline-block;
-  color: transparent;
-  -webkit-text-stroke: 1.4px currentColor;
-  text-stroke: 1.4px currentColor;
-  /* --duo-color is set per word by HeroDuoContrast in the hero when the
-     accent wouldn't be legible over the photo behind it. */
-  -webkit-text-stroke-color: var(--duo-color, var(--clay));
-  transition: -webkit-text-stroke-color 0.6s ease;
-}
-.duo::before {
-  content: attr(data-text);
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 52%;
-  overflow: hidden;
   color: var(--duo-color, var(--clay));
-  transition: color 0.6s ease;
-  -webkit-text-stroke: 0;
-  white-space: nowrap;
 }
 .testimonials .duo,
 .closer .duo {
-  -webkit-text-stroke-color: var(--gold);
-}
-.testimonials .duo::before,
-.closer .duo::before {
   color: var(--gold);
 }
+
+/* Tipografías de cada plantilla de reserva (cargadas en src/lib/template-fonts.ts).
+   --font-poppins / --font-montserrat son las que usan font-display y font-body. */
+[class*="tpl-"] .font-display {
+  font-weight: var(--dw, 700);
+  letter-spacing: var(--dls, -0.02em);
+}
+.tpl-general { --font-poppins: var(--tf-manrope); --font-montserrat: var(--tf-inter); --dw: 700; }
+.tpl-couples { --font-poppins: var(--tf-gloock); --font-montserrat: var(--tf-karla); --dw: 400; }
+.tpl-family { --font-poppins: var(--tf-young-serif); --font-montserrat: var(--tf-nunito); --dw: 400; }
+.tpl-quinceanera { --font-poppins: var(--tf-prata); --font-montserrat: var(--tf-mulish); --dw: 400; }
+.tpl-senior { --font-poppins: var(--tf-bebas); --font-montserrat: var(--tf-barlow); --dw: 400; --dls: 0.01em; }
+.tpl-newborn { --font-poppins: var(--tf-fredoka); --font-montserrat: var(--tf-nunito-sans); --dw: 500; }
+.tpl-engagement { --font-poppins: var(--tf-cinzel); --font-montserrat: var(--tf-figtree); --dw: 500; --dls: 0; }
+.tpl-christmas { --font-poppins: var(--tf-gelasio); --font-montserrat: var(--tf-outfit); --dw: 600; }
+.tpl-classic { --font-poppins: var(--tf-jakarta); --font-montserrat: var(--tf-jakarta); --dw: 700; }
 
 .fall-tone {
   filter: sepia(0.28) saturate(1.35) hue-rotate(-8deg) contrast(1.04) brightness(0.96);
@@ -249,99 +275,12 @@ html:has(.bk-public) {
   }
 }
 
-/* Christmas template: a light snow layer, and a cleaner photo grade than
-   the default warm fall-tone so reds and greens stay true. */
-.snowflake {
-  position: absolute;
-  top: -10px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 0 3px rgba(31, 77, 58, 0.35);
-  animation-name: snow-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-@keyframes snow-fall {
-  to {
-    transform: translate3d(var(--drift, 0), 105vh, 0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .snowfall {
-    display: none;
-  }
-}
+/* Navidad: una gradación más limpia para que rojos y verdes se vean fieles. */
 .tpl-christmas .fall-tone {
   filter: saturate(1.08) contrast(1.03);
 }
 
-/* Hero slideshow "film" motion: slow zoom + drift, alternating direction
-   per slide. Duration covers the slide's time on screen plus its fade-out. */
-@keyframes kenburns-in {
-  from {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
-  }
-}
-@keyframes kenburns-out {
-  from {
-    transform: scale(1.12) translate3d(1.5%, 1%, 0);
-  }
-  to {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-}
-.kenburns-in {
-  animation: kenburns-in 7.6s ease-out forwards;
-}
-.kenburns-out {
-  animation: kenburns-out 7.6s ease-out forwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .kenburns-in,
-  .kenburns-out {
-    animation: none;
-  }
-}
 
-/* Scroll-driven hero text (HeroScrollReveal sets --hero-p from 0 to 1 as
-   the visitor scrolls through the pinned hero). Each line has its own
-   staggered window of that progress, rising 60px while fading in. */
-.hero-reveal {
-  --hero-p: 0;
-}
-.hero-reveal-1,
-.hero-reveal-2,
-.hero-reveal-3,
-.hero-reveal-4 {
-  opacity: var(--e);
-  transform: translate3d(0, calc((1 - var(--e)) * 60px), 0);
-  will-change: opacity, transform;
-}
-.hero-reveal-1 {
-  --e: clamp(0, calc(var(--hero-p) / 0.45), 1);
-}
-.hero-reveal-2 {
-  --e: clamp(0, calc((var(--hero-p) - 0.12) / 0.45), 1);
-}
-.hero-reveal-3 {
-  --e: clamp(0, calc((var(--hero-p) - 0.3) / 0.45), 1);
-}
-.hero-reveal-4 {
-  --e: clamp(0, calc((var(--hero-p) - 0.45) / 0.55), 1);
-}
-/* Buttons only become clickable once they've mostly arrived. */
-.hero-reveal-4 a {
-  pointer-events: none;
-}
-.hero-revealed .hero-reveal-4 a {
-  pointer-events: auto;
-}
-.hero-scroll-cue {
-  opacity: calc(0.75 * (1 - var(--hero-p)));
-}
 
 /* =============================================================================
  * Página principal: franjas que se deslizan, degradados de marca y efectos.

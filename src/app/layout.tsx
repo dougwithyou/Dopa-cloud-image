@@ -18,6 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Con "cover", env(safe-area-inset-*) da las medidas reales del iPhone
+  // (curvas y barra de inicio) para lo que va fijo abajo.
+  viewportFit: "cover",
   themeColor: "#ffffff",
 };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/client";
@@ -124,6 +125,7 @@ export function DashboardNav() {
   const n = useI18n().t.dash.nav;
   const { section } = locate(pathname);
   const hideBottom = EDITORS.some((p) => pathname.startsWith(p));
+  const keyboardOpen = useKeyboardOpen();
 
   return (
     <>
@@ -147,27 +149,54 @@ export function DashboardNav() {
       </aside>
 
       {hideBottom ? null : (
+        // Barra flotante en forma de píldora: separada de los bordes y de las
+        // curvas del iPhone (safe-area), translúcida con desenfoque. Se esconde
+        // mientras el teclado está abierto.
         <nav
           aria-label={n.label}
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-black/5 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+          data-keyboard={keyboardOpen ? "open" : undefined}
+          style={{ left: "max(12px, env(safe-area-inset-left))", right: "max(12px, env(safe-area-inset-right))", bottom: "var(--nav-bottom)" }}
+          className="dash-tabbar fixed z-40 mx-auto grid h-16 max-w-[480px] grid-cols-7 rounded-full border border-black/[.06] p-1.5 shadow-[0_10px_30px_-8px_rgba(17,17,20,.22),0_2px_6px_rgba(17,17,20,.08)] transition-[transform,opacity] duration-200 data-[keyboard=open]:pointer-events-none data-[keyboard=open]:translate-y-[calc(100%+var(--nav-bottom))] data-[keyboard=open]:opacity-0 motion-reduce:transition-none lg:hidden"
         >
           {SECTIONS.map((s) => (
             <Link
               key={s.key}
               href={sectionHref(s)}
               aria-current={section === s.key ? "page" : undefined}
-              className="group flex flex-col items-center gap-1 px-0.5 pt-2 pb-2.5 text-[10.5px] leading-none text-neutral-500 aria-[current=page]:font-semibold aria-[current=page]:text-neutral-950"
+              className="group flex h-[52px] min-w-0 flex-col items-center justify-center gap-[3px] rounded-[26px] text-[10px] leading-[12px] font-medium text-[#5f5f66] transition-[background-color,color,transform] duration-150 hover:bg-black/[.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55aef0] active:scale-[.94] active:bg-black/[.06] aria-[current=page]:font-semibold aria-[current=page]:text-[#0a0a0a] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
-              <span className="flex h-7 w-11 items-center justify-center rounded-full transition group-aria-[current=page]:bg-dash-yellow">
-                <s.Icon className="h-[19px] w-[19px]" />
+              <span className="flex h-7 w-11 items-center justify-center rounded-[14px] transition-colors duration-150 group-aria-[current=page]:bg-dash-yellow">
+                <s.Icon className="h-5 w-5" />
               </span>
-              <span className="max-w-full truncate">{n.sections[s.key].short}</span>
+              <span className="max-w-full truncate px-0.5">{n.sections[s.key].short}</span>
             </Link>
           ))}
         </nav>
       )}
     </>
   );
+}
+
+/** ¿Hay un campo de texto con el foco? (en el teléfono abre el teclado) */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const typing = (el: EventTarget | null) => {
+      if (!(el instanceof HTMLElement)) return false;
+      if (el.isContentEditable || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true;
+      if (!(el instanceof HTMLInputElement)) return false;
+      return !["checkbox", "radio", "button", "submit", "reset", "range", "color", "file", "image"].includes(el.type);
+    };
+    const onIn = (e: FocusEvent) => setOpen(typing(e.target));
+    const onOut = (e: FocusEvent) => setOpen(typing(e.relatedTarget));
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => {
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+    };
+  }, []);
+  return open;
 }
 
 /** Pestañas de la sección actual (arriba del contenido). */

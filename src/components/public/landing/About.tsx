@@ -20,7 +20,7 @@ export function About({
         <Photo src={imageUrl} alt={heading} seed={3} className="h-full w-full" />
       </Reveal>
       <Reveal>
-        <span className="block font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">
+        <span className="block font-body text-xs font-semibold uppercase tracking-[0.2em] text-clay">
           {eyebrow}
         </span>
         <h2 className="my-3.5 font-display text-[clamp(28px,3.6vw,42px)] font-black leading-[1.1] text-ink">
@@ -28,7 +28,7 @@ export function About({
         </h2>
         <div className="space-y-4">
           {body.map((paragraph, i) => (
-            <p key={i} className="max-w-[46ch] font-body text-[15px] font-light leading-[1.85] text-[#3a322a]">
+            <p key={i} className="max-w-[46ch] font-body text-[15px] font-light leading-[1.85] text-ink/80">
               {paragraph}
             </p>
           ))}

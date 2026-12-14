@@ -7,11 +7,14 @@ import { LandingPageView } from "@/components/public/landing/LandingPageView";
 import {
   loadAutoDiscount,
   loadPageProducts,
+  loadOpenSlots,
   loadPublishedLanding,
   loadStudio,
   recordPageEvent,
+  firstExtraPrice,
   showcaseItems,
 } from "@/lib/bookings/public";
+import { summarizeAvailability } from "@/lib/landing/availability";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +60,11 @@ export default async function PublicLandingPage({ params, searchParams }: Props)
   const locale = await getLocale();
   const promoParam = promo?.slice(0, 60) || null;
 
-  const [discount, products] = await Promise.all([loadAutoDiscount(page, promoParam), loadPageProducts(page, studio.id)]);
+  const [discount, products, openSlots] = await Promise.all([
+    loadAutoDiscount(page, promoParam),
+    loadPageProducts(page, studio.id),
+    loadOpenSlots(page),
+  ]);
   await recordPageEvent(page, "view", promoParam, locale);
 
   const base = `/${studioSlug}/${page.slug}/reservar`;
@@ -67,7 +74,10 @@ export default async function PublicLandingPage({ params, searchParams }: Props)
     <LandingPageView
       page={page}
       locale={locale}
-      studioName={studio.business_name}
+      brand={{ name: studio.business_name, logoUrl: studio.brand_logo_url, logoDarkUrl: studio.brand_logo_dark_url }}
+      studioSlug={studioSlug}
+      availability={summarizeAvailability(openSlots, locale, studio.timezone)}
+      extraPrice={firstExtraPrice(products, locale, page.currency)}
       metaPixelId={page.meta_pixel_id ?? studio.meta_pixel_id ?? null}
       discount={discount}
       bookHref={bookHref}

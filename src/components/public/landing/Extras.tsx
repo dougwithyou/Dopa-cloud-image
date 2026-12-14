@@ -29,11 +29,11 @@ export function Extras({
   return (
     <section className="bg-parchment px-[6vw] py-[120px] max-[600px]:py-20">
       <Reveal className="mb-12 max-w-[640px]">
-        <span className="mb-3.5 block font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">
+        <span className="mb-3.5 block font-body text-xs font-semibold uppercase tracking-[0.2em] text-clay">
           {eyebrow}
         </span>
         <h2 className="font-display text-[clamp(30px,4vw,48px)] font-black leading-[1.1] text-ink">{heading}</h2>
-        <p className="mt-4 max-w-[46ch] font-body text-[15px] font-light leading-[1.7] text-[#3a322a]">{note}</p>
+        <p className="mt-4 max-w-[46ch] font-body text-[15px] font-light leading-[1.7] text-ink/80">{note}</p>
       </Reveal>
 
       <Reveal>
@@ -49,7 +49,7 @@ export function Extras({
               />
               <h3 className="mt-5 font-display text-lg font-extrabold text-ink">{item.name}</h3>
               {item.description && (
-                <p className="mt-2 font-body text-sm font-light leading-[1.7] text-[#3a322a]">{item.description}</p>
+                <p className="mt-2 font-body text-sm font-light leading-[1.7] text-ink/80">{item.description}</p>
               )}
             </article>
           ))}

@@ -32,6 +32,8 @@ export default async function WebsitePreviewPage({ searchParams }: Search) {
     timezone: creator.timezone,
     meta_pixel_id: creator.meta_pixel_id,
     locale: creator.locale,
+    brand_logo_url: creator.brand_logo_url,
+    brand_logo_dark_url: creator.brand_logo_dark_url,
   };
   const [view, t] = await Promise.all([
     loadWebsiteView(studio, loc, row, { template, palette }),

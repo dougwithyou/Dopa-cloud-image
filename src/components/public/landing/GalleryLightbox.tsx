@@ -72,7 +72,7 @@ export function GalleryLightbox({
     <section className="bg-parchment px-[6vw] py-[120px] max-[600px]:py-20" id={sectionId}>
       <Reveal className="mb-14 max-w-[640px]">
         {eyebrow && (
-          <span className="mb-3.5 block font-body text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">
+          <span className="mb-3.5 block font-body text-xs font-semibold uppercase tracking-[0.2em] text-clay">
             {eyebrow}
           </span>
         )}
@@ -107,7 +107,7 @@ export function GalleryLightbox({
                 }}
               />
               {photo.tag && (
-                <span className="absolute bottom-3.5 left-3.5 z-[2] font-body text-[10px] uppercase tracking-[0.16em] text-parchment opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <span className="absolute bottom-3.5 left-3.5 z-[2] font-body text-xs uppercase tracking-[0.16em] text-parchment opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                   {photo.tag}
                 </span>
               )}
@@ -180,7 +180,7 @@ export function GalleryLightbox({
               className="h-full w-full"
             />
             {activePhoto.tag && (
-              <span className="absolute -bottom-[34px] left-0 font-body text-[11px] uppercase tracking-[0.16em] text-parchment">
+              <span className="absolute -bottom-[34px] left-0 font-body text-xs uppercase tracking-[0.16em] text-parchment">
                 {activePhoto.tag}
               </span>
             )}

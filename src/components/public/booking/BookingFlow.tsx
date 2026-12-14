@@ -38,6 +38,7 @@ export function BookingFlow({
   locations,
   initialPromo,
   offer,
+  initialPick = null,
 }: {
   locale: AppLocale;
   backHref: string;
@@ -46,11 +47,16 @@ export function BookingFlow({
   locations: Location[];
   initialPromo: string | null;
   offer: CheckoutOffer;
+  /** Fecha (y hora) elegida en la portada de la página. */
+  initialPick?: { locationId: string; date: string; slotId: string | null } | null;
 }) {
   const t = useTranslations('booking');
 
-  const [step, setStep] = useState<BookingStep>('location');
-  const [locationId, setLocationId] = useState<string | null>(locations.length === 1 ? locations[0].id : null);
+  const pick = initialPick && locations.some((l) => l.id === initialPick.locationId) ? initialPick : null;
+  const [step, setStep] = useState<BookingStep>(pick ? 'datetime' : 'location');
+  const [locationId, setLocationId] = useState<string | null>(pick?.locationId ?? (locations.length === 1 ? locations[0].id : null));
+  // La hora de la portada se elige una sola vez (al volver atrás, se elige a mano).
+  const [pendingSlot, setPendingSlot] = useState<string | null>(pick?.slotId ?? null);
   const [slot, setSlot] = useState<AvailabilitySlot | null>(null);
   const [hold, setHold] = useState<HoldResponse | null>(null);
   const [dtRefreshToken, setDtRefreshToken] = useState(0);
@@ -113,8 +119,11 @@ export function BookingFlow({
           locationId={locationId}
           locale={locale}
           selectedSlotId={slot?.id ?? null}
+          initialDate={pick?.date ?? null}
+          autoSlotId={pendingSlot}
           refreshToken={dtRefreshToken}
           onSelect={(s) => {
+            setPendingSlot(null);
             setSlot(s);
             setStep('contact');
           }}

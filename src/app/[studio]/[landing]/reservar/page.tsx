@@ -5,11 +5,12 @@ import { BookingFlow } from "@/components/public/booking/BookingFlow";
 import { StudioTimeZone } from "@/components/public/booking/StudioTimeZone";
 import { MetaPixel } from "@/components/public/landing/MetaPixel";
 import { themeToStyle } from "@/lib/landing/theme";
+import { templateOf } from "@/lib/landing/templates";
 import { loadCheckoutOffer, loadPageLocations, loadPublishedLanding, loadStudio, recordPageEvent } from "@/lib/bookings/public";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ studio: string; landing: string }>; searchParams: Promise<{ promo?: string }> };
+type Props = { params: Promise<{ studio: string; landing: string }>; searchParams: Promise<{ promo?: string; location?: string; date?: string; slot?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const studio = await loadStudio((await params).studio);
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Flujo de reserva de una landing: locación, fecha y hora, datos y pago. */
 export default async function ReservePage({ params, searchParams }: Props) {
   const { studio: studioSlug, landing } = await params;
-  const { promo } = await searchParams;
+  const { promo, location, date, slot } = await searchParams;
   const studio = await loadStudio(studioSlug);
   if (!studio) notFound();
   const page = await loadPublishedLanding(studio.id, landing);
@@ -32,7 +33,7 @@ export default async function ReservePage({ params, searchParams }: Props) {
   await recordPageEvent(page, "book_click", promoParam, locale);
 
   return (
-    <div style={themeToStyle(page.theme)}>
+    <div style={themeToStyle(page.theme)} className={`tpl-${templateOf(page.template).value}`}>
       <StudioTimeZone timeZone={studio.timezone} />
       <MetaPixel
         pixelId={page.meta_pixel_id ?? studio.meta_pixel_id ?? null}
@@ -56,6 +57,11 @@ export default async function ReservePage({ params, searchParams }: Props) {
         locations={locations}
         initialPromo={promoParam}
         offer={offer}
+        initialPick={
+          location && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+            ? { locationId: location, date, slotId: slot && /^[0-9a-f-]{36}$/i.test(slot) ? slot : null }
+            : null
+        }
       />
     </div>
   );

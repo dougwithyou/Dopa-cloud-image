@@ -6,6 +6,7 @@ import { applyDiscount, isDiscountUsable, productCopy } from "@/lib/bookings/pri
 import { bookingsDb, resolveAutoDiscount } from "@/lib/bookings/server";
 import { RESERVED_STUDIO_SLUGS } from "@/lib/bookings/reserved";
 import { allowedOnHost } from "@/lib/domains/request";
+import type { FreeSlot } from "@/lib/landing/availability";
 
 // Lecturas de las páginas públicas de Reservas (landing, catálogo, reserva,
 // confirmación). anon no puede leer las tablas: todo pasa por el servidor con
@@ -15,7 +16,7 @@ export const VISITOR_COOKIE = "hd_vid";
 
 export type PublicStudio = Pick<
   CreatorRow,
-  "id" | "business_name" | "booking_slug" | "timezone" | "meta_pixel_id" | "locale"
+  "id" | "business_name" | "booking_slug" | "timezone" | "meta_pixel_id" | "locale" | "brand_logo_url" | "brand_logo_dark_url"
 >;
 
 /** Estudio por su dirección pública, solo si puede recibir reservas. */
@@ -24,7 +25,7 @@ export async function loadStudio(slug: string): Promise<PublicStudio | null> {
   const db = bookingsDb();
   const { data } = await db
     .from("creators")
-    .select("id, business_name, booking_slug, timezone, meta_pixel_id, locale")
+    .select("id, business_name, booking_slug, timezone, meta_pixel_id, locale, brand_logo_url, brand_logo_dark_url")
     .eq("booking_slug", slug)
     .maybeSingle();
   if (!data) return null;
@@ -124,6 +125,18 @@ export async function loadPageProducts(page: Pick<LandingPageRow, "id" | "creato
   return data ?? [];
 }
 
+/** El primer extra con su precio (segundo paquete de la plantilla Quinceañera). */
+export function firstExtraPrice(products: BookingProductRow[], locale: string, currency: string | null): { name: string; price: string } | null {
+  const p = products.find((x) => x.price_cents > 0);
+  if (!p) return null;
+  const price = new Intl.NumberFormat(locale === "es" ? "es-US" : "en-US", {
+    style: "currency",
+    currency: (currency || "usd").toUpperCase(),
+    minimumFractionDigits: p.price_cents % 100 === 0 ? 0 : 2,
+  }).format(p.price_cents / 100);
+  return { name: productCopy(p, locale).name, price };
+}
+
 export function showcaseItems(products: BookingProductRow[], locale: string) {
   return products.map((p) => {
     const copy = productCopy(p, locale);
@@ -138,6 +151,25 @@ export async function loadPageLocations(page: LandingPageRow): Promise<LocationR
   if (!ids.length) return [];
   const { data } = await db.from("locations").select("*").eq("creator_id", page.creator_id).eq("is_active", true).in("id", ids);
   return data ?? [];
+}
+
+/** Horarios libres de la página en los próximos 90 días (para su portada). Nunca falla la página. */
+export async function loadOpenSlots(page: LandingPageRow): Promise<FreeSlot[]> {
+  try {
+    const locations = await loadPageLocations(page);
+    const db = bookingsDb();
+    const from = new Date();
+    const to = new Date(from.getTime() + 90 * 86_400_000);
+    const lists = await Promise.all(
+      locations.map(async (loc) => {
+        const { data } = await db.rpc("public_slot_availability", { p_location_id: loc.id, p_from: from.toISOString(), p_to: to.toISOString() });
+        return (data ?? []).filter((s) => s.available).map((s) => ({ id: s.id, location_id: s.location_id, start_time: s.start_time }));
+      }),
+    );
+    return lists.flat();
+  } catch {
+    return [];
+  }
 }
 
 /** Visita o clic en "reservar" para el embudo. Nunca falla la página. */

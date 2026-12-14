@@ -101,6 +101,30 @@ export const publicMessages = {
       }
     },
     "landing": {
+      "tpl": {
+        "menu": "Abrir menú",
+        "close": "Cerrar menú",
+        "photos": "Fotos",
+        "book": "Reservar",
+        "pickDate": "Elige tu fecha",
+        "bookOn": "Reservar el {date}",
+        "bookAt": "Reservar a las {time}",
+        "pickTime": "{date} · elige la hora",
+        "freeDates": "{count} fechas libres",
+        "spotsLeft": "cupos libres",
+        "reserveSpot": "Apartar mi cupo",
+        "chooseDate": "Elegir fecha",
+        "session": "Sesión",
+        "withExtra": "Con {name}",
+        "step1Title": "Reserva antes del nacimiento",
+        "step1Body": "Con tu fecha probable de parto",
+        "step2Title": "Avísanos cuando nazca",
+        "step2Body": "Agendamos entre los días 5 y 14",
+        "step3Title": "Una sesión tranquila",
+        "step3Body": "A ritmo del bebé",
+        "newbornCta": "Reservar con mi fecha de parto",
+        "weekdays": "D,L,M,M,J,V,S"
+      },
       "topmark": {
         "region": ""
       },
@@ -418,6 +442,30 @@ export const publicMessages = {
       }
     },
     "landing": {
+      "tpl": {
+        "menu": "Open menu",
+        "close": "Close menu",
+        "photos": "Photos",
+        "book": "Book",
+        "pickDate": "Pick your date",
+        "bookOn": "Book {date}",
+        "bookAt": "Book at {time}",
+        "pickTime": "{date} · pick a time",
+        "freeDates": "{count} open dates",
+        "spotsLeft": "spots left",
+        "reserveSpot": "Save my spot",
+        "chooseDate": "Choose a date",
+        "session": "Session",
+        "withExtra": "With {name}",
+        "step1Title": "Book before the birth",
+        "step1Body": "With your due date",
+        "step2Title": "Let us know when baby arrives",
+        "step2Body": "We schedule between days 5 and 14",
+        "step3Title": "A calm session",
+        "step3Body": "At baby's pace",
+        "newbornCta": "Book with my due date",
+        "weekdays": "S,M,T,W,T,F,S"
+      },
       "topmark": {
         "region": ""
       },

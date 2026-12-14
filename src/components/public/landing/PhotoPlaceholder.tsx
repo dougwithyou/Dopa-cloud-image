@@ -27,7 +27,7 @@ export function PhotoPlaceholder({ seed, label }: { seed: number; label?: string
   return (
     <div className="relative h-full w-full" style={{ backgroundImage: placeholderGradient(seed) }}>
       {label && (
-        <span className="absolute inset-0 flex items-center justify-center px-3 text-center font-body text-[10px] uppercase tracking-[0.18em] text-white/55">
+        <span className="absolute inset-0 flex items-center justify-center px-3 text-center font-body text-xs uppercase tracking-[0.18em] text-white/55">
           {label}
         </span>
       )}

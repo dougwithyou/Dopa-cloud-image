@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { createWebsitePage } from "@/app/dashboard/bookings/website/actions";
 import { KIND_TEMPLATES, type WebsiteTemplate } from "@/lib/website/content";
 import { NewLandingForm } from "./new-landing-form";
+import type { BrandInfo } from "@/components/public/BrandMark";
 import { TemplateCard, websiteTemplateShot } from "./template-picker";
 import { UpgradeNote } from "./upgrade-note";
 
@@ -21,12 +22,14 @@ export function NewPageFlow({
   canAddBooking,
   bookingLimit,
   linkPrefix,
+  brand,
 }: {
   initialKind: PageKind;
   existing: { main: WebsiteTemplate | null; bio: WebsiteTemplate | null };
   canAddBooking: boolean;
   bookingLimit: number | null;
   linkPrefix: string | null;
+  brand: BrandInfo;
 }) {
   const { t, locale } = useI18n();
   const p = t.bookings.pages;
@@ -68,7 +71,7 @@ export function NewPageFlow({
         <section className="card space-y-3 p-5">
           <h2 className="font-semibold">2. {p.step2}</h2>
           {canAddBooking ? (
-            <NewLandingForm linkPrefix={linkPrefix} />
+            <NewLandingForm linkPrefix={linkPrefix} brand={brand} />
           ) : (
             <UpgradeNote text={t.bookings.plan.landingLimit(bookingLimit ?? 0)} cta={t.bookings.plan.upgrade} />
           )}

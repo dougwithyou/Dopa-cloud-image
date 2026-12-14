@@ -34,7 +34,7 @@ export function Countdown({
         {units.map((unit) => (
           <div key={unit.label} className="text-center">
             <div className="font-body text-[26px] font-semibold tabular-nums text-ink">{pad2(unit.value)}</div>
-            <div className="mt-0.5 font-body text-[9px] uppercase tracking-[0.14em] text-[#6b6055]">{unit.label}</div>
+            <div className="mt-0.5 font-body text-xs uppercase tracking-[0.14em] text-ink/70">{unit.label}</div>
           </div>
         ))}
       </div>

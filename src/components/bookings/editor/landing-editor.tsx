@@ -19,6 +19,7 @@ import { getTemplate } from "@/lib/landing/templates";
 import { LANDING_SLUG } from "@/lib/landing/slug";
 import { saveLanding } from "@/app/dashboard/bookings/landing-actions";
 import { TemplatePicker } from "../template-picker";
+import type { BrandInfo } from "@/components/public/BrandMark";
 import { blocksPublishing, landingGaps } from "@/lib/landing/readiness";
 import { AiCopyCard } from "./ai-copy-card";
 import { FocalPointPicker } from "./focal-point-picker";
@@ -158,6 +159,7 @@ export function LandingEditor({
   initialProductIds,
   publicLink,
   aiCredits,
+  brand,
 }: {
   page: LandingPageRow;
   locations: Pick<LocationRow, "id" | "name" | "is_active">[];
@@ -167,6 +169,7 @@ export function LandingEditor({
   initialProductIds: string[];
   publicLink: string | null;
   aiCredits: AiCredits;
+  brand: BrandInfo;
 }) {
   const { t, locale } = useI18n();
   const e = t.bookings.editor;
@@ -263,7 +266,7 @@ export function LandingEditor({
       />
 
       <Card title={e.template} help={e.templateHelp}>
-        <TemplatePicker value={state.template} onChange={pickTemplate} />
+        <TemplatePicker value={state.template} onChange={pickTemplate} brand={brand} />
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="label">{e.status}</span>
@@ -617,7 +620,7 @@ export function LandingEditor({
       ) : null}
 
       {/* Barra fija para guardar: siempre a mano en el teléfono. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/90 px-4 py-3 backdrop-blur lg:left-60">
+      <div className="dash-floatbar dash-tabbar fixed z-40 rounded-[28px] border border-black/[.06] px-4 py-3 shadow-[0_10px_30px_-8px_rgba(17,17,20,.22),0_2px_6px_rgba(17,17,20,.08)]">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3">
           <button type="button" className="btn-primary" disabled={saving} onClick={save}>
             {saving ? e.saving : e.save}

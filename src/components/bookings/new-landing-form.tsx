@@ -6,8 +6,9 @@ import { useI18n } from "@/i18n/client";
 import { createLanding } from "@/app/dashboard/bookings/landing-actions";
 import { slugify } from "@/lib/landing/slug";
 import { TemplatePicker } from "./template-picker";
+import type { BrandInfo } from "@/components/public/BrandMark";
 
-export function NewLandingForm({ linkPrefix }: { linkPrefix: string | null }) {
+export function NewLandingForm({ linkPrefix, brand }: { linkPrefix: string | null; brand: BrandInfo }) {
   const [state, action] = useActionState(createLanding, null);
   const l = useI18n().t.bookings.landings;
   const [template, setTemplate] = useState("general");
@@ -16,7 +17,7 @@ export function NewLandingForm({ linkPrefix }: { linkPrefix: string | null }) {
   const [touched, setTouched] = useState(false);
   return (
     <form action={action} className="space-y-4">
-      <TemplatePicker name="template" value={template} onChange={setTemplate} />
+      <TemplatePicker name="template" value={template} onChange={setTemplate} brand={brand} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="headline">{l.headline}</label>

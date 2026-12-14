@@ -23,9 +23,9 @@ test("paletas: todas completas, Navidad existe y el estilo usa variables CSS", (
   assert.deepEqual(themeToStyle(null), {});
 });
 
-test("plantillas: Navidad trae paleta, nieve y textos iniciales en ambos idiomas", () => {
+test("plantillas: Navidad trae paleta (sin nieve que tape el texto) y textos iniciales en ambos idiomas", () => {
   const xmas = getTemplate("christmas");
-  assert.ok(xmas?.theme && xmas.decoration === "snow");
+  assert.ok(xmas?.theme && xmas.decoration === undefined && xmas.booking === "spots");
   assert.match(xmas!.starterCopy!.headline_es, /\*\*magia\*\*/);
   assert.equal(new Set(TEMPLATE_OPTIONS.map((t) => t.value)).size, TEMPLATE_OPTIONS.length);
   assert.equal(getTemplate("nope"), undefined);
@@ -52,4 +52,7 @@ test("cada plantilla de reserva (menos General) trae su propia paleta", () => {
   for (const o of themed) assert.ok(o.theme && Object.keys(o.theme).length === 7, o.value);
   const looks = new Set(themed.map((o) => JSON.stringify(o.theme)));
   assert.equal(looks.size, themed.length);
+  // Cada una con su forma de reservar y sus fotos de ejemplo (nunca de un fotógrafo).
+  assert.equal(new Set(TEMPLATE_OPTIONS.map((o) => o.booking)).size, TEMPLATE_OPTIONS.length);
+  for (const o of TEMPLATE_OPTIONS) assert.ok(o.sample.photos.every((p) => p.startsWith("/template-samples/")), o.value);
 });

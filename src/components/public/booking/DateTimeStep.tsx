@@ -43,6 +43,8 @@ export function DateTimeStep({
   onSelect,
   onBack,
   refreshToken,
+  initialDate = null,
+  autoSlotId = null,
 }: {
   locationId: string;
   locale: string;
@@ -50,6 +52,10 @@ export function DateTimeStep({
   onSelect: (slot: AvailabilitySlot) => void;
   onBack: () => void;
   refreshToken: number;
+  /** Día que ya eligió en la portada (si sigue libre). */
+  initialDate?: string | null;
+  /** Hora que ya eligió en la portada: si sigue libre, pasa directo a sus datos. */
+  autoSlotId?: string | null;
 }) {
   const t = useTranslations('booking.datetime');
   const dfLocale = locale === 'es' ? es : enUS;
@@ -118,7 +124,7 @@ export function DateTimeStep({
   // Jump the visible month to the first day that actually has openings, once
   // slots have loaded — otherwise an admin who only opened up next month
   // would land on an empty grid with no obvious way to know where to look.
-  const firstOpenDate = dateKeys[0] ?? null;
+  const firstOpenDate = (initialDate && dateKeys.includes(initialDate) ? initialDate : dateKeys[0]) ?? null;
   useEffect(() => {
     if (firstOpenDate) {
       const first = byDate.get(firstOpenDate)![0];
@@ -130,9 +136,27 @@ export function DateTimeStep({
 
   useEffect(() => {
     if (!selectedDate && dateKeys.length > 0) {
-      setSelectedDate(dateKeys[0]);
+      setSelectedDate(initialDate && dateKeys.includes(initialDate) ? initialDate : dateKeys[0]);
     }
-  }, [dateKeys, selectedDate]);
+  }, [dateKeys, selectedDate, initialDate]);
+
+  // Hora elegida en la portada: si sigue libre, se usa sin pedirla otra vez.
+  useEffect(() => {
+    if (!autoSlotId || !slots) return;
+    const s = slots.find((x) => x.id === autoSlotId && x.available);
+    if (s)
+      onSelect({
+        id: s.id,
+        creator_id: '',
+        location_id: s.location_id,
+        start_time: s.start_time,
+        end_time: s.end_time,
+        is_blocked: false,
+        created_at: '',
+      } satisfies AvailabilitySlot);
+    // Solo cuando llegan los horarios.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slots, autoSlotId]);
 
   const today = startOfDay(new Date());
   const horizonEnd = startOfDay(addDays(today, AVAILABILITY_HORIZON_DAYS));

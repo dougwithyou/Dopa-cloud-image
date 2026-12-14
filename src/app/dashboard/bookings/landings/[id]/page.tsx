@@ -45,6 +45,7 @@ export default async function LandingEditorPage({ params }: { params: Promise<{ 
         initialLocationIds={(pageLocs ?? []).map((l) => l.location_id)}
         initialProductIds={(pageProds ?? []).map((p) => p.product_id)}
         aiCredits={aiCredits}
+        brand={{ name: creator.business_name, logoUrl: creator.brand_logo_url, logoDarkUrl: creator.brand_logo_dark_url }}
         publicLink={creator.booking_slug ? (await studioLinks(creator)).catalog.replace(/^https?:\/\//, "") : null}
       />
     </div>

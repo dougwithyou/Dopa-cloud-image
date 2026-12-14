@@ -5,15 +5,15 @@ import { pickOptional, pickText } from '@/lib/landing/copy';
 import { applyDiscount, formatDiscountValue, isDiscountUsable } from '@/lib/bookings/pricing';
 import { resolveSectionOrder } from '@/lib/landing/sections';
 import { themeToStyle } from '@/lib/landing/theme';
-import { getTemplate } from '@/lib/landing/templates';
-import { Snowfall } from './Snowfall';
+import { templateOf } from '@/lib/landing/templates';
+import type { Availability } from '@/lib/landing/availability';
+import { BrandMark, type BrandInfo } from '@/components/public/BrandMark';
 import { BackgroundMusic } from './BackgroundMusic';
 import { renderDuo } from './Duo';
-import { TopMark } from './TopMark';
 import { PromoBanner, PROMO_BANNER_HEIGHT } from './PromoBanner';
 import { LocaleSwitch } from './LocaleSwitch';
-import { Hero } from './Hero';
-import type { HeroSlide } from './HeroSlideshow';
+import { LandingHeader } from './LandingHeader';
+import { BookingHero, type HeroModel } from './BookingHero';
 import { GalleryLightbox } from './GalleryLightbox';
 import { Testimonials } from './Testimonials';
 import { About } from './About';
@@ -35,22 +35,36 @@ const CLOSER_ID = 'book';
 export async function LandingPageView({
   page,
   locale,
-  studioName,
+  brand,
+  studioSlug,
   metaPixelId,
   discount,
   bookHref,
   extras = [],
+  extraPrice = null,
+  availability = null,
+  preview = false,
 }: {
   page: LandingPage;
   locale: Locale;
-  studioName: string;
+  brand: BrandInfo;
+  /** Dirección del estudio: el logo lleva a su inicio. */
+  studioSlug: string;
   metaPixelId: string | null;
   discount: DiscountCode | null;
   bookHref: string;
   /** Upsell products shown (without prices) in the extras showcase. */
   extras?: ExtraShowcaseItem[];
+  /** Primer extra con su precio (paquetes de la plantilla Quinceañera). */
+  extraPrice?: { name: string; price: string } | null;
+  /** Horarios libres para la portada (fechas, horas, calendario o cupos). */
+  availability?: Availability | null;
+  /** Vista previa del panel: sin enlaces vivos ni música ni píxel. */
+  preview?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: 'landing' });
+  const studioName = brand.name;
+  const template = templateOf(page.template);
 
   const eyebrow = pickOptional(locale, page.eyebrow_en, page.eyebrow_es);
   const headline = pickText(locale, page.headline_en, page.headline_es) || t('hero.headlineFallback');
@@ -79,15 +93,6 @@ export async function LandingPageView({
     // Sin foto no hay nada que mostrar: nunca se publica un recuadro vacío.
     .filter((p) => p.url);
   const heroFocal = { x: Number(page.hero_focal_x ?? 50), y: Number(page.hero_focal_y ?? 50) };
-
-  // Hero slideshow: the hero photo first, then the gallery (deduped by URL).
-  const heroSlides: HeroSlide[] = [];
-  for (const slide of [
-    ...(page.hero_image_url ? [{ url: page.hero_image_url, focal: heroFocal }] : []),
-    ...photos.flatMap((p) => (p.url ? [{ url: p.url, focal: p.focal }] : [])),
-  ]) {
-    if (!heroSlides.some((s) => s.url === slide.url)) heroSlides.push(slide);
-  }
 
   const testimonials = [...page.testimonials]
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -202,10 +207,63 @@ export async function LandingPageView({
   const order = resolveSectionOrder(page.section_order);
   const hasGallery = photos.length > 0 && order.includes('gallery');
 
+  const homeHref = preview ? null : `/${studioSlug}`;
+  const overlay = template.tone === 'photo';
+  const logo = <BrandMark brand={brand} surface={template.tone} href={homeHref} />;
+  const navLinks = [
+    ...(hasGallery ? [{ href: `#${GALLERY_ID}`, label: t('tpl.photos') }] : []),
+  ];
+  const header = (
+    <LandingHeader
+      logo={logo}
+      links={navLinks}
+      cta={{ href: preview ? '#' : bookHref, label: t('tpl.book') }}
+      localeSwitch={<LocaleSwitch />}
+      tone={template.tone}
+      overlay={overlay}
+      labels={{ menu: t('tpl.menu'), close: t('tpl.close') }}
+    />
+  );
+  const heroPhotos = [
+    ...(page.hero_image_url ? [{ url: page.hero_image_url, focal: heroFocal }] : []),
+    ...photos.filter((p) => p.url !== page.hero_image_url).map((p) => ({ url: p.url, focal: p.focal })),
+  ];
+  const hero: HeroModel = {
+    template,
+    header,
+    eyebrow,
+    headline: renderDuo(headline),
+    sub: subheadline,
+    primary: { href: bookHref, label: ctaPrimary },
+    secondary: hasGallery ? { href: `#${GALLERY_ID}`, label: ctaSecondary } : null,
+    photos: heroPhotos.length ? heroPhotos : [{ url: null, focal: null }],
+    price: price ? { current: price.current, original: price.original, people: price.peopleLine } : null,
+    included: (page.included_items ?? []).map((item) => pickText(locale, item.en, item.es)).filter((x) => x.trim() !== ''),
+    extra: extraPrice,
+    availability: availability && availability.days.length ? availability : null,
+    bookHref,
+    preview,
+    labels: {
+      pickDate: t('tpl.pickDate'),
+      bookOn: t('tpl.bookOn'),
+      bookAt: t('tpl.bookAt'),
+      pickTime: t('tpl.pickTime'),
+      freeDates: t('tpl.freeDates'),
+      spotsLeft: t('tpl.spotsLeft'),
+      reserveSpot: t('tpl.reserveSpot'),
+      chooseDate: t('tpl.chooseDate'),
+      includedTitle: t('closer.includedTitle'),
+      session: t('tpl.session'),
+      withExtra: t('tpl.withExtra'),
+      steps: [1, 2, 3].map((n) => ({ title: t(`tpl.step${n}Title`), body: t(`tpl.step${n}Body`) })),
+      newbornCta: t('tpl.newbornCta'),
+      weekdays: t('tpl.weekdays').split(','),
+    },
+  };
+
   return (
-    <div style={themeToStyle(page.theme)} className={`tpl-${page.template}`}>
-      {getTemplate(page.template)?.decoration === 'snow' && <Snowfall />}
-      {page.background_music_url && (
+    <div style={{ ...themeToStyle(page.theme), paddingTop: ticket ? PROMO_BANNER_HEIGHT : undefined }} className={`tpl-${template.value}`}>
+      {page.background_music_url && !preview && (
         <BackgroundMusic
           src={page.background_music_url}
           playLabel={t('music.play')}
@@ -213,7 +271,7 @@ export async function LandingPageView({
           hintLabel={t('music.hint')}
         />
       )}
-      <MetaPixel pixelId={metaPixelId} />
+      {!preview && <MetaPixel pixelId={metaPixelId} />}
       {ticket && (
         <PromoBanner
           offLabel={t('banner.off', { value: formatDiscountValue(activeDiscount!) })}
@@ -225,30 +283,16 @@ export async function LandingPageView({
           ctaLabel={t('banner.cta')}
         />
       )}
-      <TopMark
-        studioName={studioName}
-        region={t('topmark.region')}
-        right={<LocaleSwitch />}
-        offsetTop={ticket ? PROMO_BANNER_HEIGHT : 0}
-      />
 
-      <Hero
-        eyebrow={eyebrow}
-        headline={renderDuo(headline)}
-        subheadline={subheadline}
-        ctaPrimaryHref={`#${CLOSER_ID}`}
-        ctaPrimaryLabel={ctaPrimary}
-        ctaSecondaryHref={hasGallery ? `#${GALLERY_ID}` : null}
-        ctaSecondaryLabel={ctaSecondary}
-        imageUrl={page.hero_image_url}
-        imageFocal={heroFocal}
-        slides={heroSlides}
-        scrollCueLabel={t('hero.scrollCue')}
-      />
+      <BookingHero m={hero} />
 
       {order.map((key) => sections[key])}
 
-      <Footer studioName={studioName} tagline={t('footer.tagline')} legal={{ terms: t('footer.terms'), privacy: t('footer.privacy') }} />
+      <Footer
+        logo={<BrandMark brand={brand} surface="dark" size="footer" href={homeHref} />}
+        tagline={t('footer.tagline')}
+        legal={{ terms: t('footer.terms'), privacy: t('footer.privacy') }}
+      />
     </div>
   );
 }

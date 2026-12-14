@@ -134,6 +134,16 @@ export const THEME_PRESETS: ThemePreset[] = [
       wine: '#5a161c',
     },
   },
+  // Paletas de las plantillas de reserva rediseñadas (una por plantilla).
+  { name: 'Ink Blue', colors: { ink: '#1c2430', parchment: '#ffffff', parchment_dim: '#f5f7fa', clay: '#1f3a5f', moss: '#3e4856', gold: '#9cc0ec', wine: '#0f1c2e' } },
+  { name: 'Wine Rose', colors: { ink: '#2a1218', parchment: '#fbf4f5', parchment_dim: '#f3e6e9', clay: '#7a2436', moss: '#5b4048', gold: '#f0b8c4', wine: '#2a1218' } },
+  { name: 'Moss Cream', colors: { ink: '#2b3324', parchment: '#f8f4ec', parchment_dim: '#ece6d8', clay: '#3d5a2a', moss: '#4c5543', gold: '#d8c27a', wine: '#1e2619' } },
+  { name: 'Fuchsia', colors: { ink: '#3a1230', parchment: '#fdf3f7', parchment_dim: '#f6e1ea', clay: '#7a1f5a', moss: '#5e3a52', gold: '#f2b6d6', wine: '#2a0c22' } },
+  { name: 'Lime Night', colors: { ink: '#15171a', parchment: '#f2f3f5', parchment_dim: '#e4e6ea', clay: '#2b3036', moss: '#4a4f57', gold: '#d4f06b', wine: '#0b0c0e' } },
+  { name: 'Sage', colors: { ink: '#2f3d33', parchment: '#f6f8f4', parchment_dim: '#e8eee5', clay: '#3f5a46', moss: '#5b6a5f', gold: '#c9dcc4', wine: '#223026' } },
+  { name: 'Champagne Gold', colors: { ink: '#3a2e1a', parchment: '#fbf8f2', parchment_dim: '#f3ecdf', clay: '#8a6a2e', moss: '#5c5140', gold: '#e2c58a', wine: '#2a2113' } },
+  { name: 'Pine Red', colors: { ink: '#173527', parchment: '#f8f2e7', parchment_dim: '#efe5d2', clay: '#c8323a', moss: '#1f4d3a', gold: '#ff9b8e', wine: '#0f2219' } },
+  { name: 'Warm Light', colors: { ink: '#1c1b19', parchment: '#f7f5f0', parchment_dim: '#ece8df', clay: '#8a5518', moss: '#4a4740', gold: '#f6c873', wine: '#3a2a14' } },
 ];
 
 export function getThemePreset(name: string): ThemePreset | undefined {

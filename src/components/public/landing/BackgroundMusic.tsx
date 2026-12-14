@@ -92,7 +92,7 @@ export function BackgroundMusic({
       {/* preload so the first allowed play() starts instantly */}
       <audio ref={audioRef} src={src} loop preload="auto" />
       {waiting && !playing && (
-        <span className="pointer-events-none fixed bottom-[30px] right-[76px] z-[60] animate-pulse whitespace-nowrap bg-wine/90 px-3 py-1.5 font-body text-[10px] font-semibold uppercase tracking-[0.14em] text-parchment shadow">
+        <span className="pointer-events-none fixed bottom-[max(30px,calc(env(safe-area-inset-bottom)+10px))] right-[max(76px,calc(env(safe-area-inset-right)+56px))] z-[60] animate-pulse whitespace-nowrap bg-wine/90 px-3 py-1.5 font-body text-[10px] font-semibold uppercase tracking-[0.14em] text-parchment shadow">
           {hintLabel}
         </span>
       )}
@@ -102,7 +102,7 @@ export function BackgroundMusic({
         onClick={toggle}
         aria-label={playing ? muteLabel : playLabel}
         title={playing ? muteLabel : playLabel}
-        className="fixed bottom-5 right-5 z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-wine text-parchment shadow-lg ring-1 ring-gold/40 transition hover:scale-105"
+        className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-wine text-parchment shadow-lg ring-1 ring-gold/40 transition hover:scale-105"
       >
         {playing ? (
           <Music className="h-5 w-5 animate-pulse" strokeWidth={1.75} />

@@ -40,6 +40,7 @@ export default async function NewPage({ searchParams }: Search) {
         canAddBooking={canAddLanding(plan, count ?? 0)}
         bookingLimit={plan.landingLimit}
         linkPrefix={links ? links.catalog.replace(/^https?:\/\//, "") : null}
+        brand={{ name: creator.business_name, logoUrl: creator.brand_logo_url, logoDarkUrl: creator.brand_logo_dark_url }}
       />
     </div>
   );

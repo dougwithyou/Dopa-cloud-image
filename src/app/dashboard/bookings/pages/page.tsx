@@ -177,7 +177,7 @@ export default async function PagesPage() {
                         style={{ objectPosition: `${page.hero_focal_x}% ${page.hero_focal_y}%` }}
                       />
                     ) : (
-                      <TemplateThumbnail option={option} />
+                      <TemplateThumbnail option={option} brand={{ name: creator.business_name, logoUrl: creator.brand_logo_url, logoDarkUrl: creator.brand_logo_dark_url }} />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
