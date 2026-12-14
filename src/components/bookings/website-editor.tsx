@@ -23,7 +23,7 @@ import { CopyButton } from "@/components/copy-button";
 import { UploadButton } from "@/components/bookings/editor/upload-button";
 import { FocalPointPicker } from "@/components/bookings/editor/focal-point-picker";
 import { saveWebsite, setWebsitePublished } from "@/app/dashboard/bookings/website/actions";
-import { TemplateCard, websiteTemplateShot } from "@/components/bookings/template-picker";
+import { TemplateCard } from "@/components/bookings/template-picker";
 
 export type PortfolioPhoto = { id: string; section: string; url: string };
 type Lang = "es" | "en";
@@ -265,13 +265,13 @@ export function WebsiteEditor({
         )}
       </Card>
 
-      {/* Plantillas con capturas reales */}
+      {/* Plantillas en vivo con fotos de muestra */}
       <Card title={t.templatesTitle} help={t.templatesHelp}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup">
           {KIND_TEMPLATES[kind].map((key) => (
             <TemplateCard
               key={key}
-              src={websiteTemplateShot(key, locale)}
+              template={key}
               name={t.templates[key].name}
               desc={t.templates[key].desc}
               active={key === template}

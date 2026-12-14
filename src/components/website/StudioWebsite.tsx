@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { paletteStyle } from "@/lib/website/palettes";
-import { websiteFontClasses } from "@/lib/website/fonts";
+import { templateFontClasses } from "@/lib/template-fonts";
 import type { WebsiteTemplate } from "@/lib/website/content";
 import type { WebsiteView } from "@/lib/website/server";
 import type { Translator } from "@/lib/public-i18n/core";
@@ -31,8 +31,11 @@ const TEMPLATES: Record<WebsiteTemplate, ComponentType<TemplateProps>> = {
 export function StudioWebsite({ view, t, preview }: { view: WebsiteView; t: Translator; preview?: boolean }) {
   const Template = TEMPLATES[view.template] ?? EditorialTemplate;
   return (
-    <div className={`${websiteFontClasses} antialiased`} style={paletteStyle(view.palette)}>
-      <Template view={view} t={t} preview={preview} />
+    <div className={`${templateFontClasses} antialiased`} style={paletteStyle(view.palette)}>
+      {/* Cada plantilla con sus fuentes de Google (variables --font-w-* en globals.css). */}
+      <div className={`wtpl wtpl-${view.template}`}>
+        <Template view={view} t={t} preview={preview} />
+      </div>
     </div>
   );
 }

@@ -56,7 +56,6 @@ export default async function PagesPage() {
   const canAdd = canAddLanding(plan, list.length);
   const limit = plan.landingLimit;
   const short = (url: string) => url.replace(/^https?:\/\//, "");
-  const shot = (key: string) => `/website-templates/${key}-${locale === "en" ? "en" : "es"}.jpg`;
 
   const websiteRow = (kind: WebsiteKind) => {
     const row = kind === "main" ? main : bio;
@@ -80,9 +79,17 @@ export default async function PagesPage() {
     }
     return (
       <li className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-        <div className="w-20 shrink-0">
-          {/* eslint-disable-next-line @next/next/no-img-element -- captura estática de la plantilla */}
-          <img src={shot(row.template)} alt="" className="aspect-[3/4] w-full rounded-lg border border-black/5 object-cover object-top" />
+        {/* Miniatura en vivo de su propia página (1280 px achicados a 80 px). */}
+        <div className="pointer-events-none relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-lg border border-black/5 bg-neutral-100">
+          <iframe
+            title={name}
+            src={`/preview/website?kind=${kind}`}
+            loading="lazy"
+            tabIndex={-1}
+            aria-hidden
+            className="origin-top-left border-0"
+            style={{ width: 1280, height: 1707, transform: "scale(0.0625)" }}
+          />
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">

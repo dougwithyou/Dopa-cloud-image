@@ -8,7 +8,7 @@ import { createWebsitePage } from "@/app/dashboard/bookings/website/actions";
 import { KIND_TEMPLATES, type WebsiteTemplate } from "@/lib/website/content";
 import { NewLandingForm } from "./new-landing-form";
 import type { BrandInfo } from "@/components/public/BrandMark";
-import { TemplateCard, websiteTemplateShot } from "./template-picker";
+import { TemplateCard } from "./template-picker";
 import { UpgradeNote } from "./upgrade-note";
 
 export type PageKind = "main" | "booking" | "bio";
@@ -91,7 +91,7 @@ export function NewPageFlow({
             {KIND_TEMPLATES[kind].map((key) => (
               <TemplateCard
                 key={key}
-                src={websiteTemplateShot(key, locale)}
+                template={key}
                 name={w.templates[key].name}
                 desc={w.templates[key].desc}
                 active={key === template}

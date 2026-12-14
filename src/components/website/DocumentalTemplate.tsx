@@ -1,8 +1,7 @@
 import { Fragment } from "react";
-import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import { pickBi } from "@/lib/website/content";
-import { ContactIcon, WImg, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ContactIcon, WBrand, WImg, WMenu, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /** Primera oración en tinta y el resto en gris, como un titular editorial. */
 function SplitHeading({ value }: { value: string }) {
@@ -34,8 +33,8 @@ export function DocumentalTemplate({ view, t, preview }: TemplateProps) {
   const showSessions = c.sessions.show && view.sessions.length > 0;
   const showPortfolio = c.portfolio.show && photos.length > 0;
   const showTestimonials = c.testimonials.show && c.testimonials.items.length > 0;
-  const mono = "font-[family-name:var(--font-w-mono)] text-[10px] uppercase tracking-[0.12em]";
-  const tag = "inline-flex rounded-full border border-[var(--w-line)] px-2.5 py-1 text-[11px]";
+  const mono = "font-[family-name:var(--font-w-mono)] text-[12px] uppercase tracking-[0.12em]";
+  const tag = "inline-flex rounded-full border border-[var(--w-line)] px-2.5 py-1 text-[12px]";
 
   // Fotos en pastilla repartidas entre las palabras del titular.
   const words = title.split(/\s+/).filter(Boolean);
@@ -48,17 +47,18 @@ export function DocumentalTemplate({ view, t, preview }: TemplateProps) {
   return (
     <div className="min-h-screen bg-[var(--w-bg)] font-[family-name:var(--font-w-sans)] text-[var(--w-ink)]">
       <header className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <StudioBrand brand={{ name: studio.name, logoUrl: studio.logoUrl }} size="sm" />
-        <nav className="flex items-center gap-5 text-[12px]">
+        <WBrand view={view} preview={preview} />
+        <nav className="flex items-center gap-3 text-[13px] md:gap-5">
           {showAbout ? <a href="#about" className="hidden hover:text-[var(--w-muted)] md:inline">{t("navAbout")}</a> : null}
           {showSessions ? <a href="#sessions" className="hidden hover:text-[var(--w-muted)] md:inline">{t("navSessions")}</a> : null}
           {showPortfolio ? <a href="#portfolio" className="hidden hover:text-[var(--w-muted)] md:inline">{t("navPortfolio")}</a> : null}
-          <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--w-muted)]">
+          <span className="hidden text-[12px] uppercase tracking-[0.1em] text-[var(--w-muted)] md:inline">
             <LocaleSwitch />
           </span>
-          <WLink href={links.sessions} preview={preview} className="rounded-full bg-[var(--w-accent)] px-4 py-2 font-medium text-[var(--w-on-accent)]">
+          <WLink href={links.sessions} preview={preview} className="rounded-full bg-[var(--w-accent)] px-4 py-2.5 font-medium text-[var(--w-on-accent)]">
             {t("book")}
           </WLink>
+          <WMenu view={view} t={t} preview={preview} show={{ about: showAbout, sessions: showSessions, portfolio: showPortfolio, contact: c.contact.show }} className="-mr-2" />
         </nav>
       </header>
 
@@ -79,10 +79,10 @@ export function DocumentalTemplate({ view, t, preview }: TemplateProps) {
                   img={hero[slots.get(i)!]}
                   alt=""
                   eager
-                  className="mx-[0.06em] inline-block h-[0.78em] w-[1.6em] -translate-y-[0.06em] rounded-full align-middle grayscale-[0.15]"
+                  className="mx-[0.06em] hidden h-[0.78em] sm:inline-block w-[1.6em] -translate-y-[0.06em] rounded-full align-middle grayscale-[0.15]"
                 />
               ) : null}
-              {slots.has(i) ? " " : null}
+              {slots.has(i) ? <span className="hidden sm:inline"> </span> : null}
             </Fragment>
           ))}
         </h1>

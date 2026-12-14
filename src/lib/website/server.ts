@@ -28,7 +28,7 @@ export type WebsiteView = {
   palette: WebsitePalette;
   content: WebsiteContent;
   locale: "es" | "en";
-  studio: { slug: string; name: string; logoUrl: string | null };
+  studio: { slug: string; name: string; logoUrl: string | null; logoDarkUrl: string | null };
   image(img: WebsiteImage | null | undefined): ResolvedImage | null;
   sessions: WebsiteSession[];
   portfolio: PublicPortfolioSection[];
@@ -113,7 +113,12 @@ export async function loadWebsiteView(
     palette,
     content,
     locale,
-    studio: { slug: studio.booking_slug ?? "", name: studio.business_name, logoUrl: home?.brand_logo_url ?? null },
+    studio: {
+      slug: studio.booking_slug ?? "",
+      name: studio.business_name,
+      logoUrl: studio.brand_logo_url ?? home?.brand_logo_url ?? null,
+      logoDarkUrl: studio.brand_logo_dark_url ?? null,
+    },
     image,
     sessions,
     portfolio,

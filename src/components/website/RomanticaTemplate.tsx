@@ -1,6 +1,5 @@
-import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, Emph, FaqList, WImg, WLink, initials, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ContactIcon, Emph, FaqList, WBrand, WImg, WLink, WMenu, initials, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Romántica": editorial de bodas. Portada con un título serif en
@@ -12,7 +11,7 @@ export function RomanticaTemplate({ view, t, preview }: TemplateProps) {
   const { c, tx, hero, aboutImg, faq, testimonials, show } = siteData(view);
   const links = siteLinks(view);
   const serif = "font-[family-name:var(--font-w-serif)]";
-  const caps = "text-[10px] font-semibold uppercase tracking-[0.16em]";
+  const caps = "text-[12px] font-semibold uppercase tracking-[0.16em]";
   const title = tx(c.hero.title) || studio.name;
   // Palabras gigantes: el título de sesiones ("Bodas · Retratos · Editorial") o los nombres de las sesiones.
   const heading = plain(tx(c.sessions.heading));
@@ -23,38 +22,35 @@ export function RomanticaTemplate({ view, t, preview }: TemplateProps) {
   return (
     <div className="min-h-screen bg-[var(--w-bg)] font-[family-name:var(--font-w-sans)] text-[var(--w-ink)]">
       <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 py-5 sm:px-10">
-        <nav className="flex gap-5 text-[11px]">
+        <nav className="flex gap-5 text-[13px]">
           {show.about ? <a href="#about" className="hidden md:inline">{t("navAbout")}</a> : null}
           {show.portfolio ? <a href="#portfolio" className="hidden md:inline">{t("navPortfolio")}</a> : null}
           {show.sessions ? <a href="#sessions" className="hidden md:inline">{t("navSessions")}</a> : null}
         </nav>
-        {studio.logoUrl ? (
-          <StudioBrand brand={{ name: studio.name, logoUrl: studio.logoUrl }} size="sm" />
-        ) : (
-          <span className={`${serif} text-[26px] uppercase tracking-[0.04em]`}>{studio.name}</span>
-        )}
-        <div className="flex items-center justify-end gap-5 text-[11px]">
+        <WBrand view={view} preview={preview} />
+        <div className="flex items-center justify-end gap-3 text-[13px] md:gap-5">
           <a href="#contact" className="hidden md:inline">{t("navContact")}</a>
-          <span className="uppercase tracking-[0.1em] text-[var(--w-muted)]">
+          <span className="hidden uppercase tracking-[0.1em] text-[var(--w-ink)] md:inline">
             <LocaleSwitch />
           </span>
-          <WLink href={links.sessions} preview={preview} className="underline underline-offset-4">
+          <WLink href={links.sessions} preview={preview} className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t("book")}
           </WLink>
+          <WMenu view={view} t={t} preview={preview} show={{ about: show.about, sessions: show.sessions, portfolio: show.portfolio, contact: show.contact }} className="-mr-2" />
         </div>
       </header>
 
       {/* Portada */}
       <section className="relative mx-3 h-[80svh] min-h-[480px] overflow-hidden bg-[var(--w-surface)] sm:mx-6">
         <WImg img={hero[0] ?? null} alt={plain(title)} eager className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-0 bg-black/25" />
-        <div className="relative flex h-full flex-col items-center justify-center px-6 text-center text-white">
+        <div className="absolute inset-0 bg-black/35" />
+        <div className="relative flex h-full flex-col items-center justify-center px-6 text-center text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.35)]">
           <h1 className={`${serif} text-[clamp(48px,9vw,116px)] uppercase leading-[0.88]`}>
             <Emph value={title} emClass="normal-case italic" />
           </h1>
-          {tx(c.hero.lead) ? <p className="mt-5 max-w-[46ch] text-[13px] opacity-90">{tx(c.hero.lead)}</p> : null}
+          {tx(c.hero.lead) ? <p className="mt-5 max-w-[46ch] text-[16px]">{tx(c.hero.lead)}</p> : null}
           {show.portfolio ? (
-            <a href="#portfolio" className="mt-5 border-b border-white pb-0.5 text-[12px]">
+            <a href="#portfolio" className="mt-5 inline-flex min-h-11 items-center rounded-full border border-white px-6 text-[14px]">
               {t("explore")}
             </a>
           ) : null}
@@ -186,7 +182,7 @@ export function RomanticaTemplate({ view, t, preview }: TemplateProps) {
         </section>
       ) : null}
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-[11px] text-[var(--w-muted)] sm:px-10">
+      <footer className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-[12px] text-[var(--w-muted)] sm:px-10">
         <span>
           © {year} {studio.name}. {t("rights")}
         </span>

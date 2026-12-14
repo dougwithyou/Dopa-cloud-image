@@ -144,3 +144,23 @@ test("principal y bio-site ofrecen todas las plantillas, cada una una vez", () =
   assert.equal(KIND_TEMPLATES.bio[0], "bio");
   assert.ok(isWebsiteKind("bio") && isWebsiteKind("main") && !isWebsiteKind("blog"));
 });
+
+test("el sitio de muestra solo usa fotos de muestra (nunca del estudio)", async () => {
+  const { sampleWebsiteView } = await import("./sample.ts");
+  for (const tpl of ["editorial", "bio"] as const) {
+    const v = sampleWebsiteView(tpl, "es", { slug: "x", name: "Estudio", logoUrl: null, logoDarkUrl: null });
+    const srcs = [
+      ...v.content.hero.images.map((i) => v.image(i)?.src),
+      v.image(v.content.about.image)?.src,
+      ...v.sessions.map((s) => s.image?.src),
+      ...v.portfolio.flatMap((s) => s.photos.map((p) => p.previewUrl)),
+    ];
+    assert.ok(srcs.length > 10);
+    for (const src of srcs) assert.match(String(src), /^\/template-samples\/[a-z-]+\.webp$/);
+  }
+});
+
+test("Perla y Carmín: texto oscuro sobre su color de bloque", async () => {
+  const { getWebsitePalette } = await import("./palettes.ts");
+  for (const key of ["perla", "carmin"]) assert.notEqual(getWebsitePalette(key).onDark.toLowerCase(), "#ffffff");
+});

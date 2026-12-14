@@ -7,6 +7,9 @@ import type { Translator } from "@/lib/public-i18n/core";
 import type { ContactLink } from "@/lib/landing/studio-home";
 import type { FilterSection } from "./PortfolioFilter";
 import { ContactForm } from "./ContactForm";
+import { BrandMark, type BrandSurface } from "@/components/public/BrandMark";
+import { isDarkColor } from "@/lib/brand-logo";
+import { MobileMenu, type MenuItem } from "./MobileMenu";
 
 /** Lo que recibe cada plantilla. `preview`: vista previa del panel (sin enlaces vivos a otras páginas). */
 export type TemplateProps = { view: WebsiteView; t: Translator; preview?: boolean };
@@ -168,8 +171,8 @@ export function FaqList({
   tx,
   className,
   itemClass = "border-t border-current/15",
-  qClass = "text-[14px] font-medium",
-  aClass = "pb-4 text-[13px] leading-relaxed opacity-75",
+  qClass = "text-[15px] font-medium",
+  aClass = "pb-4 text-[14px] leading-relaxed opacity-85",
 }: {
   items: { q: BiText; a: BiText }[];
   tx: (v: BiText) => string;
@@ -229,6 +232,62 @@ export function WebsiteContactForm({
         error: t("formError"),
         preview: t("formPreview"),
       }}
+    />
+  );
+}
+
+/**
+ * Logo del fotógrafo en el sitio: elige la versión según el fondo (la paleta o
+ * una foto) y lleva al inicio del estudio. En la vista previa no enlaza.
+ */
+export function WBrand({
+  view,
+  preview,
+  surface,
+  size = "header",
+  className,
+}: {
+  view: WebsiteView;
+  preview?: boolean;
+  surface?: BrandSurface;
+  size?: "header" | "footer" | "bio";
+  className?: string;
+}) {
+  const s = surface ?? (isDarkColor(view.palette.bg) ? "dark" : "light");
+  return (
+    <BrandMark
+      brand={{ name: view.studio.name, logoUrl: view.studio.logoUrl, logoDarkUrl: view.studio.logoDarkUrl }}
+      surface={s}
+      size={size}
+      href={preview ? null : `/${view.studio.slug}`}
+      className={className}
+    />
+  );
+}
+
+/** Menú del celular con las secciones visibles del sitio y el botón de reservar. */
+export function WMenu({
+  view,
+  t,
+  preview,
+  show,
+  className,
+}: TemplateProps & {
+  show: { about?: boolean; sessions?: boolean; portfolio?: boolean; contact?: boolean };
+  className?: string;
+}) {
+  const items: MenuItem[] = [];
+  if (show.about) items.push({ href: "#about", label: t("navAbout") });
+  if (show.sessions) items.push({ href: "#sessions", label: t("navSessions") });
+  if (show.portfolio) items.push({ href: "#portfolio", label: t("navPortfolio") });
+  if (show.contact) items.push({ href: "#contact", label: t("navContact") });
+  return (
+    <MobileMenu
+      items={items}
+      cta={{ href: siteLinks(view).sessions, label: t("book") }}
+      preview={preview}
+      labels={{ open: t("menuOpen"), close: t("menuClose") }}
+      className={className}
     />
   );
 }

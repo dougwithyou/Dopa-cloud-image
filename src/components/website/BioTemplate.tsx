@@ -1,5 +1,5 @@
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, Emph, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ContactIcon, Emph, FaqList, WBrand, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Enlace en bio": pensada para el enlace de Instagram. En el
@@ -12,7 +12,7 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
   const links = siteLinks(view);
   const name = tx(c.hero.title) || studio.name;
   const serif = "font-[family-name:var(--font-w-serif)]";
-  const caps = "text-[10px] font-medium uppercase tracking-[0.18em]";
+  const caps = "text-[12px] font-medium uppercase tracking-[0.14em]";
   const photos = portfolioPhotos(view, 6);
   const year = new Date().getFullYear();
 
@@ -22,9 +22,11 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
         {/* Panel 1: portada y sesiones */}
         <div className="overflow-hidden rounded-[22px] bg-[var(--w-bg)] shadow-[0_20px_60px_rgba(0,0,0,0.08)]">
           <div className="relative bg-[var(--w-surface)]">
-            <div className={`${caps} absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 border-b border-current/20 px-6 py-4 text-[var(--w-ink)]/70`}>
-              <span>{tx(c.hero.eyebrow) ? t("welcome") : studio.name}</span>
-              <LocaleSwitch />
+            <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 px-5 py-4">
+              <WBrand view={view} preview={preview} surface="photo" size="bio" />
+              <span className={`${caps} rounded-full bg-white/90 px-3.5 py-2 text-[12px] text-[#1e1f21] shadow-sm backdrop-blur`}>
+                <LocaleSwitch />
+              </span>
             </div>
             <WImg img={hero[0] ?? aboutImg} alt={plain(name)} eager className="aspect-[4/5] w-full" />
             <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[var(--w-surface)] via-[var(--w-surface)]/70 to-transparent" />
@@ -35,7 +37,7 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
               {tx(c.hero.eyebrow) ? <p className={`${caps} mt-3`}>{tx(c.hero.eyebrow)}</p> : null}
             </div>
           </div>
-          {tx(c.hero.lead) ? <p className="px-7 pt-6 text-center text-[13px] leading-relaxed text-[var(--w-muted)]">{tx(c.hero.lead)}</p> : null}
+          {tx(c.hero.lead) ? <p className="px-7 pt-6 text-center text-[15px] leading-relaxed text-[var(--w-ink)]">{tx(c.hero.lead)}</p> : null}
 
           <div id="sessions" className="space-y-3 p-5">
             {show.sessions
@@ -46,14 +48,14 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
                       key={s.slug}
                       href={links.landing(s.slug)}
                       preview={preview}
-                      className={`flex h-[108px] overflow-hidden rounded-xl border ${dark ? "flex-row-reverse border-transparent bg-[var(--w-dark)] text-[var(--w-on-dark)]" : "border-[var(--w-line)] bg-[var(--w-bg)]"}`}
+                      className={`flex min-h-[116px] overflow-hidden rounded-xl border ${dark ? "flex-row-reverse border-transparent bg-[var(--w-dark)] text-[var(--w-on-dark)]" : "border-[var(--w-line)] bg-[var(--w-bg)]"}`}
                     >
-                      <div className="flex min-w-0 flex-1 flex-col justify-center px-5">
-                        <h2 className={`${serif} truncate text-[26px] italic leading-tight`}>{s.title}</h2>
-                        <p className="mt-1 line-clamp-2 text-[10px] leading-snug opacity-75">{s.summary ?? (s.price ? t("from", { price: s.price }) : "")}</p>
-                        {s.summary && s.price ? <p className={`${caps} mt-1.5 text-[9px]`}>{t("from", { price: s.price })}</p> : null}
+                      <div className="flex min-w-0 flex-1 flex-col justify-center px-5 py-3">
+                        <h2 className={`${serif} line-clamp-2 text-[24px] italic leading-[1.1]`}>{s.title}</h2>
+                        <p className="mt-1 line-clamp-2 text-[13px] leading-snug">{s.summary ?? (s.price ? t("from", { price: s.price }) : "")}</p>
+                        {s.summary && s.price ? <p className={`${caps} mt-1.5`}>{t("from", { price: s.price })}</p> : null}
                       </div>
-                      <WImg img={s.image} alt="" className="h-full w-[38%] shrink-0" />
+                      <WImg img={s.image} alt="" className="min-h-full w-[38%] shrink-0 self-stretch" />
                     </WLink>
                   );
                 })
@@ -67,7 +69,7 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
                 </div>
                 <div className="flex flex-1 flex-col justify-center px-5">
                   <h2 className={`${serif} text-[26px] italic`}>{t("navPortfolio")}</h2>
-                  <p className="text-[10px] opacity-70">{t("seePortfolio")} →</p>
+                  <p className="text-[13px]">{t("seePortfolio")} →</p>
                 </div>
               </WLink>
             ) : null}
@@ -110,7 +112,7 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
                   {c.about.stats.map((s, i) => (
                     <div key={i}>
                       <div className={`${serif} text-[28px] leading-none`}>{s.value}</div>
-                      <div className={`${caps} mt-1 text-[9px] text-[var(--w-muted)]`}>{tx(s.label)}</div>
+                      <div className={`${caps} mt-1 text-[12px] text-[var(--w-muted)]`}>{tx(s.label)}</div>
                     </div>
                   ))}
                 </div>
@@ -141,7 +143,7 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
                 className="mt-6 border border-current/25"
                 itemClass="border-t border-current/25 px-5 first:border-t-0"
                 qClass="text-[13px] font-semibold"
-                aClass="pb-4 text-[11px] leading-relaxed opacity-80"
+                aClass="pb-4 text-[12px] leading-relaxed opacity-80"
               />
             </div>
           ) : null}
@@ -154,7 +156,7 @@ export function BioTemplate({ view, t, preview }: TemplateProps) {
             </div>
           ) : null}
 
-          <footer className={`${caps} flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-[var(--w-line)] px-6 py-5 text-[8px] text-[var(--w-muted)]`}>
+          <footer className={`${caps} flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-[var(--w-line)] px-6 py-5 text-[12px] text-[var(--w-muted)]`}>
             <span>
               © {year} {studio.name}
             </span>

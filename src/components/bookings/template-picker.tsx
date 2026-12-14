@@ -6,19 +6,47 @@ import { TEMPLATE_OPTIONS, templateOf, type TemplateOption } from "@/lib/landing
 import { themeToStyle } from "@/lib/landing/theme";
 import { templateFontClasses } from "@/lib/template-fonts";
 import { BrandMark, type BrandInfo } from "@/components/public/BrandMark";
-/** Captura real de una plantilla de página principal o bio-site. */
-export const websiteTemplateShot = (key: string, locale: string) => `/website-templates/${key}-${locale === "en" ? "en" : "es"}.jpg`;
+/**
+ * Vista en vivo de una plantilla del sitio con fotos de muestra y el logo del
+ * fotógrafo (nunca fotos de sus clientes), achicada al ancho de la tarjeta.
+ */
+function LiveSiteThumb({ template, name }: { template: string; name: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / 1280));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="pointer-events-none absolute inset-0">
+      {scale > 0 ? (
+        <iframe
+          title={name}
+          src={`/preview/website?sample=1&template=${template}`}
+          loading="lazy"
+          tabIndex={-1}
+          aria-hidden
+          className="origin-top-left border-0"
+          style={{ width: 1280, height: 1600, transform: `scale(${scale})` }}
+        />
+      ) : null}
+    </div>
+  );
+}
 
-/** Tarjeta de plantilla con su captura real (la misma para todos los tipos de página). */
+/** Tarjeta de plantilla del sitio con su vista en vivo (la misma para todos los tipos de página). */
 export function TemplateCard({
-  src,
+  template,
   name,
   desc,
   active,
   onClick,
   selectedLabel,
 }: {
-  src: string;
+  template: string;
   name: string;
   desc?: string;
   active: boolean;
@@ -34,8 +62,7 @@ export function TemplateCard({
       className={`group overflow-hidden rounded-2xl border bg-white text-left transition ${active ? "border-neutral-950 ring-2 ring-neutral-950" : "border-black/10 hover:border-black/30"}`}
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-neutral-100">
-        {/* eslint-disable-next-line @next/next/no-img-element -- captura estática de la plantilla */}
-        <img src={src} alt={name} loading="lazy" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.02]" />
+        <LiveSiteThumb template={template} name={name} />
         {active ? (
           <span className="absolute top-2.5 left-2.5 rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-semibold text-white">✓ {selectedLabel}</span>
         ) : null}

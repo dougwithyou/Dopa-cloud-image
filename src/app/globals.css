@@ -457,3 +457,22 @@ html:has(.bk-public) {
     animation: none;
   }
 }
+
+/* Sitio web: fuentes de Google por plantilla (las plantillas leen --font-w-*). */
+.wtpl {
+  --font-w-sans: var(--tf-inter), system-ui, sans-serif;
+  --font-w-mono: var(--tf-space-grotesk), system-ui, sans-serif;
+  --font-w-display: var(--tf-cormorant), Georgia, serif;
+  --font-w-serif: var(--tf-instrument-serif), Georgia, serif;
+  --font-w-text-serif: var(--tf-newsreader), Georgia, serif;
+  --font-w-heavy: var(--tf-bricolage), system-ui, sans-serif;
+}
+.wtpl-editorial :is(h1, h2, h3) { font-family: var(--tf-fraunces), Georgia, serif; font-weight: 500; letter-spacing: -0.02em; }
+.wtpl-documental :is(h1, h2, h3) { font-family: var(--tf-space-grotesk), system-ui, sans-serif; }
+.wtpl-retrato { --font-w-sans: var(--tf-montserrat), system-ui, sans-serif; --font-w-display: var(--tf-cormorant), Georgia, serif; }
+.wtpl-galeria { --font-w-sans: var(--tf-jost), system-ui, sans-serif; --font-w-text-serif: var(--tf-bodoni), Georgia, serif; }
+.wtpl-clasica { --font-w-sans: var(--tf-work-sans), system-ui, sans-serif; --font-w-text-serif: var(--tf-eb-garamond), Georgia, serif; }
+.wtpl-romantica { --font-w-sans: var(--tf-karla), system-ui, sans-serif; --font-w-serif: var(--tf-newsreader), Georgia, serif; }
+.wtpl-sol { --font-w-sans: var(--tf-nunito-sans), system-ui, sans-serif; --font-w-heavy: var(--tf-bricolage), system-ui, sans-serif; }
+.wtpl-bio { --font-w-sans: var(--tf-inter), system-ui, sans-serif; --font-w-serif: var(--tf-instrument-serif), Georgia, serif; }
+.wtpl-tarjetas { --font-w-sans: var(--tf-inter), system-ui, sans-serif; --font-w-serif: var(--tf-sora), system-ui, sans-serif; }

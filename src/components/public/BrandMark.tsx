@@ -18,8 +18,8 @@ const IMG: Record<"header" | "footer" | "bio", { plain: string; pill: string; na
 
 /**
  * Logo del fotógrafo para todas las plantillas públicas. En fondo claro usa el
- * principal; en fondo oscuro o sobre foto, el de fondo oscuro, o el principal
- * dentro de una pastilla blanca. Sin logo, el nombre del estudio en Inter
+ * principal; en fondo oscuro, el de fondo oscuro; sobre foto (o si falta el de
+ * fondo oscuro), el principal dentro de una pastilla blanca. Sin logo, el nombre del estudio en Inter
  * Tight, sin efectos. Tocarlo lleva al inicio del estudio.
  */
 export function BrandMark({
@@ -38,7 +38,12 @@ export function BrandMark({
 }) {
   const s = IMG[size];
   let inner: React.ReactNode;
-  if (surface !== "light" && brand.logoDarkUrl) {
+  // Sobre foto, la pastilla blanca con el logo principal se lee con cualquier foto;
+  // el logo para fondo oscuro queda para fondos oscuros lisos (o si no hay principal).
+  if (surface === "dark" && brand.logoDarkUrl) {
+    // eslint-disable-next-line @next/next/no-img-element -- logo subido por el fotógrafo
+    inner = <img src={brand.logoDarkUrl} alt={brand.name} className={cn("block w-auto object-contain", s.plain)} />;
+  } else if (surface === "photo" && brand.logoDarkUrl && !brand.logoUrl) {
     // eslint-disable-next-line @next/next/no-img-element -- logo subido por el fotógrafo
     inner = <img src={brand.logoDarkUrl} alt={brand.name} className={cn("block w-auto object-contain", s.plain)} />;
   } else if (brand.logoUrl && surface === "light") {

@@ -1,7 +1,6 @@
-import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import { pickBi } from "@/lib/website/content";
-import { ArrowDot, ContactIcon, Emph, WImg, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ArrowDot, ContactIcon, Emph, WBrand, WImg, WMenu, WLink, plain, portfolioPhotos, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Editorial": láminas redondeadas sobre un fondo de color, como una
@@ -25,7 +24,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
   const showTestimonials = c.testimonials.show && testimonials.length > 0;
   let n = 0;
   const num = () => String(++n).padStart(2, "0");
-  const pill = "inline-flex items-center rounded-full border border-current/25 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.12em]";
+  const pill = "inline-flex items-center rounded-full border border-current/25 px-3 py-1 text-[12px] font-medium uppercase tracking-[0.12em]";
   const slide = "mx-3 mb-3 overflow-hidden rounded-[22px] sm:mx-5 sm:mb-5 sm:rounded-[28px]";
   const stats = c.about.stats;
 
@@ -33,17 +32,18 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
     <div className="min-h-screen bg-[var(--w-surface)] pt-3 font-[family-name:var(--font-w-sans)] text-[var(--w-ink)] sm:pt-5">
       {/* Encabezado */}
       <header className={`${slide} flex items-center justify-between gap-3 bg-[var(--w-bg)] px-5 py-3.5 sm:px-7`}>
-        <StudioBrand brand={{ name: studio.name, logoUrl: studio.logoUrl }} size="sm" />
-        <nav className="flex items-center gap-1.5 text-[12px]">
+        <WBrand view={view} preview={preview} />
+        <nav className="flex items-center gap-1.5 text-[13px]">
           {showAbout ? <a href="#about" className="hidden rounded-full px-3 py-1.5 hover:bg-[var(--w-surface)] md:inline">{t("navAbout")}</a> : null}
           {showSessions ? <a href="#sessions" className="hidden rounded-full px-3 py-1.5 hover:bg-[var(--w-surface)] md:inline">{t("navSessions")}</a> : null}
           {showPortfolio ? <a href="#portfolio" className="hidden rounded-full px-3 py-1.5 hover:bg-[var(--w-surface)] md:inline">{t("navPortfolio")}</a> : null}
-          <span className="px-2 text-[11px] uppercase tracking-[0.12em] text-[var(--w-muted)]">
+          <span className="hidden px-2 text-[12px] uppercase tracking-[0.12em] text-[var(--w-ink)] md:inline">
             <LocaleSwitch />
           </span>
-          <WLink href={links.sessions} preview={preview} className="rounded-full bg-[var(--w-dark)] px-4 py-2 text-[12px] font-medium text-[var(--w-on-dark)]">
+          <WLink href={links.sessions} preview={preview} className="rounded-full bg-[var(--w-dark)] px-4 py-2.5 text-[13px] font-medium text-[var(--w-on-dark)]">
             {t("book")}
           </WLink>
+          <WMenu view={view} t={t} preview={preview} show={{ about: showAbout, sessions: showSessions, portfolio: showPortfolio, contact: c.contact.show }} className="-mr-2" />
         </nav>
       </header>
 
@@ -55,7 +55,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
         </div>
         <h1 className="mx-auto mt-8 max-w-[22ch] text-center text-[clamp(30px,5.2vw,64px)] font-medium leading-[1.04] tracking-[-0.03em] sm:mt-4">
           <Emph value={title} emClass="text-[var(--w-accent)]" />
-          {lead ? <span className="text-[var(--w-muted)] opacity-70"> {lead}</span> : null}
+          {lead ? <span className="text-[var(--w-muted)]"> {lead}</span> : null}
         </h1>
         <div className="mt-8 flex items-end justify-between gap-4">
           {hero[2] ? <WImg img={hero[2]} alt="" className="h-20 w-32 rounded-xl sm:h-28 sm:w-48" /> : <span />}
@@ -84,8 +84,8 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
             </h2>
           </div>
           <div className="flex flex-col justify-between gap-8">
-            <span className="text-right text-[clamp(90px,14vw,190px)] font-light leading-[0.8] tracking-[-0.06em] opacity-90">{num()}</span>
-            <p className="whitespace-pre-line text-right text-[14px] leading-relaxed opacity-80">{pickBi(loc, c.about.body)}</p>
+            <span className="text-right text-[clamp(90px,14vw,190px)] font-light leading-[0.8] tracking-[-0.06em]">{num()}</span>
+            <p className="whitespace-pre-line text-right text-[15px] leading-relaxed">{pickBi(loc, c.about.body)}</p>
           </div>
         </section>
       ) : null}
@@ -97,7 +97,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
             {stats[0] ? (
               <>
                 <span className="text-[clamp(32px,4vw,48px)] font-medium uppercase leading-none tracking-[-0.03em]">{stats[0].value}</span>
-                <span className="mt-2 text-[13px] opacity-75">{pickBi(loc, stats[0].label)}</span>
+                <span className="mt-2 text-[13px]">{pickBi(loc, stats[0].label)}</span>
               </>
             ) : (
               <span className="text-[clamp(26px,3vw,38px)] font-medium tracking-[-0.03em]">{studio.name}</span>
@@ -111,7 +111,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
               className={`flex min-h-[170px] flex-col justify-between rounded-2xl p-4 ${i === 0 ? "bg-[var(--w-surface)]" : "bg-[var(--w-muted)] text-[var(--w-bg)]"}`}
             >
               <span className="text-[30px] font-medium leading-none tracking-[-0.03em]">{s.value}</span>
-              <span className="text-[12px] leading-tight opacity-80">{pickBi(loc, s.label)}</span>
+              <span className="text-[13px] leading-tight">{pickBi(loc, s.label)}</span>
             </div>
           ))}
         </section>
@@ -123,7 +123,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
           <div className="flex items-center gap-2">
             <ArrowDot className="h-8 w-8 border-current/25" />
             <span className={pill}>{t("sessionsEyebrow")}</span>
-            <span className="ml-auto text-[11px] font-medium text-[var(--w-muted)]">{num()}</span>
+            <span className="ml-auto text-[12px] font-medium text-[var(--w-muted)]">{num()}</span>
           </div>
           <h2 className="mt-6 max-w-[18ch] text-[clamp(30px,4.5vw,52px)] font-medium leading-[1.02] tracking-[-0.03em]">
             {plain(pickBi(loc, c.sessions.heading) || t("sessionsHeading"))}
@@ -140,7 +140,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
                 <WImg img={s.image} alt={s.title} className="aspect-[4/3] w-full" />
                 <div className="flex flex-1 flex-col gap-2 p-5">
                   <h3 className="text-[22px] font-medium leading-tight tracking-[-0.02em]">{s.title}</h3>
-                  {s.summary ? <p className="line-clamp-3 text-[13px] leading-relaxed opacity-75">{s.summary}</p> : null}
+                  {s.summary ? <p className="line-clamp-3 text-[14px] leading-relaxed">{s.summary}</p> : null}
                   <div className="mt-auto flex items-center justify-between pt-3 text-[13px]">
                     <span className="font-medium">{s.price ? t("from", { price: s.price }) : ""}</span>
                     <ArrowDot dir="up" className="h-8 w-8 border-current/30 transition group-hover:rotate-45" />
@@ -191,7 +191,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
             {testimonials.map((q, i) => (
               <figure key={i} className={`rounded-2xl p-6 ${i === 1 ? "bg-[var(--w-dark)] text-[var(--w-on-dark)]" : "bg-[var(--w-surface)]"}`}>
                 <blockquote className="text-[15px] leading-relaxed">“{pickBi(loc, q.quote)}”</blockquote>
-                <figcaption className="mt-5 text-[11px] font-medium uppercase tracking-[0.14em] opacity-70">{q.name}</figcaption>
+                <figcaption className="mt-5 text-[12px] font-medium uppercase tracking-[0.14em]">{q.name}</figcaption>
               </figure>
             ))}
           </div>
@@ -205,7 +205,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
           <h2 className="mt-8 max-w-[16ch] text-[clamp(36px,6vw,76px)] font-medium leading-[0.98] tracking-[-0.035em]">
             {plain(pickBi(loc, c.contact.heading) || t("contactHeading"))}
           </h2>
-          <p className="mt-4 max-w-[50ch] text-[15px] opacity-75">{pickBi(loc, c.contact.body) || t("contactBody")}</p>
+          <p className="mt-4 max-w-[50ch] text-[15px]">{pickBi(loc, c.contact.body) || t("contactBody")}</p>
           <div className="mt-8 flex flex-wrap gap-2.5">
             <WLink href={links.sessions} preview={preview} className="rounded-full bg-[var(--w-on-dark)] px-5 py-3 text-[13px] font-medium text-[var(--w-dark)]">
               {t("bookSession")}
@@ -220,7 +220,7 @@ export function EditorialTemplate({ view, t, preview }: TemplateProps) {
         </section>
       ) : null}
 
-      <footer className="flex flex-wrap justify-between gap-3 px-6 pb-8 pt-3 text-[9px] font-medium uppercase tracking-[0.14em] text-[var(--w-muted)] sm:px-9">
+      <footer className="flex flex-wrap justify-between gap-3 px-6 pb-8 pt-3 text-[12px] font-medium uppercase tracking-[0.12em] text-[var(--w-ink)] sm:px-9">
         <span>
           © {year} {studio.name}. {t("rights")}
         </span>

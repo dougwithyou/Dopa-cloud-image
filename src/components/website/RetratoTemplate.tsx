@@ -1,13 +1,6 @@
-import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import { pickBi } from "@/lib/website/content";
-import { ContactIcon, WImg, WLink, plain, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
-
-/** Iniciales del estudio para el monograma (máximo 2 letras). */
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : parts[0]?.[1] ?? "")).toUpperCase();
-}
+import { ContactIcon, WBrand, WImg, WLink, WMenu, plain, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Retrato": foto a pantalla completa con el nombre en letra fina,
@@ -28,8 +21,7 @@ export function RetratoTemplate({ view, t, preview }: TemplateProps) {
   const showPortfolio = c.portfolio.show && sections.length > 0;
   const showTestimonials = c.testimonials.show && c.testimonials.items.length > 0;
   const display = "font-[family-name:var(--font-w-display)]";
-  const caps = "text-[11px] uppercase tracking-[0.14em]";
-  const mark = initials(studio.name);
+  const caps = "text-[12px] uppercase tracking-[0.14em]";
   const Heading = ({ children }: { children: React.ReactNode }) => (
     <div className="flex items-center gap-6">
       <h2 className={`${display} shrink-0 text-[clamp(24px,3vw,32px)] font-normal tracking-[0.02em]`}>{children}</h2>
@@ -43,32 +35,29 @@ export function RetratoTemplate({ view, t, preview }: TemplateProps) {
       {/* Portada */}
       <section className="relative flex min-h-[88svh] flex-col overflow-hidden bg-[var(--w-bg)]">
         {/* La foto ocupa la derecha (en el teléfono, todo el fondo) y se funde con el fondo donde va el título. */}
-        <WImg img={hero[0]} alt={title} eager className="absolute inset-0 h-full w-full md:left-[36%] md:w-[64%]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--w-bg)] via-[var(--w-bg)]/65 to-[var(--w-bg)]/25 md:hidden" />
-        <div className="absolute inset-y-0 left-[36%] hidden w-[26%] bg-gradient-to-r from-[var(--w-bg)] via-[var(--w-bg)]/50 to-transparent md:block" />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[var(--w-bg)]/80 to-transparent" />
-        <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 py-5 sm:px-12">
+        {/* En el teléfono la foto va debajo del encabezado y el título debajo de la foto (nunca encima). */}
+        <WImg img={hero[0]} alt={title} eager className="relative order-1 mx-5 h-[52svh] w-auto md:absolute md:inset-y-0 md:left-[40%] md:order-none md:mx-0 md:h-full md:w-[60%]" />
+        <div className="absolute inset-y-0 left-[40%] hidden w-[18%] bg-gradient-to-r from-[var(--w-bg)] via-[var(--w-bg)]/40 to-transparent md:block" />
+        <div className="absolute inset-x-0 top-0 hidden h-28 bg-gradient-to-b from-[var(--w-bg)]/80 to-transparent md:block" />
+        <header className="relative order-0 grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 py-5 sm:px-12">
           <nav className="flex gap-6">
             {showAbout ? <a href="#about" className={`${navLink} hidden sm:inline`}>{t("navAbout")}</a> : null}
             {showPortfolio ? <a href="#portfolio" className={`${navLink} hidden sm:inline`}>{t("navPortfolio")}</a> : null}
           </nav>
-          {studio.logoUrl ? (
-            <StudioBrand brand={{ name: studio.name, logoUrl: studio.logoUrl }} size="sm" />
-          ) : (
-            <span className={`${display} text-[22px] font-light tracking-[-0.04em] text-[var(--w-accent)]`}>{mark}</span>
-          )}
+          <WBrand view={view} preview={preview} />
           <nav className="flex items-center justify-end gap-6">
             {showSessions ? <a href="#sessions" className={`${navLink} hidden sm:inline`}>{t("navSessions")}</a> : null}
             <a href="#contact" className={`${navLink} hidden sm:inline`}>{t("navContact")}</a>
-            <span className={`${caps} text-[var(--w-muted)]`}>
+            <span className={`${caps} hidden text-[var(--w-ink)] md:inline`}>
               <LocaleSwitch />
             </span>
+            <WMenu view={view} t={t} preview={preview} show={{ about: showAbout, sessions: showSessions, portfolio: showPortfolio, contact: c.contact.show }} className="-mr-2" />
           </nav>
         </header>
-        <div className="relative flex flex-1 flex-col justify-end px-5 py-10 sm:px-12 md:justify-center">
-          <h1 className={`${display} max-w-[14ch] text-[clamp(40px,7vw,88px)] font-light leading-[1.02] tracking-[0.03em] text-[var(--w-accent)]`}>{title}</h1>
+        <div className="relative order-2 flex flex-1 flex-col justify-end px-5 py-10 sm:px-12 md:max-w-[40%] md:justify-center md:pr-6">
+          <h1 className={`${display} max-w-[14ch] text-[clamp(40px,5.4vw,80px)] font-light leading-[1.02] tracking-[0.03em] text-[var(--w-accent)]`}>{title}</h1>
           {eyebrow ? <p className="mt-4 text-[13px] uppercase tracking-[0.12em]">{eyebrow}</p> : null}
-          {lead ? <p className="mt-4 max-w-[44ch] text-[14px] leading-relaxed text-[var(--w-ink)]/80">{lead}</p> : null}
+          {lead ? <p className="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-[var(--w-ink)]">{lead}</p> : null}
           <WLink
             href={links.sessions}
             preview={preview}
@@ -78,9 +67,9 @@ export function RetratoTemplate({ view, t, preview }: TemplateProps) {
           </WLink>
         </div>
         {c.about.stats.length ? (
-          <div className="relative flex gap-10 px-5 pb-8 sm:px-12">
+          <div className="relative order-3 flex gap-10 px-5 pb-8 sm:px-12">
             {c.about.stats.map((s, i) => (
-              <div key={i} className={`${caps} text-[10px] leading-relaxed`}>
+              <div key={i} className={`${caps} text-[12px] leading-relaxed`}>
                 <div className="text-[12px]">{s.value}</div>
                 {pickBi(loc, s.label)}
               </div>
@@ -153,7 +142,7 @@ export function RetratoTemplate({ view, t, preview }: TemplateProps) {
                     {s.price ? <span className="mt-1">{s.price}</span> : null}
                   </div>
                 </div>
-                <dl className="px-4 pb-5 pt-3 text-[11px] uppercase tracking-[0.06em] text-[var(--w-muted)]">
+                <dl className="px-4 pb-5 pt-3 text-[12px] uppercase tracking-[0.06em] text-[var(--w-muted)]">
                   {s.people ? (
                     <div className="flex justify-between border-b border-[var(--w-line)] py-2.5">
                       <dt>{t("people")}</dt>
@@ -190,7 +179,7 @@ export function RetratoTemplate({ view, t, preview }: TemplateProps) {
             {c.testimonials.items.map((q, i) => (
               <figure key={i} className="border border-[var(--w-accent)]/50 px-6 py-8 text-center">
                 <figcaption className={`${caps} text-[13px]`}>{q.name}</figcaption>
-                <blockquote className="mt-4 text-[11px] uppercase leading-[1.8] tracking-[0.06em] text-[var(--w-muted)]">{pickBi(loc, q.quote)}</blockquote>
+                <blockquote className="mt-4 text-[12px] uppercase leading-[1.8] tracking-[0.06em] text-[var(--w-muted)]">{pickBi(loc, q.quote)}</blockquote>
               </figure>
             ))}
           </div>
@@ -215,9 +204,9 @@ export function RetratoTemplate({ view, t, preview }: TemplateProps) {
             <WebsiteContactForm view={view} t={t} preview={preview} />
           </div>
         ) : null}
-        <div className="grid gap-8 border-t border-[var(--w-line)] pt-8 text-[11px] uppercase tracking-[0.08em] text-[var(--w-muted)] sm:grid-cols-3">
+        <div className="grid gap-8 border-t border-[var(--w-line)] pt-8 text-[12px] uppercase tracking-[0.08em] text-[var(--w-muted)] sm:grid-cols-3">
           <div>
-            <span className={`${display} block text-[22px] normal-case tracking-[-0.04em] text-[var(--w-accent)]`}>{mark}</span>
+            <WBrand view={view} preview={preview} size="footer" />
             <span className="mt-2 block">{studio.name}</span>
           </div>
           <div className="flex flex-col gap-2">

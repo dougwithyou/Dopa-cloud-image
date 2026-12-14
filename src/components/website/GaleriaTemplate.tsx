@@ -1,6 +1,5 @@
-import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, FaqList, WImg, WLink, plain, filterSections, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ContactIcon, FaqList, WBrand, WImg, WLink, plain, filterSections, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 import { PortfolioFilter } from "./PortfolioFilter";
 
 /**
@@ -15,34 +14,39 @@ export function GaleriaTemplate({ view, t, preview }: TemplateProps) {
   const title = plain(tx(c.hero.title) || studio.name);
   const intro = plain(tx(c.about.heading));
   const body = tx(c.about.body);
-  const caps = "text-[10px] font-semibold uppercase tracking-[0.14em]";
+  const caps = "text-[12px] font-semibold uppercase tracking-[0.14em]";
   const serif = "font-[family-name:var(--font-w-text-serif)]";
   const year = new Date().getFullYear();
 
   return (
     <div className="min-h-screen bg-[var(--w-bg)] font-[family-name:var(--font-w-sans)] text-[var(--w-ink)]">
       <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-4 sm:px-8">
-        <details className="relative">
-          <summary className={`${caps} flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden`}>
+        <nav className={`${caps} hidden items-center gap-6 md:flex`}>
+          {show.about ? <a href="#about" className="hover:opacity-70">{t("navAbout")}</a> : null}
+          {show.portfolio ? <a href="#portfolio" className="hover:opacity-70">{t("navPortfolio")}</a> : null}
+          {show.sessions ? <a href="#sessions" className="hover:opacity-70">{t("navSessions")}</a> : null}
+          <a href="#contact" className="hover:opacity-70">{t("navContact")}</a>
+        </nav>
+        <details className="relative md:hidden">
+          <summary className={`${caps} -ml-2 flex min-h-11 cursor-pointer list-none items-center gap-2 px-2 [&::-webkit-details-marker]:hidden`}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
             {t("menu")}
           </summary>
-          <nav className={`${caps} absolute left-0 top-8 z-20 flex min-w-44 flex-col gap-3 border border-[var(--w-line)] bg-[var(--w-bg)] p-4 shadow-lg`}>
-            {show.about ? <a href="#about">{t("navAbout")}</a> : null}
-            {show.portfolio ? <a href="#portfolio">{t("navPortfolio")}</a> : null}
-            {show.sessions ? <a href="#sessions">{t("navSessions")}</a> : null}
-            <a href="#contact">{t("navContact")}</a>
+          <nav className={`${caps} absolute left-0 top-12 z-20 flex min-w-52 flex-col gap-1 border border-[var(--w-line)] bg-[var(--w-bg)] p-4 shadow-lg`}>
+            {show.about ? <a href="#about" className="py-2.5">{t("navAbout")}</a> : null}
+            {show.portfolio ? <a href="#portfolio" className="py-2.5">{t("navPortfolio")}</a> : null}
+            {show.sessions ? <a href="#sessions" className="py-2.5">{t("navSessions")}</a> : null}
+            <a href="#contact" className="py-2.5">{t("navContact")}</a>
+            <span className="border-t border-[var(--w-line)] pt-3 text-[var(--w-ink)]">
+              <LocaleSwitch />
+            </span>
           </nav>
         </details>
-        {studio.logoUrl ? (
-          <StudioBrand brand={{ name: studio.name, logoUrl: studio.logoUrl }} size="sm" />
-        ) : (
-          <span className="text-[20px] font-medium uppercase tracking-[0.28em]">{studio.name}</span>
-        )}
+        <WBrand view={view} preview={preview} />
         <div className="flex items-center justify-end gap-4">
-          <span className={`${caps} hidden text-[var(--w-muted)] sm:inline`}>
+          <span className={`${caps} hidden text-[var(--w-ink)] md:inline`}>
             <LocaleSwitch />
           </span>
           <WLink href={links.sessions} preview={preview} className={`${caps} border-b border-current pb-0.5`}>
@@ -73,10 +77,11 @@ export function GaleriaTemplate({ view, t, preview }: TemplateProps) {
             .join("")}@media (prefers-reduced-motion:reduce){[class*=wgal-]{animation:none!important}}`}</style>
         ) : null}
         <div className="absolute inset-0 bg-black/30" />
-        <div className="relative flex h-full flex-col items-center justify-center px-6 text-center text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.45),transparent_70%)]" />
+        <div className="relative flex h-full flex-col items-center justify-center px-6 text-center text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">
           {tx(c.hero.eyebrow) ? <p className="text-[12px] uppercase tracking-[0.6em]">{tx(c.hero.eyebrow)}</p> : null}
           <h1 className={`${serif} mt-5 max-w-[18ch] text-[clamp(34px,5.4vw,66px)] font-normal leading-[1.08]`}>{title}</h1>
-          {tx(c.hero.lead) ? <p className="mt-4 max-w-[52ch] text-[13px] opacity-90">{tx(c.hero.lead)}</p> : null}
+          {tx(c.hero.lead) ? <p className="mt-4 max-w-[52ch] text-[15px]">{tx(c.hero.lead)}</p> : null}
           {show.portfolio ? (
             <a href="#portfolio" className={`${caps} mt-8 border-b border-white pb-1`}>
               {t("explore")}
@@ -193,7 +198,7 @@ export function GaleriaTemplate({ view, t, preview }: TemplateProps) {
         </span>
         <div className="text-center">
           <div className="text-[18px] font-medium uppercase tracking-[0.28em]">{studio.name}</div>
-          <div className="mt-1 text-[11px] text-[var(--w-muted)]">
+          <div className="mt-1 text-[12px] text-[var(--w-muted)]">
             © {year} {studio.name}. {t("rights")}
           </div>
         </div>

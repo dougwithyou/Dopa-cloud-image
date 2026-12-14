@@ -1,6 +1,5 @@
-import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, FaqList, WImg, WLink, plain, portfolioPhotos, filterSections, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ContactIcon, FaqList, WBrand, WImg, WMenu, WLink, plain, portfolioPhotos, filterSections, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 import { PortfolioFilter } from "./PortfolioFilter";
 
 /**
@@ -14,8 +13,6 @@ export function ClasicaTemplate({ view, t, preview }: TemplateProps) {
   const links = siteLinks(view);
   const serif = "font-[family-name:var(--font-w-text-serif)]";
   const title = plain(tx(c.hero.title) || studio.name);
-  const sections = view.portfolio.filter((s) => s.photos.length);
-  const band = sections.length ? sections.map((s) => ({ key: s.id, label: s.title, href: links.portfolioSection(s.slug) })) : view.sessions.map((s) => ({ key: s.slug, label: s.title, href: links.landing(s.slug) }));
   const strip = [hero[1], hero[2], aboutImg].filter((v) => v != null);
   const extra = portfolioPhotos(view, 3).map((p) => ({ src: p.src, position: "50% 50%" }));
   const row = [...strip, ...extra].slice(0, 3);
@@ -27,10 +24,11 @@ export function ClasicaTemplate({ view, t, preview }: TemplateProps) {
       {/* Portada */}
       <section className="relative flex min-h-[86svh] flex-col overflow-hidden bg-[var(--w-surface)]">
         <WImg img={hero[0] ? { ...hero[0] } : null} alt={title} eager className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-x-0 top-0 h-[62%] bg-gradient-to-b from-[var(--w-bg)] via-[var(--w-bg)]/75 to-transparent" />
-        <header className="relative flex items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <StudioBrand brand={{ name: studio.name, logoUrl: studio.logoUrl }} size="sm" />
-          <nav className="hidden items-center gap-3 text-[12px] text-[var(--w-ink)]/80 md:flex">
+        {/* Sombra oscura (no un velo blanco) para leer el título sobre la foto. */}
+        <div className="absolute inset-x-0 top-0 h-[70%] bg-gradient-to-b from-black/65 via-black/35 to-transparent" />
+        <header className="relative flex items-center justify-between gap-4 px-5 py-4 text-white sm:px-8">
+          <WBrand view={view} preview={preview} surface="photo" />
+          <nav className="hidden items-center gap-3 text-[14px] md:flex">
             {show.about ? <a href="#about">{t("navAbout")}</a> : null}
             {show.portfolio ? (
               <>
@@ -45,33 +43,26 @@ export function ClasicaTemplate({ view, t, preview }: TemplateProps) {
               </>
             ) : null}
           </nav>
-          <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--w-muted)]">
-            <LocaleSwitch />
+          <span className="flex items-center gap-1">
+            <span className="hidden text-[12px] uppercase tracking-[0.1em] md:inline">
+              <LocaleSwitch />
+            </span>
+            <WMenu view={view} t={t} preview={preview} show={{ about: show.about, sessions: show.sessions, portfolio: show.portfolio, contact: show.contact }} className="-mr-2" />
           </span>
         </header>
-        <div className="relative mx-auto max-w-[760px] px-6 pt-10 text-center sm:pt-14">
-          <h1 className={`${serif} text-[clamp(30px,4.4vw,50px)] font-normal leading-[1.15]`}>{title}</h1>
-          {tx(c.hero.lead) ? <p className="mx-auto mt-4 max-w-[52ch] text-[14px] text-[var(--w-ink)]/70">{tx(c.hero.lead)}</p> : null}
+        <div className="relative mx-auto max-w-[760px] px-6 pt-10 text-center text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.4)] sm:pt-14">
+          <h1 className={`${serif} text-[clamp(32px,4.6vw,54px)] font-normal leading-[1.15]`}>{title}</h1>
+          {tx(c.hero.lead) ? <p className="mx-auto mt-4 max-w-[52ch] text-[16px]">{tx(c.hero.lead)}</p> : null}
           <WLink
             href={show.portfolio ? links.portfolio : links.sessions}
             preview={preview}
-            className="mt-7 inline-block border border-[var(--w-accent)] px-6 py-2.5 text-[13px] font-medium text-[var(--w-accent)] transition hover:bg-[var(--w-accent)] hover:text-[var(--w-on-accent)]"
+            className="mt-7 inline-flex min-h-11 items-center border border-white px-6 text-[14px] font-medium text-white [text-shadow:none] transition hover:bg-white hover:text-[var(--w-ink)]"
           >
             {show.portfolio ? t("seePortfolio") : t("bookSession")}
           </WLink>
         </div>
       </section>
 
-      {/* Franja con los tipos de fotografía */}
-      {band.length ? (
-        <nav className="flex flex-wrap justify-around gap-x-6 gap-y-2 bg-[var(--w-dark)] px-5 py-4 text-[14px] text-[var(--w-on-dark)]">
-          {band.slice(0, 5).map((b) => (
-            <WLink key={b.key} href={b.href} preview={preview} className="opacity-90 hover:opacity-100">
-              {b.label}
-            </WLink>
-          ))}
-        </nav>
-      ) : null}
 
       {/* Saludo */}
       {show.about ? (

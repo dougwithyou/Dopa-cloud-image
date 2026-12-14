@@ -1,6 +1,5 @@
-import { StudioBrand } from "@/components/studio-brand";
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
-import { ContactIcon, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ContactIcon, FaqList, WBrand, WImg, WLink, WMenu, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 /**
  * Plantilla "Sol": alegre y con fuerza. Foto junto a un bloque de color con
@@ -12,7 +11,7 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
   const { c, tx, hero, aboutImg, faq, testimonials, show } = siteData(view);
   const links = siteLinks(view);
   const heavy = "font-[family-name:var(--font-w-heavy)] font-black uppercase [font-stretch:78%]";
-  const small = "text-[10px] font-semibold uppercase tracking-[0.12em]";
+  const small = "text-[12px] font-semibold uppercase tracking-[0.12em]";
   const title = plain(tx(c.hero.title) || studio.name);
   const photos = portfolioPhotos(view, 9);
   const year = new Date().getFullYear();
@@ -24,17 +23,20 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
         <WImg img={hero[0] ?? null} alt={title} eager className="order-2 h-[56svh] w-full md:order-none md:h-full" />
         <div className="order-1 flex flex-col bg-[var(--w-surface)] px-6 py-5 sm:px-10 md:order-none">
           <header className="flex items-center justify-between gap-4">
-            <StudioBrand brand={{ name: studio.name, logoUrl: studio.logoUrl }} size="sm" />
-            <div className={`${small} flex items-center gap-5 text-[var(--w-accent)]`}>
-              <LocaleSwitch />
-              <WLink href={links.sessions} preview={preview} className="border-b-2 border-current">
-                {t("book")}
+            <WBrand view={view} preview={preview} />
+            <div className={`${small} flex items-center gap-3 text-[var(--w-ink)] md:gap-5`}>
+              <span className="hidden md:inline">
+                <LocaleSwitch />
+              </span>
+              <WLink href={links.sessions} preview={preview} className="inline-flex min-h-11 items-center">
+                <span className="border-b-2 border-current">{t("book")}</span>
               </WLink>
+              <WMenu view={view} t={t} preview={preview} show={{ about: show.about, sessions: show.sessions, portfolio: show.portfolio, contact: show.contact }} className="-mr-2" />
             </div>
           </header>
           <div className="flex flex-1 flex-col items-end justify-center py-12 text-right">
-            <h1 className={`${heavy} text-[clamp(44px,6.6vw,92px)] leading-[0.9] text-[var(--w-accent)]`}>{title}</h1>
-            {tx(c.hero.lead) ? <p className="mt-6 max-w-[40ch] text-[14px] text-[var(--w-ink)]/80">{tx(c.hero.lead)}</p> : null}
+            <h1 className={`${heavy} text-[clamp(44px,6.6vw,92px)] leading-[0.9] text-[var(--w-ink)]`}>{title}</h1>
+            {tx(c.hero.lead) ? <p className="mt-6 max-w-[40ch] text-[16px] text-[var(--w-ink)]">{tx(c.hero.lead)}</p> : null}
             <WLink
               href={show.portfolio ? links.portfolio : links.sessions}
               preview={preview}
@@ -52,7 +54,7 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
           <div className="grid gap-8 md:grid-cols-[1.4fr_1fr]">
             <div>
               {tx(c.hero.eyebrow) ? <p className="text-[12px] text-[var(--w-muted)]">{tx(c.hero.eyebrow)}</p> : null}
-              <h2 className={`${heavy} mt-2 text-[clamp(36px,5vw,64px)] leading-[0.92] text-[var(--w-dark)]`}>
+              <h2 className={`${heavy} mt-2 text-[clamp(36px,5vw,64px)] leading-[0.92] text-[var(--w-ink)]`}>
                 {plain(tx(c.portfolio.heading) || t("portfolioHeading"))}
               </h2>
             </div>
@@ -81,7 +83,7 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
       {show.about ? (
         <section id="about" className="relative grid md:grid-cols-2">
           <div className="relative order-2 bg-[var(--w-surface)] px-6 pb-14 pt-6 sm:px-10 md:order-1 md:pt-36">
-            <h2 className={`${heavy} relative z-10 text-[clamp(40px,6vw,84px)] leading-[0.9] text-[var(--w-accent)] md:absolute md:left-10 md:right-[-30%] md:top-10`}>
+            <h2 className={`${heavy} relative z-10 text-[clamp(40px,6vw,84px)] leading-[0.9] text-[var(--w-ink)] md:absolute md:left-10 md:right-[-30%] md:top-10`}>
               {plain(tx(c.about.heading) || t("aboutEyebrow"))}
             </h2>
             {tx(c.about.body) ? <p className="mt-6 max-w-[52ch] text-[14px] leading-relaxed md:mt-16">{tx(c.about.body)}</p> : null}
@@ -106,7 +108,7 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
       {/* Sesiones */}
       {show.sessions ? (
         <section id="sessions" className="mx-auto max-w-[1200px] px-5 py-20 sm:px-10">
-          <h2 className={`${heavy} text-[clamp(34px,4.6vw,58px)] leading-[0.92] text-[var(--w-accent)]`}>{plain(tx(c.sessions.heading) || t("sessionsHeading"))}</h2>
+          <h2 className={`${heavy} text-[clamp(34px,4.6vw,58px)] leading-[0.92] text-[var(--w-ink)]`}>{plain(tx(c.sessions.heading) || t("sessionsHeading"))}</h2>
           {tx(c.sessions.lead) ? <p className="mt-3 max-w-[56ch] text-[14px] text-[var(--w-muted)]">{tx(c.sessions.lead)}</p> : null}
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {view.sessions.slice(0, 6).map((s) => (
@@ -139,7 +141,7 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
 
       {show.faq ? (
         <section className="mx-auto max-w-[820px] px-6 pb-16">
-          <h2 className={`${heavy} text-[clamp(30px,4vw,48px)] leading-[0.92] text-[var(--w-accent)]`}>{plain(tx(c.faq.heading) || t("faqHeading"))}</h2>
+          <h2 className={`${heavy} text-[clamp(30px,4vw,48px)] leading-[0.92] text-[var(--w-ink)]`}>{plain(tx(c.faq.heading) || t("faqHeading"))}</h2>
           <FaqList items={faq} tx={tx} className="mt-6" itemClass="border-b-2 border-[var(--w-line)]" qClass="text-[15px] font-semibold" aClass="pb-4 text-[14px] leading-relaxed text-[var(--w-muted)]" />
         </section>
       ) : null}
@@ -149,7 +151,7 @@ export function SolTemplate({ view, t, preview }: TemplateProps) {
           <h2 className={`${heavy} mx-auto max-w-[14ch] text-[clamp(40px,7vw,96px)] leading-[0.9] text-[var(--w-dark)]`}>
             {plain(tx(c.contact.heading) || t("contactHeading"))}
           </h2>
-          <p className="mx-auto mt-5 max-w-[46ch] text-[14px] opacity-85">{tx(c.contact.body) || t("contactBody")}</p>
+          <p className="mx-auto mt-5 max-w-[46ch] text-[15px]">{tx(c.contact.body) || t("contactBody")}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <WLink href={links.sessions} preview={preview} className={`${small} bg-[var(--w-dark)] px-7 py-3.5 text-[var(--w-on-dark)]`}>
               {t("bookSession")}

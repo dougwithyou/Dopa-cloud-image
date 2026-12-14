@@ -1,6 +1,6 @@
 import { LocaleSwitch } from "@/components/public/landing/LocaleSwitch";
 import type { ResolvedImage } from "@/lib/website/server";
-import { ContactIcon, Emph, FaqList, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
+import { ContactIcon, Emph, FaqList, WBrand, WImg, WLink, plain, portfolioPhotos, siteData, siteLinks, type TemplateProps, WebsiteContactForm } from "./shared";
 
 function Chevron() {
   return (
@@ -19,7 +19,7 @@ function PhotoCard({ img, title, sub, href, preview, external }: { img: Resolved
       <div className="relative flex h-full items-center justify-between gap-3 px-5 text-[var(--w-on-dark)]">
         <div className="min-w-0">
           <h3 className="max-w-[12ch] font-[family-name:var(--font-w-serif)] text-[25px] leading-[1.05]">{title}</h3>
-          {sub ? <p className="mt-1 text-[11px] opacity-75">{sub}</p> : null}
+          {sub ? <p className="mt-1 text-[13px]">{sub}</p> : null}
         </div>
         <Chevron />
       </div>
@@ -51,7 +51,7 @@ export function TarjetasTemplate({ view, t, preview }: TemplateProps) {
   const links = siteLinks(view);
   const name = tx(c.hero.title) || studio.name;
   const serif = "font-[family-name:var(--font-w-serif)]";
-  const caps = "text-[9px] uppercase tracking-[0.14em]";
+  const caps = "text-[12px] uppercase tracking-[0.12em]";
   const photos = portfolioPhotos(view, 2);
   const chat = view.contacts.find((l) => l.kind === "whatsapp") ?? view.contacts.find((l) => l.kind === "instagram") ?? view.contacts[0];
   const year = new Date().getFullYear();
@@ -65,7 +65,10 @@ export function TarjetasTemplate({ view, t, preview }: TemplateProps) {
             <WImg img={hero[0] ?? aboutImg} alt={plain(name)} eager className="absolute inset-y-0 right-0 h-full w-[68%]" />
             <div className="absolute inset-y-0 left-[32%] w-[30%] bg-gradient-to-r from-[var(--w-bg)] to-transparent" />
             <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[var(--w-bg)] to-transparent" />
-            <div className="absolute right-5 top-5 rounded-full bg-[var(--w-bg)]/80 px-3 py-1 text-[10px] uppercase tracking-[0.12em] backdrop-blur">
+            <div className="absolute left-5 top-5 z-10">
+              <WBrand view={view} preview={preview} />
+            </div>
+            <div className="absolute right-5 top-5 rounded-full bg-[var(--w-bg)]/85 px-3.5 py-2 text-[12px] uppercase tracking-[0.12em] backdrop-blur">
               <LocaleSwitch />
             </div>
             <div className="relative flex h-full max-w-[62%] flex-col justify-center pl-6">
@@ -73,7 +76,7 @@ export function TarjetasTemplate({ view, t, preview }: TemplateProps) {
               <h1 className={`${serif} mt-2 text-[clamp(42px,10vw,56px)] leading-[0.95]`}>
                 <Emph value={name} emClass="text-[var(--w-accent)]" />
               </h1>
-              {tx(c.hero.lead) ? <p className="mt-4 max-w-[22ch] text-[13px] leading-snug text-[var(--w-muted)]">{tx(c.hero.lead)}</p> : null}
+              {tx(c.hero.lead) ? <p className="mt-4 max-w-[22ch] text-[14px] leading-snug text-[var(--w-muted)]">{tx(c.hero.lead)}</p> : null}
             </div>
           </div>
 
@@ -131,7 +134,7 @@ export function TarjetasTemplate({ view, t, preview }: TemplateProps) {
               {c.about.stats.map((s, i) => (
                 <div key={i} className="px-2">
                   <div className="text-[18px]">{s.value}</div>
-                  <div className={`${caps} mt-1 opacity-70`}>{tx(s.label)}</div>
+                  <div className={`${caps} mt-1 opacity-85`}>{tx(s.label)}</div>
                 </div>
               ))}
             </div>
@@ -140,7 +143,7 @@ export function TarjetasTemplate({ view, t, preview }: TemplateProps) {
           <footer id="contact" className="relative overflow-hidden bg-[var(--w-dark)] px-6 pb-7 pt-6 text-[var(--w-on-dark)]">
             {view.contacts.length ? (
               <>
-                <p className="text-[11px] opacity-70">{t("followMe")}</p>
+                <p className="text-[12px] opacity-85">{t("followMe")}</p>
                 <div className="mt-3 flex gap-2.5">
                   {view.contacts.map((l) => (
                     <a
@@ -158,10 +161,10 @@ export function TarjetasTemplate({ view, t, preview }: TemplateProps) {
               </>
             ) : null}
             <WebsiteContactForm view={view} t={t} preview={preview} compact tone="dark" />
-            <p className="mt-6 text-[10px] opacity-60">
+            <p className="mt-6 text-[12px] opacity-85">
               © {year} {studio.name} · {t("rights")}
             </p>
-            <p className="mt-1 flex gap-3 text-[10px] opacity-60">
+            <p className="mt-1 flex gap-3 text-[12px] opacity-85">
               <WLink href="/terminos" preview={preview}>{t("terms")}</WLink>
               <WLink href="/privacidad" preview={preview}>{t("privacy")}</WLink>
             </p>
