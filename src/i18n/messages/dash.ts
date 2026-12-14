@@ -20,6 +20,14 @@ export const dash = defineMessages(
         `Usas ${used} y el plan Gratis incluye ${limit}: las subidas están bloqueadas. El ${date} borraremos los archivos más antiguos que sobren.`,
       freeFix: "Ver opciones",
     },
+    install: {
+      title: "Instala Hi Dopa en tu teléfono",
+      body: "Ábrela desde la pantalla de inicio, a pantalla completa, como una app.",
+      ios: "En Safari, toca Compartir y después «Agregar a pantalla de inicio».",
+      cta: "Instalar",
+      dismiss: "Ahora no",
+      uploads: "Mientras subes videos grandes, deja la app abierta: si sales de ella, la subida puede detenerse.",
+    },
     nav: {
       label: "Menú principal",
       sections: {
@@ -111,6 +119,14 @@ export const dash = defineMessages(
       freeOver: (used: string, limit: string, date: string) =>
         `You're using ${used} and the Free plan includes ${limit}: uploads are blocked. On ${date} we'll delete the oldest files over the limit.`,
       freeFix: "See options",
+    },
+    install: {
+      title: "Install Hi Dopa on your phone",
+      body: "Open it from your home screen, full screen, like an app.",
+      ios: "In Safari, tap Share, then “Add to Home Screen”.",
+      cta: "Install",
+      dismiss: "Not now",
+      uploads: "While big videos upload, keep the app open: if you leave it, the upload may stop.",
     },
     nav: {
       label: "Main menu",

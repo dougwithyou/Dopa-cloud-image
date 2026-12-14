@@ -11,6 +11,9 @@ export const PLATFORM_ICONS: Metadata["icons"] = { icon: "/icon.svg", apple: "/a
 export const platformMetadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   icons: PLATFORM_ICONS,
+  // App instalable (PWA): solo en las páginas de la plataforma.
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Hi Dopa", statusBarStyle: "default" },
 };
 
 /**

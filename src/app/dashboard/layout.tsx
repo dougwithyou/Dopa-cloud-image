@@ -4,6 +4,7 @@ import { requireCreator } from "@/lib/auth";
 import { Logo } from "@/components/logo";
 import { DashboardNav, SectionTabs } from "@/components/dashboard/dashboard-nav";
 import { SubscriptionBanner } from "@/components/subscription-banner";
+import { InstallApp } from "@/components/dashboard/install-app";
 import { ChartIcon, LogOutIcon } from "@/components/icons";
 import { LanguageSwitch } from "@/components/language-switch";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -62,6 +63,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </Link>
           </div>
         </header>
+        <InstallApp />
         <main className="mx-auto max-w-6xl px-4 pt-6 pb-[var(--nav-space)] sm:pt-8 lg:pb-16">
           <SectionTabs isAdmin={isAdmin} />
           {children}
