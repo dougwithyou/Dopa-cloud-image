@@ -4,10 +4,12 @@ import { APP_NAME } from "@/lib/env";
 /**
  * Manifiesto de la app instalable (PWA): con él, hidopacloud.com se agrega a la
  * pantalla de inicio desde Safari o Chrome y abre a pantalla completa en el
- * panel. Solo lo enlazan las páginas de la plataforma (`platformMetadata`): lo
- * que ve el cliente final del fotógrafo no se instala con la marca Hi Dopa.
+ * panel. Va en una ruta propia (no en app/manifest.ts, que Next enlaza en todas
+ * las páginas): solo lo enlazan las páginas de la plataforma
+ * (`platformMetadata`), y lo que ve el cliente final del fotógrafo no se
+ * instala con la marca Hi Dopa.
  */
-export default function manifest(): MetadataRoute.Manifest {
+export function appManifest(): MetadataRoute.Manifest {
   return {
     id: "/dashboard",
     name: APP_NAME,

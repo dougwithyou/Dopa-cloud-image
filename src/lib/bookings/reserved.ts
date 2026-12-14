@@ -5,5 +5,5 @@ export const RESERVED_STUDIO_SLUGS = new Set([
   "terminos", "privacidad", "terms", "privacy", "legal",
   "unete", "embajadores", "join", "ambassadors", "waitlist", "r", "lista", "referidos",
   "admin", "app", "www", "static", "public", "favicon", "robots", "sitemap",
-  "offline", "icons", "sw.js", "manifest.webmanifest",
+  "offline", "icons", "sw.js", "app.webmanifest",
 ]);
