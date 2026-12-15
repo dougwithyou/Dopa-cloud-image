@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
  * Estado de una subida en curso, para reanudarla: el plan de partes y las
  * partes que R2 ya recibió. 404/409 si la subida ya no existe.
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ assetId: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ assetId: string }> }) {
   const { assetId } = await params;
-  const loaded = await loadPendingAsset(assetId);
+  const loaded = await loadPendingAsset(req, assetId);
   if (!loaded.ok) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
   const { asset } = loaded;
   const plan = partPlan(asset.size_bytes);
@@ -30,9 +30,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ assetId
 }
 
 /** Aborta una subida en curso y libera el espacio reservado. */
-export async function DELETE(_req: Request, { params }: { params: Promise<{ assetId: string }> }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ assetId: string }> }) {
   const { assetId } = await params;
-  const loaded = await loadPendingAsset(assetId);
+  const loaded = await loadPendingAsset(req, assetId);
   if (!loaded.ok) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
 
   await abortMultipartUpload(loaded.asset.r2_key, loaded.asset.r2_upload_id);

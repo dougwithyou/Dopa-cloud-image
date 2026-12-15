@@ -9,6 +9,8 @@ import { getI18n } from "@/i18n/server";
 import { RESERVED_SUBDOMAINS } from "@/lib/domains/host";
 import { connectCustomDomain, getCustomDomain, refreshCustomDomain, removeCustomDomain } from "@/lib/domains/custom";
 import type { CreatorDomainRow } from "@/types/database";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { MAX_ACTIVE_UPLOAD_TOKENS, newUploadToken } from "@/lib/upload-token";
 
 export type BrandState = { error?: string; message?: string } | null;
 
@@ -96,4 +98,49 @@ export async function removeDomain(): Promise<DomainState> {
   revalidatePath("/dashboard/brand");
   if (res.error) return { domain: toView(await getCustomDomain(ctx.creator.id)), error: d.errors[res.error] };
   return { domain: null, message: d.removed };
+}
+
+// ---------------------------------------------------------------------------
+// Tokens personales de subida
+// ---------------------------------------------------------------------------
+
+export type UploadTokenState = { error?: string; message?: string; token?: string } | null;
+
+/** Crea un token. El valor en claro se devuelve una sola vez; en la base solo queda su hash. */
+export async function createUploadToken(_prev: UploadTokenState, formData: FormData): Promise<UploadTokenState> {
+  const ctx = await getCreatorContext();
+  if (!ctx) redirect("/login");
+  const m = (await getI18n()).t;
+  const parsed = z.string().trim().min(1).max(60).safeParse(formData.get("name"));
+  if (!parsed.success) return { error: m.errors.invalidData };
+
+  const admin = createAdminClient();
+  const { count } = await admin
+    .from("creator_upload_tokens")
+    .select("id", { count: "exact", head: true })
+    .eq("creator_id", ctx.creator.id)
+    .is("revoked_at", null);
+  if ((count ?? 0) >= MAX_ACTIVE_UPLOAD_TOKENS) return { error: m.account.uploadTokens.limit(MAX_ACTIVE_UPLOAD_TOKENS) };
+
+  const { token, hash, prefix } = newUploadToken();
+  const { error } = await admin
+    .from("creator_upload_tokens")
+    .insert({ creator_id: ctx.creator.id, name: parsed.data, token_prefix: prefix, token_hash: hash });
+  if (error) return { error: m.account.uploadTokens.failed };
+  revalidatePath("/dashboard/brand");
+  return { message: m.account.uploadTokens.created, token };
+}
+
+export async function revokeUploadToken(formData: FormData): Promise<void> {
+  const ctx = await getCreatorContext();
+  if (!ctx) redirect("/login");
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return;
+  await createAdminClient()
+    .from("creator_upload_tokens")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("id", id.data)
+    .eq("creator_id", ctx.creator.id)
+    .is("revoked_at", null);
+  revalidatePath("/dashboard/brand");
 }

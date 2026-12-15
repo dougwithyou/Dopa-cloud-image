@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getI18n } from "@/i18n/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { getCreatorContext } from "@/lib/auth";
+import { getUploadContext } from "@/lib/upload-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildAssetKey, createMultipartUpload } from "@/lib/r2";
 import { partPlan, validateUpload, type UploadValidation } from "@/lib/upload-rules";
@@ -41,7 +41,7 @@ const Body = z.object({
  */
 export async function POST(req: NextRequest) {
   const a = (await getI18n()).t.api;
-  const ctx = await getCreatorContext();
+  const ctx = await getUploadContext(req);
   if (!ctx) return NextResponse.json({ error: a.notAuthenticated }, { status: 401 });
   const { supabase, creator } = ctx;
 

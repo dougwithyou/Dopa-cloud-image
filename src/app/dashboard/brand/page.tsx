@@ -8,6 +8,7 @@ import { appUrl } from "@/lib/env";
 import { DomainCard } from "@/components/domain-card";
 import { limitsFor } from "@/lib/plans";
 import { customDomainsConfigured } from "@/lib/domains/custom";
+import { UploadTokensCard } from "@/components/upload-tokens-card";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -17,6 +18,12 @@ export async function generateMetadata() {
 export default async function BrandPage() {
   const { creator, supabase } = await requireCreator();
   const b = (await getI18n()).t.account.brand;
+  const { data: tokens } = await supabase
+    .from("creator_upload_tokens")
+    .select("id, name, token_prefix, created_at, last_used_at")
+    .eq("creator_id", creator.id)
+    .is("revoked_at", null)
+    .order("created_at", { ascending: false });
   const { data: domain } = await supabase.from("creator_domains").select("domain, status, dns").eq("creator_id", creator.id).maybeSingle();
 
   return (
@@ -53,6 +60,8 @@ export default async function BrandPage() {
         initialLight={creator.brand_logo_url}
         initialDark={creator.brand_logo_dark_url}
       />
+
+      <UploadTokensCard tokens={tokens ?? []} />
     </div>
   );
 }

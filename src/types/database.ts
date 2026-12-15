@@ -18,6 +18,18 @@ export type CreatorDomainRow = {
   created_at: string;
 };
 
+/** Token personal de subida (solo se guarda su hash). */
+export type UploadTokenRow = {
+  id: string;
+  creator_id: string;
+  name: string;
+  token_prefix: string;
+  token_hash: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
 /** Carpeta del portafolio del estudio (Bodas, Familia…). */
 export type PortfolioSectionRow = {
   id: string;
@@ -992,6 +1004,7 @@ export type Database = {
         Update: Partial<CreatorDomainRow>;
         Relationships: [];
       };
+      creator_upload_tokens: SimpleTable<UploadTokenRow, "id" | "created_at" | "last_used_at" | "revoked_at">;
       portfolio_sections: SimpleTable<PortfolioSectionRow, "id" | "position" | "visible" | "created_at" | "updated_at">;
       portfolio_items: SimpleTable<PortfolioItemRow, "id" | "source_asset_id" | "position" | "created_at">;
       studio_websites: SimpleTable<StudioWebsiteRow, "kind" | "template" | "palette" | "content" | "published" | "published_at" | "created_at" | "updated_at">;

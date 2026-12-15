@@ -1133,5 +1133,24 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   check("Créditos de IA: se acepta website_copy", (await fails(`insert into public.ai_usage (creator_id, feature) values ('${cA}', 'website_copy')`)) === null);
 }
 
+// Tokens personales de subida: solo el servidor los crea; el creador ve los suyos sin el hash.
+{
+  const h = "a".repeat(64);
+  await db.exec(`insert into public.creator_upload_tokens (creator_id, name, token_prefix, token_hash) values ('${cA}', 'Reels', 'dpu_abcd', '${h}')`);
+  await as(U.creatorA, async () => {
+    const mine = await db.query(`select name, token_prefix from public.creator_upload_tokens`);
+    check("Tokens de subida: el creador ve los suyos", mine.rows.length === 1 && mine.rows[0].name === "Reels");
+    check("Tokens de subida: no lee el hash", /permission denied/.test(await fails(`select token_hash from public.creator_upload_tokens`)));
+    check("Tokens de subida: no los crea desde el cliente", /permission denied/.test(await fails(`insert into public.creator_upload_tokens (creator_id, name, token_prefix, token_hash) values ('${cA}', 'x', 'dpu_', '${"b".repeat(64)}')`)));
+    check("Tokens de subida: no los revoca desde el cliente", /permission denied/.test(await fails(`update public.creator_upload_tokens set revoked_at = now()`)));
+  });
+  await as(U.creatorB, async () => {
+    check("Tokens de subida: otro creador no los ve", (await db.query(`select id from public.creator_upload_tokens`)).rows.length === 0);
+  });
+  await db.exec(`set role anon;`);
+  check("Tokens de subida: anon no lee", /permission denied/.test(await fails(`select id from public.creator_upload_tokens`)));
+  await db.exec(`reset role;`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

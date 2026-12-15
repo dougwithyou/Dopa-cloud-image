@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ass
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: a.invalidRequest }, { status: 400 });
 
-  const loaded = await loadPendingAsset(assetId);
+  const loaded = await loadPendingAsset(req, assetId);
   if (!loaded.ok) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
   const { asset } = loaded;
 
