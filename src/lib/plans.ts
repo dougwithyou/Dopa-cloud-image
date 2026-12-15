@@ -118,7 +118,7 @@ export const PLANS: Record<PlanId, Plan> = {
     legacyLookupKeys: ["hidopa_medium_monthly_v1"],
     promoCouponId: "hidopa_promo_medium_v1",
     stripeProductId: "hidopa_cloud_medium",
-    storeFeePercent: 10,
+    storeFeePercent: 0,
     aiCreditsMonthly: 50,
     smsReminders: true,
     poweredBy: false,
