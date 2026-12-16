@@ -5,7 +5,7 @@ import { ANNUAL_MONTHS_CHARGED, PLANS, PLAN_IDS, type Plan, type PlanId } from "
 /** Fundadores (entran desde la lista de espera): prueba más larga. */
 export const FOUNDER_TRIAL_DAYS = 60;
 /** Quien llega con el enlace de otro fotógrafo. */
-export const REFERRED_TRIAL_DAYS = 45;
+export const REFERRED_TRIAL_DAYS = 30;
 /** Cada persona que alguien suma a la lista lo adelanta estos días. */
 export const WAITLIST_BOOST_DAYS = 3;
 /** Meses de cada referido que generan comisión al embajador. */

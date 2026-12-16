@@ -99,7 +99,7 @@ export const growth = defineMessages(
           perks: [
             "Plan Pro gratis mientras participes.",
             "20 % de lo que paguen tus referidos durante sus primeros 12 meses.",
-            "Código propio: quien llega con él entra sin lista de espera y tiene 45 días gratis.",
+            "Código propio: quien llega con él entra sin lista de espera y tiene 30 días gratis.",
             "Acceso anticipado a funciones nuevas.",
           ],
         },
@@ -173,7 +173,7 @@ export const growth = defineMessages(
     },
     signup: {
       invited: (email: string) => `Invitación de fundador para ${email}.`,
-      referred: (code: string) => `Llegas con el código ${code}: tienes 45 días gratis.`,
+      referred: (code: string) => `Llegas con el código ${code}: tienes 30 días gratis.`,
     },
     referrals: {
       meta: "Referidos",
@@ -182,7 +182,7 @@ export const growth = defineMessages(
       lead: (days: number) =>
         `Comparte tu enlace. Quien llega con él tiene ${days} días gratis y, cuando termine su prueba y pague su primer mes, tú ganas un mes gratis.`,
       leadAmbassador: (percent: number, months: number) =>
-        `Comparte tu enlace o tu código. Quien llega con él entra sin lista de espera y tiene 45 días gratis; tú ganas el ${percent} % de lo que pague durante sus primeros ${months} meses.`,
+        `Comparte tu enlace o tu código. Quien llega con él entra sin lista de espera y tiene 30 días gratis; tú ganas el ${percent} % de lo que pague durante sus primeros ${months} meses.`,
       linkTitle: "Tu enlace",
       code: "Tu código",
       copy: "Copiar",
@@ -390,7 +390,7 @@ export const growth = defineMessages(
           perks: [
             "Free Pro plan while you take part.",
             "20% of what your referrals pay during their first 12 months.",
-            "Your own code: people who use it skip the waitlist and get 45 free days.",
+            "Your own code: people who use it skip the waitlist and get 30 free days.",
             "Early access to new features.",
           ],
         },
@@ -464,7 +464,7 @@ export const growth = defineMessages(
     },
     signup: {
       invited: (email: string) => `Founder invitation for ${email}.`,
-      referred: (code: string) => `You're joining with code ${code}: you get 45 free days.`,
+      referred: (code: string) => `You're joining with code ${code}: you get 30 free days.`,
     },
     referrals: {
       meta: "Referrals",
@@ -473,7 +473,7 @@ export const growth = defineMessages(
       lead: (days: number) =>
         `Share your link. People who join with it get ${days} free days and, once their trial ends and they pay their first month, you earn a free month.`,
       leadAmbassador: (percent: number, months: number) =>
-        `Share your link or code. People who join with it skip the waitlist and get 45 free days; you earn ${percent}% of what they pay during their first ${months} months.`,
+        `Share your link or code. People who join with it skip the waitlist and get 30 free days; you earn ${percent}% of what they pay during their first ${months} months.`,
       linkTitle: "Your link",
       code: "Your code",
       copy: "Copy",

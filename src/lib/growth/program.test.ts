@@ -13,9 +13,9 @@ import {
 } from "./program.ts";
 import { PLANS } from "../plans.ts";
 
-test("Prueba gratis: fundador 60, referido 45, normal la base", () => {
+test("Prueba gratis: fundador 60, referido 30 como todos, normal la base", () => {
   assert.equal(trialDaysFor({ founder: true, referred: true }, 30), 60);
-  assert.equal(trialDaysFor({ founder: false, referred: true }, 30), 45);
+  assert.equal(trialDaysFor({ founder: false, referred: true }, 30), 30);
   assert.equal(trialDaysFor({ founder: false, referred: false }, 30), 30);
 });
 

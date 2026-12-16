@@ -42,7 +42,7 @@ function compCovers(creator: CreatorRow, plan: PlanId): boolean {
 
 /**
  * Checkout de suscripción con prueba gratis y tarjeta obligatoria (30 días;
- * 60 para fundadores y 45 si llegó con el enlace de otro fotógrafo). Si el
+ * también si llegó con el enlace de otro fotógrafo; 60 para fundadores). Si el
  * creador ya tuvo una suscripción (p. ej. canceló y vuelve), no se vuelve a
  * regalar la prueba. Fundadores: precio de lanzamiento para siempre.
  * Embajadores activos: el plan gratis mientras participen.
