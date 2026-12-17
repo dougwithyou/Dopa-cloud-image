@@ -1,8 +1,9 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession, homePathFor } from "@/lib/auth";
 import { APP_NAME } from "@/lib/env";
-import { dashFont } from "@/lib/fonts";
+import { dashFont, headlineFont } from "@/lib/fonts";
 import { FREE_GRACE_DAYS, PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatAnnualMonthly, formatAnnualPrice, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
 import { BillingIntervalToggle } from "@/components/billing-interval-toggle";
 import { Folder, type FolderColor } from "@/components/dashboard/folder";
@@ -132,6 +133,25 @@ function PrintVisual({ kind }: { kind: number }) {
   );
 }
 
+/** Segunda línea del titular: cada palabra cambia de ancho y grosor por turnos; el punto final en azul. */
+function HeadlineMoving({ text }: { text: string }) {
+  const dot = text.endsWith(".");
+  const words = (dot ? text.slice(0, -1) : text).split(" ");
+  return (
+    <span className="home-headline-moving">
+      {words.map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 ? " " : null}
+          <span className="home-headline-word">
+            {word}
+            {dot && i === words.length - 1 ? <span className="home-headline-dot">.</span> : null}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 /** Pequeño cuadrado de color en una esquina, como acento. */
 function Accent({ className }: { className: string }) {
   return <span className={`absolute h-3.5 w-3.5 rounded-[4px] ${className}`} aria-hidden />;
@@ -196,7 +216,7 @@ export default async function Home() {
   };
 
   return (
-    <div className={`dash ${dashFont.variable} min-h-dvh overflow-x-clip`}>
+    <div className={`dash ${dashFont.variable} ${headlineFont.variable} min-h-dvh overflow-x-clip`}>
       {/* Navegación flotante */}
       <header className="sticky top-0 z-30 border-b border-black/5 bg-dash-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-dash-bg/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
@@ -238,10 +258,9 @@ export default async function Home() {
             <span className="home-grad-border inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold sm:text-sm">
               <SparklesIcon className="h-4 w-4 text-dash-yellow" /> {L.hero.badge}
             </span>
-            <h1 className="mt-6 text-[2.85rem] leading-[0.98] font-semibold tracking-[-0.045em] sm:text-7xl lg:text-[5.5rem]">
-              {L.hero.titleA}
-              <br />
-              <span className="home-grad-text">{L.hero.titleB}</span>
+            <h1 className="home-headline mt-6 text-[min(2.85rem,11.2vw)] sm:text-7xl lg:text-[5.5rem]">
+              <span className="home-headline-still">{L.hero.titleA}</span>
+              <HeadlineMoving text={L.hero.titleB} />
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-lg text-white/70">{L.hero.lead}</p>
             <form action={signupHref} method="get" className="home-grad-border mx-auto mt-8 flex max-w-md items-center gap-2 rounded-full p-1.5">

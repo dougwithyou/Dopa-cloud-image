@@ -311,11 +311,59 @@ html:has(.bk-public) {
 .home-grad-blue {
   background-image: linear-gradient(100deg, var(--color-dash-blue-soft), var(--color-dash-blue));
 }
-.home-grad-text {
-  background-image: linear-gradient(95deg, var(--color-dash-yellow) 10%, var(--color-dash-yellow-soft) 45%, var(--color-dash-blue-soft) 58%, var(--color-dash-blue) 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/*
+ * Titular de la portada (antes con degradado): Roboto Flex. La primera línea,
+ * blanca y quieta; la segunda, amarilla, y cada palabra cambia de ancho y
+ * grosor por turnos (con un poco más de espacio en lo grueso para que las
+ * letras no se toquen). El punto final, azul.
+ */
+.home-headline {
+  font-family: var(--font-headline), var(--font-dash), sans-serif;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+}
+.home-headline-still {
+  display: block;
+  color: #f4f4f6;
+  font-variation-settings: "wdth" 75, "wght" 720, "opsz" 144;
+}
+.home-headline-moving {
+  display: block;
+}
+.home-headline-word {
+  display: inline-block;
+  color: #f6c143;
+  font-variation-settings: "wdth" 125, "wght" 300, "opsz" 144;
+  animation: home-headline-breathe 4.5s ease-in-out infinite;
+}
+.home-headline-word:nth-of-type(2) {
+  animation-delay: -1.5s;
+}
+.home-headline-word:nth-of-type(3) {
+  animation-delay: -3s;
+}
+.home-headline-word:nth-of-type(4) {
+  animation-delay: -0.75s;
+}
+.home-headline-dot {
+  color: #55aef0;
+}
+@keyframes home-headline-breathe {
+  0%,
+  100% {
+    font-variation-settings: "wdth" 125, "wght" 300, "opsz" 144;
+    letter-spacing: 0;
+  }
+  50% {
+    font-variation-settings: "wdth" 70, "wght" 720, "opsz" 144;
+    letter-spacing: 0.02em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-headline-word {
+    animation: none;
+  }
 }
 /* Borde con degradado (píldora del correo en la portada). */
 .home-grad-border {
