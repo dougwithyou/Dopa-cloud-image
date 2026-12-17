@@ -7,37 +7,86 @@ import { themeToStyle } from "@/lib/landing/theme";
 import { templateFontClasses } from "@/lib/template-fonts";
 import { BrandMark, type BrandInfo } from "@/components/public/BrandMark";
 /**
- * Vista en vivo de una plantilla del sitio con fotos de muestra y el logo del
- * fotógrafo (nunca fotos de sus clientes), achicada al ancho de la tarjeta.
+ * Captura fija de una plantilla del sitio con fotos y textos de muestra. Antes
+ * cada tarjeta cargaba el sitio completo en un iframe de 1280 px: nueve a la
+ * vez agotaban la memoria del iPhone y la pestaña se cerraba. La vista con el
+ * logo del fotógrafo es una sola (SampleSitePreview).
  */
-function LiveSiteThumb({ template, name }: { template: string; name: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / 1280));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+function SiteThumb({ template, name }: { template: string; name: string }) {
+  const { locale } = useI18n();
   return (
-    <div ref={ref} className="pointer-events-none absolute inset-0">
-      {scale > 0 ? (
-        <iframe
-          title={name}
-          src={`/preview/website?sample=1&template=${template}`}
-          loading="lazy"
-          tabIndex={-1}
-          aria-hidden
-          className="origin-top-left border-0"
-          style={{ width: 1280, height: 1600, transform: `scale(${scale})` }}
-        />
-      ) : null}
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/website-templates/${template}-${locale === "es" ? "es" : "en"}.webp`}
+      alt={name}
+      width={480}
+      height={600}
+      loading="lazy"
+      decoding="async"
+      className="absolute inset-0 h-full w-full object-cover object-top"
+    />
   );
 }
 
-/** Tarjeta de plantilla del sitio con su vista en vivo (la misma para todos los tipos de página). */
+/** Vista previa en vivo de la plantilla elegida, con fotos de muestra y el logo del fotógrafo. */
+export function SampleSitePreview({ template }: { template: string }) {
+  const t = useI18n().t.bookings.website;
+  const [device, setDevice] = useState<"desktop" | "phone">("phone");
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (el.clientWidth >= 900) setDevice("desktop");
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    setWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  const src = `/preview/website?sample=1&template=${encodeURIComponent(template)}`;
+  const frameW = device === "desktop" ? 1280 : 390;
+  const frameH = device === "desktop" ? 800 : 780;
+  const scale = width ? Math.min(1, width / frameW) : 0;
+  return (
+    <section className="space-y-3 rounded-2xl border border-black/10 bg-neutral-50 p-3 sm:p-4" aria-label={t.previewTitle}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold">{t.previewTitle}</p>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-full bg-neutral-200 p-1 text-sm">
+            {(["desktop", "phone"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={device === d}
+                onClick={() => setDevice(d)}
+                className="min-h-9 rounded-full px-3 font-semibold text-neutral-600 aria-pressed:bg-white aria-pressed:text-neutral-950 aria-pressed:shadow-sm"
+              >
+                {d === "desktop" ? t.previewDesktop : t.previewPhone}
+              </button>
+            ))}
+          </div>
+          <a href={src} target="_blank" rel="noopener noreferrer" className="btn-ghost hidden text-sm sm:inline-flex">
+            {t.previewOpen}
+          </a>
+        </div>
+      </div>
+      <div ref={box} className="overflow-hidden rounded-xl bg-neutral-200">
+        {scale > 0 ? (
+          <div className="mx-auto" style={{ width: frameW * scale, height: frameH * scale }}>
+            <iframe
+              key={src + device}
+              src={src}
+              title={t.previewTitle}
+              style={{ width: frameW, height: frameH, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0, display: "block", background: "#fff" }}
+            />
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** Tarjeta de plantilla del sitio con su captura (la misma para todos los tipos de página). */
 export function TemplateCard({
   template,
   name,
@@ -62,7 +111,7 @@ export function TemplateCard({
       className={`group overflow-hidden rounded-2xl border bg-white text-left transition ${active ? "border-neutral-950 ring-2 ring-neutral-950" : "border-black/10 hover:border-black/30"}`}
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-neutral-100">
-        <LiveSiteThumb template={template} name={name} />
+        <SiteThumb template={template} name={name} />
         {active ? (
           <span className="absolute top-2.5 left-2.5 rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-semibold text-white">✓ {selectedLabel}</span>
         ) : null}

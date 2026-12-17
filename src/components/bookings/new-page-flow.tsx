@@ -8,7 +8,7 @@ import { createWebsitePage } from "@/app/dashboard/bookings/website/actions";
 import { KIND_TEMPLATES, type WebsiteTemplate } from "@/lib/website/content";
 import { NewLandingForm } from "./new-landing-form";
 import type { BrandInfo } from "@/components/public/BrandMark";
-import { TemplateCard } from "./template-picker";
+import { SampleSitePreview, TemplateCard } from "./template-picker";
 import { UpgradeNote } from "./upgrade-note";
 
 export type PageKind = "main" | "booking" | "bio";
@@ -100,6 +100,7 @@ export function NewPageFlow({
               />
             ))}
           </div>
+          <SampleSitePreview template={template} />
           <form action={createWebsitePage} className="sticky bottom-24 flex justify-end lg:bottom-4">
             <input type="hidden" name="kind" value={kind} />
             <input type="hidden" name="template" value={template} />
