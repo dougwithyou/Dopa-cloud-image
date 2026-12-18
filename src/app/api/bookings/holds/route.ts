@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { bookingsDb, createHold } from "@/lib/bookings/server";
 import { jsonError, readJson } from "@/lib/bookings/http";
+import { limitRequest } from "@/lib/security/rate-limit";
+import { passesTurnstile } from "@/lib/security/turnstile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +15,8 @@ const body = z.object({
   clientEmail: z.email().max(254),
   clientPhone: z.string().trim().max(40).nullish(),
   locale: z.enum(["en", "es"]).optional(),
+  // Captcha invisible (Cloudflare Turnstile), si está activado.
+  turnstileToken: z.string().max(4096).nullish(),
 });
 
 /**
@@ -20,9 +24,12 @@ const body = z.object({
  * alguien más lo tomó. La verificación es atómica en Postgres.
  */
 export async function POST(req: NextRequest) {
+  const limited = await limitRequest("booking-hold", req);
+  if (limited) return limited;
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(400, "invalid_request");
   const p = parsed.data;
+  if (!(await passesTurnstile(p.turnstileToken, req.headers))) return jsonError(400, "captcha");
   try {
     const result = await createHold(bookingsDb(), {
       slotId: p.slotId,

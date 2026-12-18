@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { useI18n } from "@/i18n/client";
 import { joinWaitlist } from "./actions";
+import { Turnstile } from "@/components/security/Turnstile";
 
 const SPECIALTIES = ["family", "weddings", "portraits", "newborn", "events", "boudoir", "commercial", "other"] as const;
 const SESSIONS = ["1-4", "5-10", "11-20", "20+"] as const;
@@ -23,6 +24,7 @@ export function JoinForm({ refCode, defaultEmail }: { refCode: string | null; de
   const [state, action] = useActionState(joinWaitlist, null);
   return (
     <form action={action} className="space-y-4">
+      <Turnstile />
       {refCode ? <input type="hidden" name="ref" value={refCode} /> : null}
       <div className="hidden" aria-hidden>
         <label>

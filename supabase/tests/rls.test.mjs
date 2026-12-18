@@ -1138,5 +1138,20 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   check("Créditos de IA: se acepta website_copy", (await fails(`insert into public.ai_usage (creator_id, feature) values ('${cA}', 'website_copy')`)) === null);
 }
 
+// Límite de intentos (formularios y pagos públicos)
+{
+  await db.exec(`set role service_role;`);
+  const hits = [];
+  for (let i = 0; i < 4; i++) hits.push((await db.query(`select public.rate_limit_hit('test:600', 'k1', 3, 600) as ok`)).rows[0].ok);
+  check("Límite: deja pasar hasta el tope y frena el siguiente", hits.join() === "true,true,true,false", hits.join());
+  check("Límite: otra clave tiene su propio contador", (await db.query(`select public.rate_limit_hit('test:600', 'k2', 3, 600) as ok`)).rows[0].ok === true);
+  await db.exec(`reset role; set role anon;`);
+  check("Límite: anon no puede llamar a la función", /permission denied/.test(await fails(`select public.rate_limit_hit('test:600', 'k3', 3, 600)`)));
+  check("Límite: anon no lee la tabla", /permission denied/.test(await fails(`select * from public.rate_limits`)));
+  await db.exec(`reset role; set role authenticated;`);
+  check("Límite: un usuario con sesión tampoco la llama", /permission denied/.test(await fails(`select public.rate_limit_hit('test:600', 'k3', 3, 600)`)));
+  await db.exec(`reset role;`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

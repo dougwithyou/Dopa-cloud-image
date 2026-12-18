@@ -3,6 +3,7 @@ import { z } from "zod";
 import { MAX_DISTINCT_ITEMS, MAX_ITEM_QUANTITY, startUpsellCheckout } from "@/lib/bookings/checkout";
 import { bookingsDb } from "@/lib/bookings/server";
 import { flowResponse, jsonError, readJson } from "@/lib/bookings/http";
+import { limitRequest } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +19,8 @@ const body = z.object({
 
 /** Extras comprados después de pagar la reserva (una sesión de Stripe aparte). */
 export async function POST(req: NextRequest) {
+  const limited = await limitRequest("checkout", req);
+  if (limited) return limited;
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(400, "invalid_request");
   try {

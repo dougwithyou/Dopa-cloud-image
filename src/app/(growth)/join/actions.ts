@@ -3,12 +3,15 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getI18n } from "@/i18n/server";
+import { getI18n, getLocale } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import { sendWaitlistJoined } from "@/lib/email";
 import { normalizeEmail, normalizeInstagram, normalizeWebsite } from "@/lib/landing/studio-home";
 import { WAITLIST_BOOST_DAYS, normalizeCode, randomCode } from "@/lib/growth/program";
 import { findReferralCode, waitlistStandings } from "@/lib/growth/server";
+import { overLimit, tooManyText } from "@/lib/security/rate-limit";
+import { TURNSTILE_FIELD, captchaText, passesTurnstile } from "@/lib/security/turnstile";
+import { headers } from "next/headers";
 
 export type JoinState = { error?: string; message?: string } | null;
 
@@ -30,6 +33,8 @@ async function validReferrer(raw: FormDataEntryValue | null): Promise<string | n
 }
 
 export async function joinWaitlist(_prev: JoinState, formData: FormData): Promise<JoinState> {
+  if (await overLimit("waitlist")) return { error: await tooManyText() };
+  if (!(await passesTurnstile(formData.get(TURNSTILE_FIELD), await headers()))) return { error: captchaText(await getLocale()) };
   const { t, locale } = await getI18n();
   const j = t.growth.join;
 

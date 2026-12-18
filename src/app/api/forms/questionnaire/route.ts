@@ -5,6 +5,8 @@ import { bookingsDb } from "@/lib/bookings/server";
 import { jsonError, readJson } from "@/lib/bookings/http";
 import { normalizeAnswers } from "@/lib/forms/questionnaire";
 import { loadBookingQuestionnaire } from "@/lib/forms/server";
+import { limitRequest } from "@/lib/security/rate-limit";
+import { passesTurnstile } from "@/lib/security/turnstile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +15,8 @@ const body = z.object({
   bookingId: z.uuid(),
   locale: z.enum(["en", "es"]).default("es"),
   answers: z.record(z.string().max(40), z.string().max(4000)),
+  // Captcha invisible (Cloudflare Turnstile), si está activado.
+  turnstileToken: z.string().max(4096).nullish(),
 });
 
 /**
@@ -21,9 +25,12 @@ const body = z.object({
  * respuestas. El estudio recibe un aviso la primera vez.
  */
 export async function POST(req: Request) {
+  const limited = await limitRequest("questionnaire", req);
+  if (limited) return limited;
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(400, "invalid_request");
   const p = parsed.data;
+  if (!(await passesTurnstile(p.turnstileToken, req.headers))) return jsonError(400, "captcha");
 
   const db = bookingsDb();
   try {

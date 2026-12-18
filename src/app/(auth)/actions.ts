@@ -12,6 +12,7 @@ import { sendStudioRecovery } from "@/lib/client-recovery";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { normalizeCode } from "@/lib/growth/program";
 import { codeOpensSignup, findInvite, findReferralCode, getRegistrationMode, refCookie } from "@/lib/growth/server";
+import { overLimit, tooManyText } from "@/lib/security/rate-limit";
 
 export type FormState = { error?: string; message?: string } | null;
 
@@ -26,6 +27,7 @@ async function schemas() {
 }
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (await overLimit("login")) return { error: await tooManyText() };
   const { e, Email } = await schemas();
   const parsed = z
     .object({ email: Email, password: z.string().min(1, e.enterPassword) })
@@ -42,6 +44,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 }
 
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (await overLimit("signup")) return { error: await tooManyText() };
   const { e, Email, Password } = await schemas();
   const parsed = z
     .object({ email: Email, password: Password })
@@ -83,6 +86,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
 }
 
 export async function forgotPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (await overLimit("password-reset")) return { error: await tooManyText() };
   const { e, Email } = await schemas();
   const parsed = Email.safeParse(formData.get("email"));
   if (!parsed.success) return { error: e.invalidEmail };

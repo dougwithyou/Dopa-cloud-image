@@ -6,6 +6,7 @@ import type { NextConfig } from "next";
  * - Cloudflare R2 (fotos y videos con URL firmada, subidas directas): *.r2.cloudflarestorage.com
  * - Google Fonts (tipografías de las galerías): fonts.googleapis.com y fonts.gstatic.com
  * - Meta Pixel (opcional, en las landings del fotógrafo): connect.facebook.net y www.facebook.com
+ * - Cloudflare Turnstile (captcha invisible de los formularios públicos): challenges.cloudflare.com
  * - Stripe: solo redirecciones a Checkout, portal de facturación y Connect.
  * Los scripts en línea de Next.js obligan a 'unsafe-inline' (sin nonces la
  * política igual limita de dónde se cargan scripts, plugins, <base> y envíos).
@@ -18,13 +19,13 @@ const SUPABASE = isDev ? "http://127.0.0.1:54321 ws://127.0.0.1:54321" : "https:
 const cspDirectives = (frameAncestors: string) =>
   [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://connect.facebook.net`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://connect.facebook.net https://challenges.cloudflare.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     `img-src 'self' data: blob: ${SUPABASE.split(" ")[0]} ${R2} https://www.facebook.com`,
     `media-src 'self' blob: ${SUPABASE.split(" ")[0]} ${R2}`,
-    `connect-src 'self' ${SUPABASE} ${R2} https://connect.facebook.net https://www.facebook.com${isDev ? " ws:" : ""}`,
-    "frame-src 'self' blob:",
+    `connect-src 'self' ${SUPABASE} ${R2} https://connect.facebook.net https://www.facebook.com https://challenges.cloudflare.com${isDev ? " ws:" : ""}`,
+    "frame-src 'self' blob: https://challenges.cloudflare.com",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

@@ -2,9 +2,12 @@
 
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getI18n } from "@/i18n/server";
+import { getI18n, getLocale } from "@/i18n/server";
 import { sendAmbassadorReceived } from "@/lib/email";
 import { normalizeEmail, normalizeInstagram } from "@/lib/landing/studio-home";
+import { overLimit, tooManyText } from "@/lib/security/rate-limit";
+import { TURNSTILE_FIELD, captchaText, passesTurnstile } from "@/lib/security/turnstile";
+import { headers } from "next/headers";
 
 export type ApplyState = { error?: string; message?: string; done?: boolean } | null;
 
@@ -14,6 +17,8 @@ function text(value: FormDataEntryValue | null, max: number): string | null {
 }
 
 export async function applyAmbassador(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
+  if (await overLimit("ambassador")) return { error: await tooManyText() };
+  if (!(await passesTurnstile(formData.get(TURNSTILE_FIELD), await headers()))) return { error: captchaText(await getLocale()) };
   const { t, locale } = await getI18n();
   const a = t.growth.ambassadors;
 

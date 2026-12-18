@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Turnstile, turnstileToken } from "@/components/security/Turnstile";
 
 export interface ContactFormCopy {
   name: string;
@@ -66,6 +67,7 @@ export function ContactForm({
           phone: form.get("phone") || null,
           message: form.get("message"),
           website: form.get("website"),
+          turnstileToken: turnstileToken(form),
         }),
       });
       setState(res.ok ? "sent" : "error");
@@ -122,6 +124,7 @@ export function ContactForm({
       {/* Trampa para bots: invisible para personas. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <div className={`${compact ? "" : "sm:col-span-2"} text-left`}>
+        <Turnstile locale={locale} />
         <button
           type="submit"
           disabled={state === "sending" || preview}

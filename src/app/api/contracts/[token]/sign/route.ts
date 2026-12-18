@@ -9,6 +9,7 @@ import { loadPublicContract } from "@/lib/contracts/server";
 import { jsonError, readJson } from "@/lib/bookings/http";
 import { isOwnMediaUrl } from "@/lib/bookings/media-rules";
 import { studioLinks } from "@/lib/domains/urls";
+import { limitRequest } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,8 @@ function clientIp(req: NextRequest): string {
  * al estudio. Solo se firma una vez.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+  const limited = await limitRequest("contract-sign", req);
+  if (limited) return limited;
   const { token } = await params;
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(400, "invalid_request");

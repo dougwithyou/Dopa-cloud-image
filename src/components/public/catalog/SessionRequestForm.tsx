@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Turnstile, turnstileToken } from '@/components/security/Turnstile';
 
 export interface SessionRequestCopy {
   sessionType: string;
@@ -41,6 +42,7 @@ export function SessionRequestForm({ locale, copy, studio }: { locale: string; c
           email: form.get('email'),
           phone: form.get('phone'),
           website: form.get('website'),
+          turnstileToken: turnstileToken(form),
           locale: locale === 'en' ? 'en' : 'es',
         }),
       });
@@ -95,6 +97,7 @@ export function SessionRequestForm({ locale, copy, studio }: { locale: string; c
       {/* Honeypot: invisible to people; bots that fill it are ignored. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <div className="sm:col-span-2">
+        <Turnstile locale={locale === 'en' ? 'en' : 'es'} />
         <button
           type="submit"
           disabled={state === 'sending'}

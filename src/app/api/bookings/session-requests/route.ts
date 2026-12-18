@@ -3,6 +3,8 @@ import { z } from "zod";
 import { sendSessionRequestEmails } from "@/lib/bookings/email/send";
 import { bookingsDb, upsertCustomer } from "@/lib/bookings/server";
 import { jsonError, readJson } from "@/lib/bookings/http";
+import { limitRequest } from "@/lib/security/rate-limit";
+import { passesTurnstile } from "@/lib/security/turnstile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,13 +20,18 @@ const body = z.object({
   locale: z.enum(["en", "es"]).default("es"),
   // Trampa para bots: un humano nunca la llena.
   website: z.string().max(200).optional(),
+  // Captcha invisible (Cloudflare Turnstile), si está activado.
+  turnstileToken: z.string().max(4096).nullish(),
 });
 
 /** "¿Buscas otra sesión?": solicitud desde el catálogo público del estudio. */
 export async function POST(req: Request) {
+  const limited = await limitRequest("session-request", req);
+  if (limited) return limited;
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(400, "invalid_request");
   const p = parsed.data;
+  if (!(await passesTurnstile(p.turnstileToken, req.headers))) return jsonError(400, "captcha");
   if (p.website) return NextResponse.json({ ok: true });
 
   const db = bookingsDb();

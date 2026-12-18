@@ -1190,6 +1190,7 @@ export type Database = {
         Returns: { id: string; business_name: string; brand_logo_url: string | null; brand_logo_dark_url: string | null }[];
       };
       my_storage_used: { Args: Record<string, never>; Returns: number };
+      rate_limit_hit: { Args: { p_bucket: string; p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean };
       resolve_studio_host: {
         Args: { p_subdomain?: string | null; p_domain?: string | null };
         Returns: { id: string; booking_slug: string; business_name: string; brand_logo_url: string | null; domain_allowed: boolean }[];

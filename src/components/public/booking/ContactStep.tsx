@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from '@/lib/public-i18n';
 import type { HoldResponse } from '@/components/public/booking/types';
+import { Turnstile, turnstileToken } from '@/components/security/Turnstile';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -51,6 +52,7 @@ export function ContactStep({
           clientEmail: email.trim(),
           clientPhone: phone.trim(),
           locale: document.documentElement.lang === 'es' ? 'es' : 'en',
+          turnstileToken: turnstileToken(new FormData(e.currentTarget as HTMLFormElement)),
         }),
       });
 
@@ -121,6 +123,7 @@ export function ContactStep({
         {error && <p className="font-body text-sm text-wine">{error}</p>}
 
         <div className="flex flex-wrap items-center gap-5 pt-2">
+          <Turnstile />
           <button
             type="submit"
             disabled={submitting}

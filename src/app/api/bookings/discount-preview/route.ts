@@ -3,6 +3,7 @@ import { z } from "zod";
 import { applyDiscount } from "@/lib/bookings/pricing";
 import { bookingsDb, fetchLandingPage, resolveTypedDiscount } from "@/lib/bookings/server";
 import { jsonError, readJson } from "@/lib/bookings/http";
+import { limitRequest } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ const body = z.object({ landingPageId: z.uuid(), code: z.string().trim().min(1).
 
 /** Valida un código escrito en el checkout y devuelve el precio con descuento. */
 export async function POST(req: Request) {
+  const limited = await limitRequest("discount-preview", req);
+  if (limited) return limited;
   const parsed = body.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(400, "invalid_request");
   try {

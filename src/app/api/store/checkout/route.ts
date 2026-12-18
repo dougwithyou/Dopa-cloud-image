@@ -9,6 +9,7 @@ import { stripe } from "@/lib/stripe";
 import { getStoreAccess, loadStoreProducts, newOrderReference, orderUrl } from "@/lib/store";
 import { MAX_CART_LINES, MAX_LINE_QUANTITY, US_STATES, isPrintable } from "@/lib/store-types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { limitRequest } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,6 +46,8 @@ const body = (a: { stateUnavailable: string; invalidZip: string }) => z.object({
  * devuelve la URL de Stripe Checkout. El navegador solo envía ids y cantidades.
  */
 export async function POST(req: NextRequest) {
+  const limited = await limitRequest("checkout", req);
+  if (limited) return limited;
   const { t, locale } = await getI18n();
   const a = t.api;
   const parsed = body(a).safeParse(await req.json().catch(() => null));

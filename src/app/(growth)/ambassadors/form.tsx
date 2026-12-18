@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { useI18n } from "@/i18n/client";
 import { CheckIcon } from "@/components/icons";
 import { applyAmbassador } from "./actions";
+import { Turnstile } from "@/components/security/Turnstile";
 
 function Submit({ label, pending }: { label: string; pending: string }) {
   const { pending: busy } = useFormStatus();
@@ -31,6 +32,7 @@ export function AmbassadorForm() {
   }
   return (
     <form action={action} className="space-y-4">
+      <Turnstile />
       <div className="hidden" aria-hidden>
         <label>
           Company

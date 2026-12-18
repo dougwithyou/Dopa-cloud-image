@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { QuestionnaireQuestion } from "@/types/database";
+import { Turnstile, turnstileToken } from "@/components/security/Turnstile";
 
 export interface QuestionnaireCopy {
   required: string;
@@ -53,7 +54,7 @@ export function QuestionnaireForm({
       const res = await fetch("/api/forms/questionnaire", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId, locale, answers }),
+        body: JSON.stringify({ bookingId, locale, answers, turnstileToken: turnstileToken(form) }),
       });
       if (res.ok) {
         setMissing([]);
@@ -106,6 +107,7 @@ export function QuestionnaireForm({
         );
       })}
       <div>
+        <Turnstile locale={locale} />
         <button
           type="submit"
           disabled={state === "sending"}
