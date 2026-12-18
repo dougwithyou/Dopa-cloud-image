@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   HOST_STUDIO_HEADER,
   classifyHost,
@@ -20,14 +21,23 @@ const HOST_TTL_MS = 60_000;
 type HostEntry = { studio: HostStudio | null; domainAllowed: boolean };
 const hostCache = new Map<string, HostEntry & { until: number }>();
 
+// resolve_studio_host ya no se puede llamar con la clave pública: el proxy la
+// llama con la clave de servidor (sin sesión ni cookies).
+let hostDb: SupabaseClient | null = null;
+function hostLookupDb(): SupabaseClient {
+  hostDb ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return hostDb;
+}
+
 async function resolveHost(
-  supabase: ReturnType<typeof createServerClient>,
   key: string,
   args: { p_subdomain?: string; p_domain?: string },
 ): Promise<HostEntry> {
   const hit = hostCache.get(key);
   if (hit && hit.until > Date.now()) return hit;
-  const { data, error } = await supabase.rpc("resolve_studio_host", args);
+  const { data, error } = await hostLookupDb().rpc("resolve_studio_host", args);
   if (error) {
     console.error("[proxy] resolve_studio_host", error.message);
     return hit ?? { studio: null, domainAllowed: true }; // ante un error, lo último conocido (sin guardar)
@@ -78,8 +88,8 @@ export async function proxy(request: NextRequest) {
   if (host.kind !== "app") {
     const { studio, domainAllowed } =
       host.kind === "subdomain"
-        ? await resolveHost(supabase, `s:${host.label}`, { p_subdomain: host.label })
-        : await resolveHost(supabase, `d:${host.domain}`, { p_domain: host.domain });
+        ? await resolveHost(`s:${host.label}`, { p_subdomain: host.label })
+        : await resolveHost(`d:${host.domain}`, { p_domain: host.domain });
     // Dirección sin estudio: a la página principal.
     if (!studio) return NextResponse.redirect(APP_BASE, 307);
     // Dominio propio de un plan que ya no lo incluye: al subdominio del estudio.

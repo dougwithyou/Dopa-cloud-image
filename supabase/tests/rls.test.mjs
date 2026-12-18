@@ -735,47 +735,52 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
 // Dirección propia del estudio ({booking_slug}.hidopacloud.com)
 {
   await db.exec(`reset role; update public.creators set booking_slug = 'estudio-a' where id = '${cA}';`);
-  await db.exec(`set role anon;`);
+  await db.exec(`set role service_role;`);
   const host = await db.query(`select * from public.resolve_studio_host('Estudio-A')`);
   check(
-    "Host: anon resuelve el estudio por su subdominio (solo datos públicos)",
+    "Host: el servidor resuelve el estudio por su subdominio (solo datos públicos)",
     host.rows.length === 1 && host.rows[0].id === cA && Object.keys(host.rows[0]).sort().join() === "booking_slug,brand_logo_url,business_name,domain_allowed,id",
     JSON.stringify(host.rows),
   );
   check("Host: subdominio desconocido no resuelve", (await db.query(`select * from public.resolve_studio_host('nadie')`)).rows.length === 0);
   check("Host: sin subdominio no resuelve", (await db.query(`select * from public.resolve_studio_host(null, 'x.com')`)).rows.length === 0);
+  await db.exec(`reset role; set role anon;`);
+  check("Host: anon ya no puede llamar a resolve_studio_host", /permission denied/.test(await fails(`select * from public.resolve_studio_host('estudio-a')`)));
+  await db.exec(`reset role; set role authenticated;`);
+  check("Host: un usuario con sesión tampoco", /permission denied/.test(await fails(`select * from public.resolve_studio_host('estudio-a')`)));
   await db.exec(`reset role;`);
 
   // Dominio propio
   await db.exec(`insert into public.creator_domains (creator_id, domain, status) values ('${cA}', 'galeria.estudioa.com', 'pending')`);
-  await db.exec(`set role anon;`);
+  await db.exec(`set role service_role;`);
   check(
     "Dominio: pendiente no resuelve",
     (await db.query(`select * from public.resolve_studio_host(null, 'galeria.estudioa.com')`)).rows.length === 0,
   );
-  await db.exec(`reset role; update public.creator_domains set status = 'active' where creator_id = '${cA}'; set role anon;`);
-  await db.exec(`reset role; update public.creators set plan = 'medium' where id = '${cA}'; set role anon;`);
+  await db.exec(`reset role; update public.creator_domains set status = 'active' where creator_id = '${cA}'; set role service_role;`);
+  await db.exec(`reset role; update public.creators set plan = 'medium' where id = '${cA}'; set role service_role;`);
   const active = await db.query(`select * from public.resolve_studio_host(null, 'Galeria.EstudioA.com')`);
   check(
     "Dominio: activo resuelve al estudio (Pro)",
     active.rows.length === 1 && active.rows[0].id === cA && active.rows[0].domain_allowed === true,
     JSON.stringify(active.rows),
   );
-  await db.exec(`reset role; update public.creators set plan = 'entry' where id = '${cA}'; set role anon;`);
+  await db.exec(`reset role; update public.creators set plan = 'entry' where id = '${cA}'; set role service_role;`);
   const starter = await db.query(`select * from public.resolve_studio_host(null, 'galeria.estudioa.com')`);
   check(
     "Dominio: en Starter resuelve pero no está permitido (va al subdominio)",
     starter.rows.length === 1 && starter.rows[0].domain_allowed === false,
     JSON.stringify(starter.rows),
   );
-  await db.exec(`reset role; update public.creators set plan = 'free' where id = '${cA}'; set role anon;`);
+  await db.exec(`reset role; update public.creators set plan = 'free' where id = '${cA}'; set role service_role;`);
   const freeHost = await db.query(`select * from public.resolve_studio_host(null, 'galeria.estudioa.com')`);
   check(
     "Dominio: en Gratis tampoco está permitido",
     freeHost.rows.length === 1 && freeHost.rows[0].domain_allowed === false,
     JSON.stringify(freeHost.rows),
   );
-  await db.exec(`reset role; update public.creators set plan = 'entry' where id = '${cA}'; set role anon;`);
+  await db.exec(`reset role; update public.creators set plan = 'entry' where id = '${cA}'; set role service_role;`);
+  await db.exec(`reset role; set role anon;`);
   check("Dominio: anon no lee la tabla", /permission denied/.test(await fails(`select * from public.creator_domains`)));
   await db.exec(`reset role;`);
   await as(U.creatorA, async () => {
