@@ -9,21 +9,13 @@ const GALLERY_SHOTS: Photo[] = ["family-autumn-480x600", "swing-480x600", "shoul
  * con el aspecto de lo que ven los clientes de un estudio.
  */
 
-/** Cinta gruesa con el degradado amarillo → azul, de fondo. */
-export function GradientRibbon({ className = "", id = "ribbon" }: { className?: string; id?: string }) {
+/** Cinta gruesa de fondo, de un solo color (amarillo de la marca por defecto). */
+export function GradientRibbon({ className = "", color = "#f6c143" }: { className?: string; color?: string }) {
   return (
     <svg viewBox="0 0 800 600" fill="none" className={`pointer-events-none ${className}`} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#f6c143" />
-          <stop offset="0.45" stopColor="#fcf1d5" />
-          <stop offset="0.6" stopColor="#ddeffd" />
-          <stop offset="1" stopColor="#55aef0" />
-        </linearGradient>
-      </defs>
       <path
         d="M-40 520C120 520 170 380 260 300 380 190 520 260 520 360 520 450 400 470 380 380 350 250 520 80 840 60"
-        stroke={`url(#${id})`}
+        stroke={color}
         strokeWidth="70"
         strokeLinecap="round"
       />

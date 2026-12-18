@@ -302,20 +302,12 @@ html:has(.bk-public) {
 .home-fade-x {
   mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
-.home-grad {
-  background-image: linear-gradient(100deg, var(--color-dash-yellow) 0%, var(--color-dash-yellow-soft) 48%, var(--color-dash-blue-soft) 56%, var(--color-dash-blue) 100%);
-}
-.home-grad-yellow {
-  background-image: linear-gradient(100deg, var(--color-dash-yellow), var(--color-dash-yellow-soft));
-}
-.home-grad-blue {
-  background-image: linear-gradient(100deg, var(--color-dash-blue-soft), var(--color-dash-blue));
-}
 /*
- * Titular de la portada (antes con degradado): Roboto Flex. La primera línea,
- * blanca y quieta; la segunda, amarilla, y cada palabra cambia de ancho y
- * grosor por turnos (con un poco más de espacio en lo grueso para que las
- * letras no se toquen). El punto final, azul.
+ * Titular de la portada en Roboto Flex. La primera línea, blanca y firme; la
+ * segunda, amarilla: cada palabra se estira una vez al cargar (más estrecha y
+ * gruesa, con algo más de espacio para que las letras no se toquen) y queda
+ * quieta, ancha y fina. font-variation-settings pisa los tres ejes, por eso
+ * cada regla los repite. El punto final, azul.
  */
 .home-headline {
   font-family: var(--font-headline), var(--font-dash), sans-serif;
@@ -326,51 +318,56 @@ html:has(.bk-public) {
 .home-headline-still {
   display: block;
   color: #f4f4f6;
-  font-variation-settings: "wdth" 75, "wght" 720, "opsz" 144;
+  font-weight: 700; /* para la fuente de respaldo mientras carga */
+  font-variation-settings: "opsz" 144, "wdth" 75, "wght" 720;
 }
 .home-headline-moving {
   display: block;
-}
-.home-headline-word {
-  display: inline-block;
   color: #f6c143;
-  font-variation-settings: "wdth" 125, "wght" 300, "opsz" 144;
-  animation: home-headline-breathe 4.5s ease-in-out infinite;
 }
-.home-headline-word:nth-of-type(2) {
-  animation-delay: -1.5s;
+/* Caja de ancho fijo: dos copias invisibles reservan el ancho de cada estado,
+   así la línea no salta ni empuja a las vecinas. */
+.home-headline-word {
+  display: inline-grid;
+  justify-items: center;
 }
-.home-headline-word:nth-of-type(3) {
-  animation-delay: -3s;
+.home-headline-word::before,
+.home-headline-word::after {
+  content: attr(data-w);
+  grid-area: 1 / 1;
+  visibility: hidden;
 }
-.home-headline-word:nth-of-type(4) {
-  animation-delay: -0.75s;
+.home-headline-word::before {
+  font-variation-settings: "opsz" 144, "wdth" 125, "wght" 300;
+}
+.home-headline-word::after {
+  font-variation-settings: "opsz" 144, "wdth" 70, "wght" 720;
+  letter-spacing: 0.02em;
+}
+.home-headline-word > span {
+  grid-area: 1 / 1;
+  font-weight: 300;
+  font-variation-settings: "opsz" 144, "wdth" 125, "wght" 300;
+  animation: home-headline-stretch 4.5s ease-in-out var(--d, 0s) 1;
 }
 .home-headline-dot {
   color: #55aef0;
 }
-@keyframes home-headline-breathe {
+@keyframes home-headline-stretch {
   0%,
   100% {
-    font-variation-settings: "wdth" 125, "wght" 300, "opsz" 144;
+    font-variation-settings: "opsz" 144, "wdth" 125, "wght" 300;
     letter-spacing: 0;
   }
   50% {
-    font-variation-settings: "wdth" 70, "wght" 720, "opsz" 144;
+    font-variation-settings: "opsz" 144, "wdth" 70, "wght" 720;
     letter-spacing: 0.02em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-headline-word {
+  .home-headline-word > span {
     animation: none;
   }
-}
-/* Borde con degradado (píldora del correo en la portada). */
-.home-grad-border {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(var(--home-grad-fill, #0a0a0a), var(--home-grad-fill, #0a0a0a)) padding-box,
-    linear-gradient(100deg, var(--color-dash-yellow), var(--color-dash-yellow-soft) 45%, var(--color-dash-blue-soft) 58%, var(--color-dash-blue)) border-box;
 }
 /* Nombre gigante del pie, con un leve desfase amarillo y azul. */
 .home-wordmark {

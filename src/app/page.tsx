@@ -61,14 +61,14 @@ const NAV = [
 const DOT = ["bg-dash-yellow text-neutral-950", "bg-dash-blue text-white", "bg-white text-neutral-950", "bg-dash-gray text-neutral-950"];
 
 /** Píldoras de la franja: degradados de la marca. */
-const PILL_TONE = ["home-grad text-neutral-950", "bg-neutral-950 text-white", "home-grad-blue text-neutral-950", "home-grad-yellow text-neutral-950"];
+const PILL_TONE = ["bg-dash-yellow text-neutral-950", "bg-neutral-950 text-white", "bg-dash-blue text-neutral-950", "bg-dash-yellow-soft text-neutral-950"];
 
 /** Tarjetas de "Todo lo que incluye": ícono, color y si es nuevo. */
 const FEATURE_CARDS = [
   { Icon: null, tone: "bg-neutral-950 text-white", isNew: false },
   { Icon: SignatureIcon, tone: "bg-dash-yellow text-neutral-950", isNew: true },
   { Icon: ReceiptIcon, tone: "bg-dash-blue text-neutral-950", isNew: true },
-  { Icon: SparklesIcon, tone: "home-grad text-neutral-950", isNew: true },
+  { Icon: SparklesIcon, tone: "bg-dash-yellow text-neutral-950", isNew: true },
   { Icon: UsersIcon, tone: "bg-white text-neutral-950", isNew: true },
   { Icon: BagIcon, tone: "bg-dash-yellow-soft text-neutral-950", isNew: true },
   { Icon: LinkIcon, tone: "bg-dash-blue-soft text-neutral-950", isNew: false },
@@ -133,21 +133,33 @@ function PrintVisual({ kind }: { kind: number }) {
   );
 }
 
-/** Segunda línea del titular: cada palabra cambia de ancho y grosor por turnos; el punto final en azul. */
+/**
+ * Segunda línea del titular: cada palabra se estira una vez al cargar (desfasadas
+ * por índice con --d) y queda quieta, ancha y fina; el punto final en azul. Cada
+ * palabra va en una caja de ancho fijo (copias invisibles de sus dos estados en
+ * data-w) para que la línea no salte. Los lectores de pantalla leen el titular
+ * completo desde el span sr-only del h1, así que esto va con aria-hidden.
+ */
 function HeadlineMoving({ text }: { text: string }) {
   const dot = text.endsWith(".");
   const words = (dot ? text.slice(0, -1) : text).split(" ");
+  const step = 4.5 / words.length;
   return (
     <span className="home-headline-moving">
-      {words.map((word, i) => (
-        <Fragment key={i}>
-          {i > 0 ? " " : null}
-          <span className="home-headline-word">
-            {word}
-            {dot && i === words.length - 1 ? <span className="home-headline-dot">.</span> : null}
-          </span>
-        </Fragment>
-      ))}
+      {words.map((word, i) => {
+        const last = i === words.length - 1;
+        return (
+          <Fragment key={i}>
+            {i > 0 ? " " : null}
+            <span className="home-headline-word" data-w={last && dot ? `${word}.` : word} style={{ "--d": `${-i * step}s` } as React.CSSProperties}>
+              <span>
+                {word}
+                {last && dot ? <span className="home-headline-dot">.</span> : null}
+              </span>
+            </span>
+          </Fragment>
+        );
+      })}
     </span>
   );
 }
@@ -253,17 +265,20 @@ export default async function Home() {
       <main className="mx-auto max-w-6xl space-y-5 px-4 pb-5 sm:space-y-6">
         {/* Portada */}
         <section className="relative overflow-hidden rounded-[36px] bg-neutral-950 px-5 pt-12 text-white sm:px-10 sm:pt-20">
-          <GradientRibbon id="hero-ribbon" className="absolute top-[52%] -left-40 w-[720px] opacity-90 sm:top-[46%] sm:-left-24 sm:w-[1100px]" />
+          <GradientRibbon className="absolute top-[52%] -left-40 w-[720px] opacity-35 sm:top-[46%] sm:-left-24 sm:w-[1100px]" />
           <div className="relative mx-auto max-w-3xl text-center">
-            <span className="home-grad-border inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold sm:text-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border-2 border-white/25 bg-neutral-950 px-4 py-1.5 text-xs font-semibold sm:text-sm">
               <SparklesIcon className="h-4 w-4 text-dash-yellow" /> {L.hero.badge}
             </span>
             <h1 className="home-headline mt-6 text-[min(2.85rem,11.2vw)] sm:text-7xl lg:text-[5.5rem]">
-              <span className="home-headline-still">{L.hero.titleA}</span>
-              <HeadlineMoving text={L.hero.titleB} />
+              <span className="sr-only">{`${L.hero.titleA} ${L.hero.titleB}`}</span>
+              <span aria-hidden="true">
+                <span className="home-headline-still">{L.hero.titleA}</span>
+                <HeadlineMoving text={L.hero.titleB} />
+              </span>
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-lg text-white/70">{L.hero.lead}</p>
-            <form action={signupHref} method="get" className="home-grad-border mx-auto mt-8 flex max-w-md items-center gap-2 rounded-full p-1.5">
+            <form action={signupHref} method="get" className="mx-auto mt-8 flex max-w-md items-center gap-2 rounded-full border-2 border-dash-yellow bg-neutral-950 p-1.5">
               <label htmlFor="hero-email" className="sr-only">
                 {L.hero.emailLabel}
               </label>
@@ -371,7 +386,7 @@ export default async function Home() {
           <Accent className="top-6 right-6 bg-dash-blue" />
           <div className="relative grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-x-12">
             <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
-              <span className="home-grad inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase">
+              <span className="inline-flex items-center gap-2 rounded-full bg-dash-yellow px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-neutral-950 uppercase">
                 <CreditCardIcon className="h-3.5 w-3.5" /> {L.bookings.tag}
               </span>
               <h2 className="mt-5 text-5xl leading-[1] tracking-[-0.04em] sm:text-6xl">
@@ -413,10 +428,10 @@ export default async function Home() {
         {/* IA: la página de reserva y el contrato, escritos a partir de un prompt */}
         <section id="ia" className="relative scroll-mt-24 overflow-hidden rounded-[36px] bg-neutral-950 px-5 py-12 text-white sm:px-10 sm:py-16">
           <SquiggleLine className="absolute -top-24 -left-40 w-[560px] text-white/[0.06]" />
-          <GradientRibbon id="ai-ribbon" className="absolute -right-[360px] -bottom-[260px] w-[760px] opacity-20" />
+          <GradientRibbon className="absolute -right-[360px] -bottom-[260px] w-[760px] opacity-20" />
           <p className="sr-only">{L.ai.srSummary}</p>
           <div className="relative max-w-2xl">
-            <span className="home-grad inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-neutral-950 uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full bg-dash-yellow px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-neutral-950 uppercase">
               <SparklesIcon className="h-3.5 w-3.5" /> {L.ai.tag}
             </span>
             <h2 className="mt-5 text-5xl leading-[1] tracking-[-0.04em] sm:text-6xl">
@@ -813,7 +828,7 @@ export default async function Home() {
 
         {/* Llamado final */}
         <section className="relative overflow-hidden rounded-[36px] bg-neutral-950 px-6 pt-16 pb-44 text-center text-white sm:pt-24 sm:pb-56">
-          <GradientRibbon id="final-ribbon" className="absolute -bottom-[300px] left-1/2 w-[760px] -translate-x-1/2 opacity-90 sm:-bottom-[520px] sm:w-[1200px]" />
+          <GradientRibbon className="absolute -bottom-[300px] left-1/2 w-[760px] -translate-x-1/2 opacity-90 sm:-bottom-[520px] sm:w-[1200px]" />
           <div className="relative">
             <h2 className="mx-auto max-w-2xl text-5xl leading-[1] font-semibold tracking-[-0.045em] sm:text-7xl">{L.final.title}</h2>
             <p className="mx-auto mt-5 max-w-md text-white/65">{waitlist ? G.finalLead(FOUNDER_TRIAL_DAYS) : L.final.lead(APP_NAME, TRIAL_DAYS)}</p>

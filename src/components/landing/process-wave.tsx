@@ -84,19 +84,13 @@ export function ProcessWave({ steps }: { steps: Step[] }) {
     <ol ref={box} className="relative lg:grid lg:grid-cols-5 lg:gap-6">
       {geo ? (
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={geo.w} height={geo.h} aria-hidden>
-          <defs>
-            <linearGradient id="wave-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={geo.w} y2={geo.h}>
-              <stop offset="0" stopColor="#f6c143" />
-              <stop offset="1" stopColor="#55aef0" />
-            </linearGradient>
-          </defs>
           {/* Sombra suave de la onda, como en una lámina impresa */}
           <path d={geo.d} fill="none" stroke="rgb(0 0 0 / 0.05)" strokeWidth="12" strokeLinecap="round" transform="translate(0 10)" />
           <path
             ref={line}
             d={geo.d}
             fill="none"
-            stroke="url(#wave-grad)"
+            stroke="#55aef0"
             strokeWidth="3"
             strokeLinecap="round"
             pathLength={1}
