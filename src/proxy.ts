@@ -148,7 +148,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todo excepto estáticos, el webhook de Stripe y el cron (no usan sesión).
-    "/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/labs|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Todo excepto estáticos, el webhook de Stripe, el cron y los avisos de CSP (no usan sesión).
+    "/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/labs|api/cron|api/csp-report|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

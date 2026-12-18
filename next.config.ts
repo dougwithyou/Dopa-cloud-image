@@ -1,5 +1,43 @@
 import type { NextConfig } from "next";
 
+/*
+ * Content Security Policy. Los orígenes de fuera que usa la app:
+ * - Supabase (sesión, base de datos, fotos públicas de las landings): *.supabase.co
+ * - Cloudflare R2 (fotos y videos con URL firmada, subidas directas): *.r2.cloudflarestorage.com
+ * - Google Fonts (tipografías de las galerías): fonts.googleapis.com y fonts.gstatic.com
+ * - Meta Pixel (opcional, en las landings del fotógrafo): connect.facebook.net y www.facebook.com
+ * - Stripe: solo redirecciones a Checkout, portal de facturación y Connect.
+ * Los scripts en línea de Next.js obligan a 'unsafe-inline' (sin nonces la
+ * política igual limita de dónde se cargan scripts, plugins, <base> y envíos).
+ */
+const isDev = process.env.NODE_ENV === "development";
+// Absoluto: los subdominios y dominios propios de los estudios también avisan a la app.
+const REPORT_URI = `${(process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/+$/, "")}/api/csp-report`;
+const R2 = "https://*.r2.cloudflarestorage.com";
+const SUPABASE = isDev ? "http://127.0.0.1:54321 ws://127.0.0.1:54321" : "https://*.supabase.co wss://*.supabase.co";
+const cspDirectives = (frameAncestors: string) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://connect.facebook.net`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    `img-src 'self' data: blob: ${SUPABASE.split(" ")[0]} ${R2} https://www.facebook.com`,
+    `media-src 'self' blob: ${SUPABASE.split(" ")[0]} ${R2}`,
+    `connect-src 'self' ${SUPABASE} ${R2} https://connect.facebook.net https://www.facebook.com${isDev ? " ws:" : ""}`,
+    "frame-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https://checkout.stripe.com https://billing.stripe.com https://connect.stripe.com",
+    `frame-ancestors ${frameAncestors}`,
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    `report-uri ${REPORT_URI}`,
+  ].join("; ");
+// Lo que ya se aplica: nada de plugins, <base> ni marcos ajenos. El resto de la
+// política va primero en modo aviso (Report-Only) para ver en los registros si
+// algo se bloquearía antes de aplicarla.
+const cspEnforced = (frameAncestors: string) => `object-src 'none'; base-uri 'self'; frame-ancestors ${frameAncestors}`;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Fotos de las landings de Reservas (bucket público booking-media).
@@ -29,6 +67,8 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Content-Security-Policy", value: cspEnforced("'none'") },
+          { key: "Content-Security-Policy-Report-Only", value: cspDirectives("'none'") },
         ],
       },
       // Las vistas previas del sitio web y de las plantillas se ven dentro del panel (mismo origen).
@@ -36,14 +76,16 @@ const nextConfig: NextConfig = {
         source: "/preview/landing-template",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Content-Security-Policy", value: cspEnforced("'self'") },
+          { key: "Content-Security-Policy-Report-Only", value: cspDirectives("'self'") },
         ],
       },
       {
         source: "/preview/website",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Content-Security-Policy", value: cspEnforced("'self'") },
+          { key: "Content-Security-Policy-Report-Only", value: cspDirectives("'self'") },
         ],
       },
     ];
