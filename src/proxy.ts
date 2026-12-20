@@ -170,11 +170,9 @@ export async function proxy(request: NextRequest) {
   withCookies(response, pendingCookies);
 
   // Portada sin sesión: igual para todos en cada idioma, así que el CDN de Vercel
-  // la guarda 5 minutos (y sirve la copia anterior mientras arma la nueva).
-  if (cacheable && pendingCookies.length === 0) {
-    response.headers.set("Vercel-CDN-Cache-Control", "max-age=300, stale-while-revalidate=86400");
-    return response;
-  }
+  // la guarda (Vercel-CDN-Cache-Control en next.config.ts). Sin cookies nuevas:
+  // una respuesta con Set-Cookie no se guarda.
+  if (cacheable) return response;
 
   // Id anónimo de visitante (sin datos personales) para contar visitantes
   // únicos en el embudo de las landings de Reservas.

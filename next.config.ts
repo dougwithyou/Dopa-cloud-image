@@ -72,6 +72,13 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy-Report-Only", value: cspDirectives("'none'") },
         ],
       },
+      // Portada (inglés y español): el CDN de Vercel la guarda 5 minutos y, mientras
+      // arma la nueva, sirve la anterior. Con sesión o con otro idioma preferido, el
+      // proxy redirige antes de llegar a la caché.
+      ...["/", "/es"].map((source) => ({
+        source,
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=300, stale-while-revalidate=86400" }],
+      })),
       // Panel, galerías, contratos, facturas, pedidos y reservas: nunca en los buscadores.
       {
         source: "/:area(dashboard|onboarding|portal|acceso|g|contrato|factura|pedido|tienda|reserva|r)/:rest*",
