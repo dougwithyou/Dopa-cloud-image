@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
+import { localizedPath } from "@/lib/seo";
+import { APP_NAME } from "@/lib/env";
+import { publicPageMetadata } from "@/lib/seo-metadata";
 import { CheckIcon } from "@/components/icons";
 import { AmbassadorForm } from "./form";
 
 export async function generateMetadata() {
-  const { t } = await getI18n();
-  return { title: t.growth.ambassadors.meta };
+  const { t, locale } = await getI18n();
+  return publicPageMetadata("/ambassadors", locale, { title: `${t.growth.ambassadors.meta} · ${APP_NAME}`, description: t.growth.ambassadors.lead });
 }
 
 const TIER_TONE = { ambassador: "bg-dash-yellow", educator: "bg-dash-blue" } as const;
 
 export default async function AmbassadorsPage() {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const a = t.growth.ambassadors;
   return (
     <div className="space-y-5">
@@ -71,7 +74,7 @@ export default async function AmbassadorsPage() {
 
       <p className="text-center text-sm text-neutral-600">
         {a.waitlistCta}{" "}
-        <Link href="/join" className="font-semibold text-neutral-900 underline underline-offset-2">
+        <Link href={localizedPath("/join", locale)} className="font-semibold text-neutral-900 underline underline-offset-2">
           {a.waitlistLink}
         </Link>
       </p>

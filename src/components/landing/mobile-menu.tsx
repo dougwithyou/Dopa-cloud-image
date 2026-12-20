@@ -40,7 +40,7 @@ export function MobileMenu({
           <Link href="/login" className="font-medium text-neutral-950">
             {signIn}
           </Link>
-          <LanguageSwitch />
+          <LanguageSwitch localizedUrls />
         </div>
       </nav>
     </details>

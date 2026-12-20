@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession, homePathFor } from "@/lib/auth";
-import { APP_NAME } from "@/lib/env";
+import { APP_NAME, appUrl } from "@/lib/env";
 import { dashFont, headlineFont } from "@/lib/fonts";
 import { FREE_GRACE_DAYS, PLANS, PLAN_IDS, PROMO_MONTHS, TRIAL_DAYS, formatAnnualMonthly, formatAnnualPrice, formatPrice, formatPromoPrice, type PlanId } from "@/lib/plans";
 import { BillingIntervalToggle } from "@/components/billing-interval-toggle";
@@ -38,13 +38,18 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { getI18n } from "@/i18n/server";
+import { localizedPath } from "@/lib/seo";
 import { PLATFORM_ICONS } from "@/lib/studio-meta";
+import { publicPageMetadata } from "@/lib/seo-metadata";
 import { getRegistrationMode } from "@/lib/growth/server";
 import { FOUNDER_TRIAL_DAYS } from "@/lib/growth/program";
 
 export async function generateMetadata() {
-  const { t } = await getI18n();
-  return { title: { absolute: `${APP_NAME} · ${t.landing.title}` }, icons: PLATFORM_ICONS };
+  const { t, locale } = await getI18n();
+  return {
+    ...publicPageMetadata("/", locale, { title: `${APP_NAME} · ${t.landing.title}`, description: t.landing.metaDescription }),
+    icons: PLATFORM_ICONS,
+  };
 }
 
 const NAV = [
@@ -193,7 +198,7 @@ export default async function Home() {
   const G = t.growth.home;
   // Con lista de espera, cada "crear cuenta" lleva a /join.
   const waitlist = mode === "waitlist";
-  const signupHref = waitlist ? "/join" : "/signup";
+  const signupHref = waitlist ? localizedPath("/join", locale) : "/signup";
   const faqs = L.faqs(TRIAL_DAYS, graceDays, PROMO_MONTHS);
   // Mientras el acceso sea por invitación, todos los botones dicen lo mismo y explican qué pasa después.
   const cta = (label: string) => (waitlist ? G.join : label);
@@ -227,12 +232,57 @@ export default async function Home() {
     });
   };
 
+  // Datos estructurados: la app con sus planes y las preguntas frecuentes (resultados enriquecidos en Google).
+  const pageUrl = appUrl(localizedPath("/", locale));
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: APP_NAME,
+      url: pageUrl,
+      description: L.metaDescription,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web, iOS, Android",
+      inLanguage: locale,
+      offers: [
+        { "@type": "Offer", name: t.labels.planName.free, price: "0", priceCurrency: "USD" },
+        ...PLAN_IDS.map((id) => ({
+          "@type": "Offer",
+          name: t.labels.planName[id],
+          price: (PLANS[id].priceCents / 100).toFixed(2),
+          priceCurrency: "USD",
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            price: (PLANS[id].priceCents / 100).toFixed(2),
+            priceCurrency: "USD",
+            unitCode: "MON",
+          },
+        })),
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      inLanguage: locale,
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ];
+
   return (
     <div className={`dash ${dashFont.variable} ${headlineFont.variable} min-h-dvh overflow-x-clip`}>
+      <script
+        type="application/ld+json"
+        // JSON propio (sin datos de usuarios); "<" escapado para que no cierre el script.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
       {/* Navegación flotante */}
       <header className="sticky top-0 z-30 border-b border-black/5 bg-dash-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-dash-bg/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
-          <Link href="/" aria-label={APP_NAME} className="rounded-full bg-white py-2.5 pr-4 pl-3.5 whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
+          <Link href={localizedPath("/", locale)} aria-label={APP_NAME} className="rounded-full bg-white py-2.5 pr-4 pl-3.5 whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
             <Logo markClassName="h-6 w-6" bare />
           </Link>
           <nav className="hidden items-center gap-0.5 rounded-full bg-white p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] lg:flex" aria-label={L.navLabel}>
@@ -244,7 +294,7 @@ export default async function Home() {
           </nav>
           <div className="flex items-center gap-2">
             <span className="mr-1 hidden rounded-full bg-white px-3 py-2.5 text-neutral-600 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] xl:block">
-              <LanguageSwitch />
+              <LanguageSwitch localizedUrls />
             </span>
             <Link href="/login" className="btn-secondary hidden px-4 whitespace-nowrap md:inline-flex">
               {L.signIn}
@@ -271,6 +321,8 @@ export default async function Home() {
               <SparklesIcon className="h-4 w-4 text-dash-yellow" /> {L.hero.badge}
             </span>
             <h1 className="home-headline mt-6 text-[min(2.85rem,11.2vw)] sm:text-7xl lg:text-[5.5rem]">
+              {/* Lo primero del H1 dice qué es y para quién (Google lo lee como tema de la página). */}
+              <span className="mb-5 block font-sans text-xs font-semibold tracking-[0.12em] text-white/60 uppercase sm:text-sm sm:tracking-[0.18em]">{L.hero.kicker}</span>
               <span className="sr-only">{`${L.hero.titleA} ${L.hero.titleB}`}</span>
               <span aria-hidden="true">
                 <span className="home-headline-still">{L.hero.titleA}</span>
@@ -416,8 +468,8 @@ export default async function Home() {
             </div>
             <Reveal className="relative mx-auto h-[540px] w-full max-w-[440px] overflow-hidden rounded-[30px] bg-dash-bg sm:h-[580px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <SquiggleLine className="absolute -top-10 -right-40 w-[520px] text-white" />
-              <ScreenPhone screen={SCREENS.booking} locale={locale} alt="" className="absolute top-8 left-[8%] w-[56%] min-w-[200px] max-w-[250px] -rotate-2" />
-              <ScreenCard screen={SCREENS.invoice} locale={locale} alt="" className="absolute top-[24%] right-3 w-[46%] max-w-[200px] rotate-3" />
+              <ScreenPhone screen={SCREENS.booking} locale={locale} alt={L.screensAlt.booking} className="absolute top-8 left-[8%] w-[56%] min-w-[200px] max-w-[250px] -rotate-2" />
+              <ScreenCard screen={SCREENS.invoice} locale={locale} alt={L.screensAlt.invoice} className="absolute top-[24%] right-3 w-[46%] max-w-[200px] rotate-3" />
               <FloatingChip className="absolute bottom-5 left-3">
                 <ChipIcon kind="check" /> {L.hero.chips.booked}
               </FloatingChip>
@@ -514,8 +566,8 @@ export default async function Home() {
             <div className="relative">
               <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-neutral-950/60 uppercase">{L.content.after.label}</p>
               <div className="relative mx-auto w-fit pr-10 sm:pr-24">
-                <ScreenPhone screen={SCREENS.feed} locale={locale} alt="" className="w-[230px] sm:w-[260px]" />
-                <ScreenCard screen={SCREENS.feedCal} locale={locale} alt="" className="absolute top-28 right-0 w-[160px] rotate-3 sm:w-[210px]" />
+                <ScreenPhone screen={SCREENS.feed} locale={locale} alt={L.screensAlt.feed} className="w-[230px] sm:w-[260px]" />
+                <ScreenCard screen={SCREENS.feedCal} locale={locale} alt={L.screensAlt.feedCal} className="absolute top-28 right-0 w-[160px] rotate-3 sm:w-[210px]" />
               </div>
             </div>
           </div>
@@ -569,7 +621,7 @@ export default async function Home() {
                         </li>
                       ))}
                     </ul>
-                    <ScreenPhone screen={SCREENS.gallery} locale={locale} alt="" className="absolute -right-6 -bottom-44 w-[52%] max-w-[250px] min-w-[180px] rotate-6 sm:-bottom-32" />
+                    <ScreenPhone screen={SCREENS.gallery} locale={locale} alt={L.screensAlt.gallery} className="absolute -right-6 -bottom-44 w-[52%] max-w-[250px] min-w-[180px] rotate-6 sm:-bottom-32" />
                   </div>
                 );
               }
@@ -872,13 +924,13 @@ export default async function Home() {
                 </Link>
               </li>
               <li>
-                <Link href="/ambassadors" className="hover:text-white">
+                <Link href={localizedPath("/ambassadors", locale)} className="hover:text-white">
                   {G.ambassadors}
                 </Link>
               </li>
               <li className="flex items-center gap-3">
                 <span>{L.footer.language}</span>
-                <LanguageSwitch />
+                <LanguageSwitch localizedUrls />
               </li>
             </ul>
           </div>
@@ -894,10 +946,10 @@ export default async function Home() {
             © {new Date().getFullYear()} {APP_NAME}
           </p>
           <p className="flex gap-5">
-            <Link href="/terminos" className="hover:text-white">
+            <Link href={localizedPath("/terminos", locale)} className="hover:text-white">
               {t.legal.termsShort}
             </Link>
-            <Link href="/privacidad" className="hover:text-white">
+            <Link href={localizedPath("/privacidad", locale)} className="hover:text-white">
               {t.legal.privacyShort}
             </Link>
           </p>

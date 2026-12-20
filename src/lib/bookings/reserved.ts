@@ -6,4 +6,6 @@ export const RESERVED_STUDIO_SLUGS = new Set([
   "unete", "embajadores", "join", "ambassadors", "waitlist", "r", "lista", "referidos",
   "admin", "app", "www", "static", "public", "favicon", "robots", "sitemap",
   "offline", "icons", "sw.js", "app.webmanifest",
+  // Prefijos de idioma de las páginas públicas (hidopacloud.com/es).
+  "es", "en",
 ]);

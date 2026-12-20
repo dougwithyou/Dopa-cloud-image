@@ -15,7 +15,7 @@ export default async function LegalLayout({ children }: { children: React.ReactN
         <Link href="/" aria-label={t.legal.back}>
           <Logo />
         </Link>
-        <LanguageSwitch className="text-neutral-600" />
+        <LanguageSwitch localizedUrls className="text-neutral-600" />
       </div>
       {children}
     </main>

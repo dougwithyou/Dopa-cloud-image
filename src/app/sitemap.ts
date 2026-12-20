@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { LOCALES } from "@/i18n/config";
 import { appUrl } from "@/lib/env";
-import { LOCALIZED_PATHS } from "@/lib/seo";
+import { LOCALIZED_PATHS, localizedPath } from "@/lib/seo";
 
 /** Prioridad de cada página pública en el sitemap. */
 const PRIORITY: Record<(typeof LOCALIZED_PATHS)[number], number> = {
@@ -11,11 +12,18 @@ const PRIORITY: Record<(typeof LOCALIZED_PATHS)[number], number> = {
   "/privacidad": 0.2,
 };
 
-/** sitemap.xml de hidopacloud.com: solo las páginas públicas de la plataforma. */
+/**
+ * sitemap.xml de hidopacloud.com: las páginas públicas de la plataforma en
+ * inglés ("/join") y en español ("/es/join"), cada una con su par (hreflang).
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return LOCALIZED_PATHS.map((path) => ({
-    url: appUrl(path),
-    changeFrequency: path === "/" ? "weekly" : "monthly",
-    priority: PRIORITY[path],
-  }));
+  return LOCALIZED_PATHS.flatMap((path) => {
+    const languages = Object.fromEntries(LOCALES.map((l) => [l, appUrl(localizedPath(path, l))]));
+    return LOCALES.map((locale) => ({
+      url: appUrl(localizedPath(path, locale)),
+      changeFrequency: path === "/" ? ("weekly" as const) : ("monthly" as const),
+      priority: PRIORITY[path],
+      alternates: { languages: { ...languages, "x-default": appUrl(path) } },
+    }));
+  });
 }

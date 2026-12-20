@@ -71,7 +71,7 @@ export const labels = defineMessages(
       noCard: "Sin tarjeta",
     },
     planHighlights: {
-      free: ["5 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "5 % de comisión por pago", "Solo cobros con tarjeta", "3 créditos de IA al mes", "Con la marca de HiDopa Cloud"],
+      free: ["5 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "5 % de comisión por pago", "Solo cobros con tarjeta", "3 créditos de IA al mes", "Con la marca de Hi Dopa Cloud"],
       entry: ["25 GB de almacenamiento", "Clientes ilimitados", "1 página de reserva", "2.1 % de comisión por pago", "Solo cobros con tarjeta", "10 créditos de IA al mes"],
       medium: ["250 GB de almacenamiento", "Clientes ilimitados", "Páginas de reserva ilimitadas", "0 % de comisión por reserva", "Reservas y cobros manuales", "Tu propio dominio", "50 créditos de IA al mes"],
       high: ["Todo lo de Pro", "2 TB de almacenamiento", "200 créditos de IA al mes", "Ideal para agencias y equipos"],
@@ -147,7 +147,7 @@ export const labels = defineMessages(
       noCard: "No card",
     },
     planHighlights: {
-      free: ["5 GB of storage", "Unlimited clients", "1 booking page", "5% fee per payment", "Card payments only", "3 AI credits a month", "HiDopa Cloud branding shown"],
+      free: ["5 GB of storage", "Unlimited clients", "1 booking page", "5% fee per payment", "Card payments only", "3 AI credits a month", "Hi Dopa Cloud branding shown"],
       entry: ["25 GB of storage", "Unlimited clients", "1 booking page", "2.1% fee per payment", "Card payments only", "10 AI credits a month"],
       medium: ["250 GB of storage", "Unlimited clients", "Unlimited booking pages", "0% booking fee", "Manual bookings and payments", "Your own domain", "50 AI credits a month"],
       high: ["Everything in Pro", "2 TB of storage", "200 AI credits a month", "Ideal for agencies and teams"],

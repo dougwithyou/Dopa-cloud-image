@@ -108,7 +108,7 @@ export function stripeFeeCents(totalCents: number): number {
  * (anticipo, saldo, factura o extra; cada uno por separado), en centavos.
  * Con cargo con destino Stripe le cobra su procesamiento a la plataforma, así
  * que aquí se le pasa al fotógrafo, como si cobrara con su propio Stripe:
- *   comisión de Stripe del pago + comisión de HiDopa según el plan
+ *   comisión de Stripe del pago + comisión de Hi Dopa Cloud según el plan
  *   (Starter 2.1 %; Pro y Agencia 0 %).
  * La plataforma se queda solo con su porcentaje. Nunca más que el pago.
  */

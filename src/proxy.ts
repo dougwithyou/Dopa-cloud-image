@@ -9,6 +9,8 @@ import {
   studioRoute,
   type HostStudio,
 } from "@/lib/domains/host";
+import { LOCALE_COOKIE, LOCALE_HEADER, isLocale, localeFromAcceptLanguage } from "@/i18n/config";
+import { localizedPath, splitLocalePath } from "@/lib/seo";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/portal", "/acceso", "/preview", "/design", "/reset-password"];
 
@@ -67,9 +69,10 @@ export async function proxy(request: NextRequest) {
   // Nunca se confía en el encabezado del estudio si viene de afuera.
   const forwarded = new Headers(request.headers);
   forwarded.delete(HOST_STUDIO_HEADER);
+  forwarded.delete(LOCALE_HEADER);
   let rewriteTo: URL | null = null;
 
-  let pendingCookies: { name: string; value: string; options: Parameters<NextResponse["cookies"]["set"]>[2] }[] = [];
+  let pendingCookies: PendingCookie[] = [];
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
       getAll() {
@@ -121,6 +124,41 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Páginas públicas de la plataforma en dos idiomas: inglés en "/join", español
+  // en "/es/join". El idioma lo dice la dirección (lo que ve Google), no la cookie.
+  let cacheable = false;
+  const localized = host.kind === "app" ? splitLocalePath(pathname) : null;
+  if (localized) {
+    const isGet = request.method === "GET" || request.method === "HEAD";
+    // Con sesión, la portada lleva a su panel o portal.
+    if (user && localized.path === "/" && isGet) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth/home";
+      url.search = "";
+      return withCookies(NextResponse.redirect(url, 307), pendingCookies);
+    }
+    if (localized.locale === "es") {
+      // La misma página, con el idioma en la consulta para que la caché no mezcle idiomas.
+      rewriteTo = request.nextUrl.clone();
+      rewriteTo.pathname = localized.path;
+      rewriteTo.searchParams.set("hl", "es");
+      forwarded.set(LOCALE_HEADER, "es");
+    } else {
+      const chosen = request.cookies.get(LOCALE_COOKIE)?.value;
+      const preferred = isLocale(chosen) ? chosen : localeFromAcceptLanguage(request.headers.get("accept-language"));
+      const hl = request.nextUrl.searchParams.get("hl");
+      // Quien prefiere español (o llega con ?hl=es) va a la dirección en español.
+      if (isGet && (hl === "es" || (hl === null && preferred === "es"))) {
+        const url = request.nextUrl.clone();
+        url.pathname = localizedPath(localized.path, "es");
+        url.searchParams.delete("hl");
+        return withCookies(NextResponse.redirect(url, 307), pendingCookies);
+      }
+      forwarded.set(LOCALE_HEADER, "en");
+    }
+    cacheable = localized.path === "/" && !user && isGet;
+  }
+
   // La sesión refrescada (request.cookies.set actualiza el encabezado) llega a las páginas.
   const cookie = request.headers.get("cookie");
   if (cookie) forwarded.set("cookie", cookie);
@@ -129,7 +167,14 @@ export async function proxy(request: NextRequest) {
   const response = rewriteTo
     ? NextResponse.rewrite(rewriteTo, { request: { headers: forwarded } })
     : NextResponse.next({ request: { headers: forwarded } });
-  pendingCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+  withCookies(response, pendingCookies);
+
+  // Portada sin sesión: igual para todos en cada idioma, así que el CDN de Vercel
+  // la guarda 5 minutos (y sirve la copia anterior mientras arma la nueva).
+  if (cacheable && pendingCookies.length === 0) {
+    response.headers.set("Vercel-CDN-Cache-Control", "max-age=300, stale-while-revalidate=86400");
+    return response;
+  }
 
   // Id anónimo de visitante (sin datos personales) para contar visitantes
   // únicos en el embudo de las landings de Reservas.
@@ -143,6 +188,14 @@ export async function proxy(request: NextRequest) {
     });
   }
 
+  return response;
+}
+
+type PendingCookie = { name: string; value: string; options: Parameters<NextResponse["cookies"]["set"]>[2] };
+
+/** Copia a la respuesta las cookies de sesión que Supabase refrescó. */
+function withCookies(response: NextResponse, cookies: PendingCookie[]): NextResponse {
+  cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
   return response;
 }
 

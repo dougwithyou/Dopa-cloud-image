@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { z } from "zod";
 import { getI18n } from "@/i18n/server";
+import { localizedPath } from "@/lib/seo";
+import { APP_NAME } from "@/lib/env";
+import { publicPageMetadata } from "@/lib/seo-metadata";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CheckIcon } from "@/components/icons";
 import { FOUNDER_TRIAL_DAYS, normalizeCode } from "@/lib/growth/program";
@@ -8,8 +11,8 @@ import { findReferralCode, refCookie } from "@/lib/growth/server";
 import { JoinForm } from "./form";
 
 export async function generateMetadata() {
-  const { t } = await getI18n();
-  return { title: t.growth.join.meta };
+  const { t, locale } = await getI18n();
+  return publicPageMetadata("/join", locale, { title: `${t.growth.join.meta} · ${APP_NAME}`, description: t.growth.join.lead });
 }
 
 /** Nombre de quien invitó: otra persona de la lista o un fotógrafo. */
@@ -25,7 +28,7 @@ async function referrerName(code: string | null): Promise<string | null> {
 }
 
 export default async function JoinPage({ searchParams }: { searchParams: Promise<{ ref?: string; email?: string }> }) {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const j = t.growth.join;
   const sp = await searchParams;
   const refCode = normalizeCode(sp.ref) ?? (await refCookie());
@@ -58,7 +61,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
       </section>
       <p className="text-center text-sm text-neutral-600">
         {j.ambassadorCta}{" "}
-        <Link href="/ambassadors" className="font-semibold text-neutral-900 underline underline-offset-2">
+        <Link href={localizedPath("/ambassadors", locale)} className="font-semibold text-neutral-900 underline underline-offset-2">
           {j.ambassadorLink}
         </Link>
         <span className="mx-2 text-neutral-300">·</span>

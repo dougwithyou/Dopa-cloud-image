@@ -13,7 +13,7 @@ export function SmsSettingsCard({
     enabled: boolean;
     /** El plan del fotógrafo los incluye. */
     included: boolean;
-    /** HiDopa ya configuró el proveedor (Twilio). */
+    /** Hi Dopa Cloud ya configuró el proveedor (Twilio). */
     live: boolean;
   };
 }) {

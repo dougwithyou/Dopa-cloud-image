@@ -66,7 +66,7 @@ export function toE164(raw: string | null | undefined, studioTimeZone: string): 
   return `+${full}`;
 }
 
-/** ¿El plan y la suscripción incluyen los SMS? (los paga HiDopa). */
+/** ¿El plan y la suscripción incluyen los SMS? (los paga Hi Dopa Cloud). */
 export function smsIncluded(creator: { plan: PlanTier; subscription_status: string; sms_reminders_enabled: boolean }): boolean {
   if (!creator.sms_reminders_enabled) return false;
   if (!limitsFor(creator.plan).smsReminders) return false;

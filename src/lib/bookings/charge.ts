@@ -88,7 +88,7 @@ export function feeAdjustment(actualStripeCents: number, estimatedStripeCents: n
   return null;
 }
 
-/** Quién asume las comisiones (de Stripe y de HiDopa) al reembolsar. Nunca se devuelven. */
+/** Quién asume las comisiones (de Stripe y de Hi Dopa Cloud) al reembolsar. Nunca se devuelven. */
 export type RefundFeesPaidBy = "photographer" | "client";
 
 /**

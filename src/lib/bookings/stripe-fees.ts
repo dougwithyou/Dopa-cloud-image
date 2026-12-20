@@ -6,7 +6,7 @@ import { stripeFeeCents } from "@/lib/bookings/pricing";
 
 // Comisiones de Stripe en los cobros con destino (Stripe Connect). Stripe le
 // cobra su procesamiento a la plataforma; todo lo que cobre (tarjetas locales o
-// extranjeras) lo paga el fotógrafo, y HiDopa solo se queda con su porcentaje.
+// extranjeras) lo paga el fotógrafo, y Hi Dopa Cloud solo se queda con su porcentaje.
 
 const id = (v: string | { id: string } | null | undefined) => (v ? (typeof v === "string" ? v : v.id) : null);
 
@@ -70,7 +70,7 @@ function platformAccountId(): Promise<string> {
 
 /**
  * Reembolsa un cobro con destino sin devolver comisiones (ni la de Stripe ni
- * la de HiDopa). El fotógrafo elige quién las asume (ver refundPlan).
+ * la de Hi Dopa Cloud). El fotógrafo elige quién las asume (ver refundPlan).
  * Devuelve lo que recibió el cliente.
  */
 export async function refundConnectedPayment(

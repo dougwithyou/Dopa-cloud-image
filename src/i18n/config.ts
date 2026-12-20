@@ -5,6 +5,11 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 /** Cookie con el idioma elegido a mano (tiene prioridad sobre el del dispositivo). */
 export const LOCALE_COOKIE = "hdc_lang";
+/**
+ * Idioma que fija la dirección ("/es/…" o "/…") en las páginas públicas de la
+ * plataforma. Solo lo pone el proxy (borra el que venga de afuera).
+ */
+export const LOCALE_HEADER = "x-hd-locale";
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);

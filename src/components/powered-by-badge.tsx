@@ -15,7 +15,7 @@ const showsBadge = cache(async (creatorId: string | undefined, slug: string | un
 });
 
 /**
- * Sello "Hecho con HiDopa Cloud" al pie de las páginas públicas de las
+ * Sello "Hecho con Hi Dopa Cloud" al pie de las páginas públicas de las
  * cuentas en el plan Gratis. En los planes de pago no se muestra.
  */
 export async function PoweredByBadge({ creatorId, slug, className = "" }: { creatorId?: string; slug?: string; className?: string }) {

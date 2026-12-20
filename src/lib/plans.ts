@@ -45,15 +45,15 @@ export interface PlanLimits {
   manualPayments: boolean;
   /** Dominio propio para galerías, portal y reservas (p. ej. galeria.estudio.com). */
   customDomain: boolean;
-  /** Comisión de HiDopa sobre cada pago que el cliente le hace al fotógrafo. */
+  /** Comisión de Hi Dopa Cloud sobre cada pago que el cliente le hace al fotógrafo. */
   bookingFeePercent: number;
   /** Comisión de la plataforma sobre el margen de cada venta de la tienda de impresiones. */
   storeFeePercent: number;
   /** Usos de la IA al mes ("Rellenar con IA" y "Escribir con IA"). */
   aiCreditsMonthly: number;
-  /** Recordatorios por SMS a los clientes (sesión y pago), pagados por HiDopa. */
+  /** Recordatorios por SMS a los clientes (sesión y pago), pagados por Hi Dopa Cloud. */
   smsReminders: boolean;
-  /** Muestra "Hecho con HiDopa Cloud" en lo que ve el cliente. */
+  /** Muestra "Hecho con Hi Dopa Cloud" en lo que ve el cliente. */
   poweredBy: boolean;
 }
 
@@ -150,7 +150,7 @@ export const PLANS: Record<PlanId, Plan> = {
 /**
  * Plan gratis: sin tarjeta, 5 GB, 1 página de reserva, 5 % por cobro (más lo
  * de Stripe), 15 % en la tienda, sin SMS ni dominio propio y con la marca de
- * HiDopa Cloud visible.
+ * Hi Dopa Cloud visible.
  */
 export const FREE_PLAN: PlanLimits = {
   storageBytes: 5 * GB,

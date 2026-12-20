@@ -2,9 +2,17 @@ import { defineMessages } from "@/i18n/define";
 
 export const landing = defineMessages(
   {
-    title: "Reservas, contratos, facturas y entregas para tu estudio",
+    title: "Software para fotógrafos",
     metaDescription:
-      "Agenda y cobra tus sesiones, firma contratos, factura en línea y entrega fotos, videos y copies en una galería con tu marca. Todo en un solo lugar.",
+      "Software para fotógrafos: agenda y cobra tus sesiones, firma contratos, factura en línea y entrega fotos, videos y copies en una galería con tu marca.",
+    /** Texto alternativo de las capturas reales de la app. */
+    screensAlt: {
+      booking: "Página de reserva de una mini sesión en Hi Dopa Cloud, con locaciones, fechas y horarios para elegir",
+      invoice: "Factura de Hi Dopa Cloud con el detalle de la sesión y el botón para pagar con tarjeta",
+      feed: "Entrega de contenido para redes en Hi Dopa Cloud: posts del mes con su copy, como en Instagram",
+      feedCal: "Calendario de publicaciones del mes en Hi Dopa Cloud, con la fecha y hora de cada post",
+      gallery: "Galería de fotos de un cliente en Hi Dopa Cloud, con la marca del fotógrafo y descarga en un clic",
+    },
     navLabel: "Secciones",
     menu: "Menú",
     closeMenu: "Cerrar menú",
@@ -13,6 +21,7 @@ export const landing = defineMessages(
     tryFree: "Probar gratis",
     hero: {
       badge: "Nuevo: reservas, contratos y facturas",
+      kicker: "Software para fotógrafos",
       titleA: "Tu estudio completo,",
       titleB: "en un solo lugar.",
       lead: "Agenda y cobra tus sesiones, firma contratos, factura y entrega las fotos en una galería con tu marca. Todo desde el celular.",
@@ -280,7 +289,7 @@ export const landing = defineMessages(
       },
       {
         q: "¿Qué incluye el plan Gratis?",
-        a: "5 GB, clientes ilimitados, galerías, contratos, 1 página de reserva publicada y 3 créditos de IA al mes. Solo cobros con tarjeta, con un 5 % por pago, y tus páginas muestran «Hecho con HiDopa Cloud». No pide tarjeta y no vence.",
+        a: "5 GB, clientes ilimitados, galerías, contratos, 1 página de reserva publicada y 3 créditos de IA al mes. Solo cobros con tarjeta, con un 5 % por pago, y tus páginas muestran «Hecho con Hi Dopa Cloud». No pide tarjeta y no vence.",
       },
       {
         q: "¿Qué no incluye Starter?",
@@ -342,9 +351,16 @@ export const landing = defineMessages(
     },
   },
   {
-    title: "Bookings, contracts, invoices and deliveries for your studio",
+    title: "Studio software for photographers",
     metaDescription:
-      "Book and get paid for your sessions, sign contracts, invoice online and deliver photos, videos and captions in a gallery with your brand. All in one place.",
+      "Software for photographers: book and get paid for sessions, sign contracts, invoice online and deliver photos, videos and captions in a branded gallery.",
+    screensAlt: {
+      booking: "Hi Dopa Cloud mini session booking page with locations, dates and time slots to choose from",
+      invoice: "Hi Dopa Cloud invoice with the session details and a button to pay by card",
+      feed: "Hi Dopa Cloud social media content delivery: the month's posts with their captions, like on Instagram",
+      feedCal: "Hi Dopa Cloud content calendar with the date and time of each post",
+      gallery: "Hi Dopa Cloud client photo gallery with the photographer's brand and one-click download",
+    },
     navLabel: "Sections",
     menu: "Menu",
     closeMenu: "Close menu",
@@ -353,6 +369,7 @@ export const landing = defineMessages(
     tryFree: "Try it free",
     hero: {
       badge: "New: bookings, contracts and invoices",
+      kicker: "Studio software for photographers",
       titleA: "Your whole studio,",
       titleB: "in one place.",
       lead: "Book and get paid for your sessions, sign contracts, send invoices and deliver photos in a gallery with your brand. All from your phone.",
@@ -620,7 +637,7 @@ export const landing = defineMessages(
       },
       {
         q: "What's in the Free plan?",
-        a: "5 GB, unlimited clients, galleries, contracts, 1 published booking page and 3 AI credits a month. Card payments only, with a 5% fee per payment, and your pages show “Made with HiDopa Cloud”. No card needed and it never expires.",
+        a: "5 GB, unlimited clients, galleries, contracts, 1 published booking page and 3 AI credits a month. Card payments only, with a 5% fee per payment, and your pages show “Made with Hi Dopa Cloud”. No card needed and it never expires.",
       },
       {
         q: "What does Starter leave out?",
