@@ -70,6 +70,8 @@ export type StudioRoute =
 export function studioRoute(pathname: string, slug: string): StudioRoute {
   const first = pathname.split("/")[1] ?? "";
   if (first.startsWith("_next")) return { action: "pass" };
+  // robots.txt propio de la app (src/app/robots.ts), con las reglas para el estudio.
+  if (pathname === "/robots.txt") return { action: "pass" };
   if (APP_ONLY.has(first)) return { action: "app" };
   if (RESERVED_STUDIO_SLUGS.has(first)) return { action: "pass" };
   if (first === slug) return { action: "redirect", pathname: pathname.slice(slug.length + 1) || "/" };

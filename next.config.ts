@@ -72,6 +72,11 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy-Report-Only", value: cspDirectives("'none'") },
         ],
       },
+      // Panel, galerías, contratos, facturas, pedidos y reservas: nunca en los buscadores.
+      {
+        source: "/:area(dashboard|onboarding|portal|acceso|g|contrato|factura|pedido|tienda|reserva|r)/:rest*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       // Las vistas previas del sitio web y de las plantillas se ven dentro del panel (mismo origen).
       {
         source: "/preview/landing-template",

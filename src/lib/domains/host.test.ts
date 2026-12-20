@@ -32,6 +32,7 @@ test("rutas en la dirección de un estudio", () => {
   assert.deepEqual(studioRoute("/", "ana"), { action: "rewrite", pathname: "/ana" });
   assert.deepEqual(studioRoute("/bodas", "ana"), { action: "rewrite", pathname: "/ana/bodas" });
   assert.deepEqual(studioRoute("/bodas/reservar", "ana"), { action: "rewrite", pathname: "/ana/bodas/reservar" });
+  assert.deepEqual(studioRoute("/robots.txt", "ana"), { action: "pass" });
   assert.deepEqual(studioRoute("/g/abc", "ana"), { action: "pass" });
   assert.deepEqual(studioRoute("/portal", "ana"), { action: "pass" });
   assert.deepEqual(studioRoute("/login", "ana"), { action: "pass" });
