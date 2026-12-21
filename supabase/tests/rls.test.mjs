@@ -1203,5 +1203,38 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   check("2FA: todas las tablas con RLS tienen la política", missing.length === 0, missing.join());
 }
 
+// Disputas y pausa de cobros: solo el servidor.
+{
+  const creatorA = (await db.query(`select id from public.creators where user_id = '${U.creatorA}'`)).rows[0].id;
+  await db.exec(`
+    insert into public.payment_disputes (kind, stripe_object_id, stripe_charge_id, creator_id, source, amount_cents, currency, status)
+    values ('dispute', 'dp_test', 'ch_test', '${creatorA}', 'booking', 10000, 'usd', 'needs_response');
+    update public.creators set charges_paused_at = now(), charges_paused_reason = '2 disputas' where id = '${creatorA}';`);
+  await as(U.creatorA, async () => {
+    check("Disputas: el fotógrafo no ve sus disputas", (await db.query(`select id from public.payment_disputes`)).rows.length === 0);
+    check(
+      "Disputas: el fotógrafo no puede quitarse la pausa",
+      /permission denied/.test(await fails(`update public.creators set charges_paused_at = null where id = '${creatorA}'`)),
+    );
+    check(
+      "Disputas: el fotógrafo no puede crear disputas",
+      /permission denied|row-level security/.test(
+        await fails(`insert into public.payment_disputes (kind, stripe_object_id, stripe_charge_id, source, amount_cents, currency, status) values ('dispute', 'dp_x', 'ch_x', 'booking', 1, 'usd', 'lost')`),
+      ),
+    );
+  });
+  await db.exec(`reset role; set role anon;`);
+  check("Disputas: anon no lee", /permission denied/.test(await fails(`select * from public.payment_disputes`)) || (await db.query(`select id from public.payment_disputes`)).rows.length === 0);
+  await db.exec(`reset role;`);
+  check(
+    "Disputas: tipo y origen desconocidos no entran",
+    /violates check constraint/.test(
+      await fails(`insert into public.payment_disputes (kind, stripe_object_id, stripe_charge_id, source, amount_cents, currency, status) values ('chargeback', 'dp_y', 'ch_y', 'shop', 1, 'usd', 'lost')`),
+    ),
+  );
+  check("Disputas: la pausa sigue puesta", (await db.query(`select charges_paused_at from public.creators where id = '${creatorA}'`)).rows[0].charges_paused_at !== null);
+  await db.exec(`update public.creators set charges_paused_at = null, charges_paused_reason = null where id = '${creatorA}'; delete from public.payment_disputes;`);
+}
+
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);
 process.exit(failures === 0 ? 0 : 1);

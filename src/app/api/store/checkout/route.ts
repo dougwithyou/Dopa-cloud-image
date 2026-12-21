@@ -58,7 +58,8 @@ export async function POST(req: NextRequest) {
   const { projectId, items, buyer, address } = parsed.data;
 
   const access = await getStoreAccess(projectId);
-  if (!access) return NextResponse.json({ error: a.storeUnavailable }, { status: 403 });
+  // Cobros del estudio pausados por disputas repetidas: la tienda no vende.
+  if (!access || access.creator.charges_paused_at) return NextResponse.json({ error: a.storeUnavailable }, { status: 403 });
 
   const admin = createAdminClient();
   const products = new Map((await loadStoreProducts(admin, access.creator)).map((p) => [p.id, p]));

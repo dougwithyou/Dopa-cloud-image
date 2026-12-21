@@ -12,6 +12,7 @@ import type { CreatorRow } from "@/types/database";
 import { fulfillOrder, markOrderPaid } from "@/lib/print-fulfillment";
 import { handleReferralInvoicePaid } from "@/lib/growth/server";
 import { bookingSessionKind, handleBookingSessionCompleted, handleBookingSessionExpired } from "@/lib/bookings/webhook";
+import { handleDisputeClosed, handleDisputeCreated, handleDisputeUpdated, handleEarlyFraudWarning } from "@/lib/disputes/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -171,6 +172,20 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       }
       return;
     }
+
+    // Disputas (contracargos) y alertas tempranas de fraude.
+    case "charge.dispute.created":
+      await handleDisputeCreated(event.data.object);
+      return;
+    case "charge.dispute.updated":
+      await handleDisputeUpdated(event.data.object);
+      return;
+    case "charge.dispute.closed":
+      await handleDisputeClosed(event.data.object);
+      return;
+    case "radar.early_fraud_warning.created":
+      await handleEarlyFraudWarning(event.data.object);
+      return;
 
     default:
       // Evento no manejado: se registra como procesado para no reintentarlo.

@@ -157,6 +157,9 @@ export type CreatorRow = {
   booking_platform_fee_percent: number;
   /** Solo servidor: cobra con la cuenta de Stripe de la plataforma (sin Connect). */
   booking_direct_charges: boolean;
+  /** Solo servidor: cobros nuevos pausados por disputas repetidas (lo quita un administrador). */
+  charges_paused_at: string | null;
+  charges_paused_reason: string | null;
   /** Solo servidor: código de referido con el que llegó. */
   referred_by_code: string | null;
   /** Solo servidor: fundador (precio de promoción para siempre). */
@@ -248,6 +251,33 @@ export type GalleryLeadRow = {
   created_at: string;
   last_visit_at: string;
 }
+
+export type PaymentDisputeSource = "booking" | "booking_upsell" | "invoice" | "print_order" | "subscription";
+
+export type PaymentDisputeRow = {
+  id: string;
+  kind: "dispute" | "early_fraud_warning";
+  stripe_object_id: string;
+  stripe_charge_id: string;
+  stripe_payment_intent_id: string | null;
+  creator_id: string | null;
+  source: PaymentDisputeSource;
+  source_id: string | null;
+  amount_cents: number;
+  currency: string;
+  reason: string | null;
+  /** Estado de la disputa en Stripe, o "refunded" / "not_refunded" en una alerta. */
+  status: string;
+  /** Lo que se le retiró al fotógrafo (reversión de su transferencia). */
+  reversed_cents: number;
+  refunded_cents: number;
+  /** Lo que se le devolvió al fotógrafo al ganar la disputa. */
+  restored_cents: number;
+  evidence_due_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
 
 export type StripeEventRow = {
   id: string;
@@ -879,6 +909,8 @@ export type Database = {
           | "storage_purge_warned_at"
           | "booking_platform_fee_percent"
           | "booking_direct_charges"
+          | "charges_paused_at"
+          | "charges_paused_reason"
           | "referred_by_code"
           | "founder"
           | "ambassador_tier"
@@ -1031,6 +1063,26 @@ export type Database = {
         Row: PlatformAdminRow;
         Insert: Optional<PlatformAdminRow, "created_at">;
         Update: Partial<PlatformAdminRow>;
+        Relationships: [];
+      };
+      payment_disputes: {
+        Row: PaymentDisputeRow;
+        Insert: Optional<
+          PaymentDisputeRow,
+          | "id"
+          | "stripe_payment_intent_id"
+          | "creator_id"
+          | "source_id"
+          | "reason"
+          | "reversed_cents"
+          | "refunded_cents"
+          | "restored_cents"
+          | "evidence_due_at"
+          | "closed_at"
+          | "created_at"
+          | "updated_at"
+        >;
+        Update: Partial<PaymentDisputeRow>;
         Relationships: [];
       };
       stripe_events: {

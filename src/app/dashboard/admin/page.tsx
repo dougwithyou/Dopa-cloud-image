@@ -4,6 +4,7 @@ import { loadAdminDashboard } from "@/lib/admin/data";
 import { AdminView } from "@/components/admin/admin-view";
 import { AdminGrowthNav } from "@/components/admin/growth-nav";
 import { HeldOrders } from "@/components/admin/held-orders";
+import { RiskPanel } from "@/components/admin/risk-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function AdminPage() {
     <div className="space-y-6">
       <AdminGrowthNav current="panel" />
       <HeldOrders />
+      <RiskPanel />
       <AdminView dashboard={await loadAdminDashboard()} />
     </div>
   );

@@ -365,6 +365,14 @@ export async function transferEarnings(orderId: string): Promise<void> {
     .eq("id", order.creator_id)
     .single();
   if (!creator?.stripe_connect_account_id) return;
+  // Con una disputa abierta o perdida no se le paga al fotógrafo (si se gana, se paga al cerrarla).
+  const { count: disputes } = await db
+    .from("payment_disputes")
+    .select("id", { count: "exact", head: true })
+    .eq("stripe_charge_id", order.stripe_charge_id)
+    .eq("kind", "dispute")
+    .not("status", "in", "(won,warning_closed)");
+  if (disputes) return;
   const transfer = await stripe().transfers.create(
     {
       amount: order.creator_earnings_cents,

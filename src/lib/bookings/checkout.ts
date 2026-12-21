@@ -131,6 +131,8 @@ export async function startBookingCheckout(
 
   const target = bookingChargeTarget(creator);
   if (!target) return fail(400, "stripe_not_connected");
+  // Cobros pausados por disputas repetidas (los reanuda un administrador).
+  if (creator.charges_paused_at) return fail(403, "charges_paused");
 
   const basePriceCents = page.base_price_cents ?? 0;
   if (basePriceCents <= 0) return fail(400, "price_not_configured");
@@ -268,6 +270,8 @@ export async function startUpsellCheckout(
   if (!creator) return fail(404, "booking_not_found");
   const target = bookingChargeTarget(creator);
   if (!target) return fail(400, "stripe_not_connected");
+  // Cobros pausados por disputas repetidas (los reanuda un administrador).
+  if (creator.charges_paused_at) return fail(403, "charges_paused");
 
   const extras = await resolveExtras(db, creator.id, null, input.items);
   if ("error" in extras) return fail(400, extras.error);

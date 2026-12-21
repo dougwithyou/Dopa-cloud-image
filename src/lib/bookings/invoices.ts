@@ -157,6 +157,7 @@ export async function startInvoiceCheckout(db: AdminDb, token: string): Promise<
   const creator = await fetchCreator(db, invoice.creator_id);
   const target = creator ? bookingChargeTarget(creator) : null;
   if (!target) return { ok: false, status: 400, error: "stripe_not_connected" };
+  if (creator!.charges_paused_at) return { ok: false, status: 403, error: "charges_paused" };
 
   try {
     const session = await stripe().checkout.sessions.create(
