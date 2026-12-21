@@ -4,6 +4,9 @@ import { LoginForm } from "../forms";
 import { safeNextPath } from "@/lib/env";
 import { getHostStudio } from "@/lib/domains/request";
 import { getRegistrationMode } from "@/lib/growth/server";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { mfaPath } from "@/lib/mfa";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -12,6 +15,8 @@ export async function generateMetadata() {
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
+  // Ya entró con la contraseña y le falta el código: directo al segundo paso.
+  if ((await getSession()).mfaPending) redirect(mfaPath(next ? safeNextPath(next) : null));
   const { t } = await getI18n();
   const a = t.auth.login;
   // Con la lista de espera abierta, el registro pasa por /join (y lo dice).

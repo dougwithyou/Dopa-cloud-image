@@ -1,10 +1,9 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireCreator } from "@/lib/auth";
-import { isPlatformAdmin } from "@/lib/admin/data";
+import { requireAdmin as requireAdminSession } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appUrl } from "@/lib/env";
 import { PLANS } from "@/lib/plans";
@@ -27,8 +26,8 @@ const WAITLIST = "/dashboard/admin/lista";
 const AMBASSADORS = "/dashboard/admin/embajadores";
 
 async function requireAdmin(): Promise<void> {
-  const { user } = await requireCreator();
-  if (!(await isPlatformAdmin(user.id))) notFound();
+  // Solo administradores con la verificación en dos pasos.
+  await requireAdminSession("/dashboard/admin");
 }
 
 function str(formData: FormData, key: string): string {

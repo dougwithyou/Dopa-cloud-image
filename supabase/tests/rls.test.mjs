@@ -19,6 +19,16 @@ await db.exec(`
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
+  -- Claims del JWT (aal1/aal2) y factores de la verificación en dos pasos.
+  create function auth.jwt() returns jsonb language sql stable as
+    $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+  grant execute on function auth.jwt() to anon, authenticated, service_role;
+  create table auth.mfa_factors (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null,
+    status text not null default 'verified',
+    factor_type text not null default 'totp'
+  );
   grant usage on schema public to anon, authenticated, service_role;
   -- Supabase concede por defecto todo a estos roles en public; lo simulamos para
   -- comprobar que la migración lo revoca correctamente.
@@ -1151,6 +1161,46 @@ await db.exec(`reset role; update public.projects set type = 'monthly_content', 
   await db.exec(`reset role; set role authenticated;`);
   check("Límite: un usuario con sesión tampoco la llama", /permission denied/.test(await fails(`select public.rate_limit_hit('test:600', 'k3', 3, 600)`)));
   await db.exec(`reset role;`);
+}
+
+// Verificación en dos pasos: con una app activada, la sesión aal1 no ve nada.
+{
+  const aal = (level) => db.exec(`select set_config('request.jwt.claims', '{"aal":"${level}"}', false);`);
+  const ownRow = () => db.query(`select id from public.creators where user_id = '${U.creatorA}'`);
+  await as(U.creatorA, async () => {
+    await aal("aal1");
+    check("2FA: sin app activada, aal1 ve sus datos", (await ownRow()).rows.length === 1);
+  });
+  await db.exec(`insert into auth.mfa_factors (user_id) values ('${U.creatorA}')`);
+  await as(U.creatorA, async () => {
+    await aal("aal1");
+    check("2FA: con app activada, aal1 no ve nada", (await ownRow()).rows.length === 0);
+    await db.query(`update public.creators set business_name = 'hack' where user_id = '${U.creatorA}'`);
+  });
+  check(
+    "2FA: con app activada, aal1 no cambia nada",
+    (await db.query(`select business_name from public.creators where user_id = '${U.creatorA}'`)).rows[0]?.business_name !== "hack",
+  );
+  await as(U.creatorA, async () => {
+    await aal("aal2");
+    check("2FA: con el código (aal2) ve lo de siempre", (await ownRow()).rows.length === 1);
+    await aal("aal1");
+  });
+  await as(U.creatorB, async () => {
+    check("2FA: no afecta a otros usuarios sin app", (await db.query(`select id from public.creators where user_id = '${U.creatorB}'`)).rows.length === 1);
+  });
+  await db.exec(`delete from auth.mfa_factors where user_id = '${U.creatorA}'`);
+  await as(U.creatorA, async () => {
+    check("2FA: al desactivarla vuelve a ver sus datos", (await ownRow()).rows.length === 1);
+  });
+  await db.exec(`select set_config('request.jwt.claims', '', false);`);
+  const missing = (
+    await db.query(`
+      select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
+        and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.policyname = 'mfa_required')`)
+  ).rows.map((r) => r.relname);
+  check("2FA: todas las tablas con RLS tienen la política", missing.length === 0, missing.join());
 }
 
 console.log(failures === 0 ? "\nTODAS LAS PRUEBAS PASARON" : `\n${failures} PRUEBAS FALLARON`);

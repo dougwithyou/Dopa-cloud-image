@@ -1,6 +1,4 @@
-import { notFound } from "next/navigation";
-import { requireCreator } from "@/lib/auth";
-import { isPlatformAdmin } from "@/lib/admin/data";
+import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getI18n } from "@/i18n/server";
 import { intlLocale } from "@/i18n/config";
@@ -22,8 +20,7 @@ export async function generateMetadata() {
 }
 
 export default async function AdminAmbassadorsPage({ searchParams }: { searchParams: Promise<{ err?: string; app?: string }> }) {
-  const { user } = await requireCreator();
-  if (!(await isPlatformAdmin(user.id))) notFound();
+  await requireAdmin("/dashboard/admin/embajadores");
   const { t, locale } = await getI18n();
   const a = t.growth.admin.ambassadors;
   const sp = await searchParams;

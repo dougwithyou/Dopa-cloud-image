@@ -32,6 +32,8 @@ export const LIMITS = {
   login: [[10, 10 * MIN], [50, DAY]],
   signup: [[5, HOUR], [20, DAY]],
   "password-reset": [[5, HOUR]],
+  // Códigos de la verificación en dos pasos (al entrar y al activarla).
+  mfa: [[8, 10 * MIN], [40, DAY]],
 } as const satisfies Record<string, readonly Window[]>;
 
 export type LimitBucket = keyof typeof LIMITS;

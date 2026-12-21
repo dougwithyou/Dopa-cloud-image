@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { homePathFor } from "@/lib/auth";
+import { mfaPath } from "@/lib/mfa";
 import { appUrl, safeNextPath } from "@/lib/env";
 import { getI18n, getLocale } from "@/i18n/server";
 import { headers } from "next/headers";
@@ -39,8 +40,11 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (error || !data.user) return { error: e.wrongCredentials };
 
   const next = formData.get("next");
-  const target = typeof next === "string" && next ? safeNextPath(next) : await homePathFor(supabase, data.user);
-  redirect(target);
+  const wanted = typeof next === "string" && next ? safeNextPath(next) : null;
+  // Con la verificación en dos pasos activada, primero el código (hasta entonces
+  // la base de datos no le muestra nada, así que el inicio se calcula después).
+  if (data.user.factors?.some((f) => f.status === "verified")) redirect(mfaPath(wanted));
+  redirect(wanted ?? (await homePathFor(supabase, data.user)));
 }
 
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {

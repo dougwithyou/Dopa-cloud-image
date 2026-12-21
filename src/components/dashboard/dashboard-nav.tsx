@@ -21,7 +21,7 @@ type TabKey =
   | "projects" | "portfolio"
   | "pages"
   | "invoices" | "contracts" | "bookingOrders" | "storeOrders" | "store" | "extras" | "discounts" | "stats"
-  | "plan" | "brand" | "bookingSettings" | "referrals" | "admin";
+  | "plan" | "brand" | "bookingSettings" | "referrals" | "security" | "admin";
 
 type SectionKey = "home" | "calendar" | "clients" | "galleries" | "website" | "sales" | "settings";
 
@@ -93,6 +93,7 @@ const SECTIONS: { key: SectionKey; Icon: (p: { className?: string }) => React.Re
       { key: "brand", href: "/dashboard/brand" },
       { key: "bookingSettings", href: "/dashboard/bookings/settings" },
       { key: "referrals", href: "/dashboard/referidos" },
+      { key: "security", href: "/dashboard/security" },
       { key: "admin", href: "/dashboard/admin", adminOnly: true },
     ],
   },

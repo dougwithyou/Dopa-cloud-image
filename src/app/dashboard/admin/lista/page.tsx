@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requireCreator } from "@/lib/auth";
-import { isPlatformAdmin } from "@/lib/admin/data";
+import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getI18n } from "@/i18n/server";
 import { formatDate } from "@/lib/format";
@@ -28,8 +26,7 @@ const FILTERS = ["pending", "approved", "joined", "rejected", "all"] as const;
 type Filter = (typeof FILTERS)[number];
 
 export default async function AdminWaitlistPage({ searchParams }: { searchParams: Promise<{ f?: string; sent?: string }> }) {
-  const { user } = await requireCreator();
-  if (!(await isPlatformAdmin(user.id))) notFound();
+  await requireAdmin("/dashboard/admin/lista");
   const { t, locale } = await getI18n();
   const w = t.growth.admin.waitlist;
   const sp = await searchParams;
