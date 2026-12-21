@@ -169,6 +169,49 @@ const emails = defineMessages(
       text: (ref: string, gallery: string, total: string, earnings: string) =>
         `Nueva venta ${ref} en ${gallery}. Total ${total}, tu ganancia ${earnings}.`,
     },
+    // Avisos al fotógrafo sobre disputas, fraude y pausa de cobros. Texto plano (se escapa al enviar).
+    risk: {
+      source: {
+        booking: "una reserva",
+        booking_upsell: "los extras de una reserva",
+        invoice: "una factura",
+        print_order: "un pedido de impresiones",
+      },
+      hello: (business: string) => `Hola, ${business}:`,
+      disputeSubject: (amount: string) => `Un cliente disputó un pago de ${amount}`,
+      disputeTitle: "Un cliente abrió una disputa",
+      disputeBody: (source: string, amount: string) =>
+        `Un cliente le dijo a su banco que no reconoce el pago de ${source} por ${amount}. El banco retuvo ese dinero mientras revisa el caso.`,
+      disputeReversed: (amount: string) => `Se descontaron ${amount} de tu saldo de Stripe. Si ganamos la disputa, te los devolvemos automáticamente.`,
+      disputeHeld: "Si este pago todavía no te había llegado, se queda retenido hasta que se resuelva la disputa.",
+      disputeEvidence: (date: string) =>
+        `Ayúdanos a ganarla: responde a este correo antes del ${date} con todo lo que pruebe el servicio (contrato firmado, factura, fotos entregadas, mensajes con el cliente).`,
+      disputeEvidenceNoDate: "Ayúdanos a ganarla: responde a este correo lo antes posible con todo lo que pruebe el servicio (contrato firmado, factura, fotos entregadas, mensajes con el cliente).",
+      wonSubject: (amount: string) => `Ganamos la disputa de ${amount}`,
+      wonTitle: "Disputa ganada",
+      wonBody: (source: string, amount: string) => `El banco falló a tu favor en la disputa del pago de ${source} por ${amount}.`,
+      wonRestored: (amount: string) => `Te devolvimos ${amount} a tu saldo de Stripe.`,
+      lostSubject: (amount: string) => `Se perdió la disputa de ${amount}`,
+      lostTitle: "Disputa perdida",
+      lostBody: (source: string, amount: string) =>
+        `El banco falló a favor del cliente en la disputa del pago de ${source} por ${amount}. El dinero vuelve al cliente.`,
+      fraudSubject: (amount: string) => `Reembolsamos un pago de ${amount} por posible fraude`,
+      fraudTitle: "Pago reembolsado por posible fraude",
+      fraudBody: (source: string, amount: string) =>
+        `El banco nos avisó que la tarjeta usada para pagar ${source} (${amount}) podría ser robada. Para evitar un contracargo y su comisión, reembolsamos el pago completo.`,
+      fraudReversed: (amount: string) => `Se descontaron ${amount} de tu saldo de Stripe (lo que habías recibido por ese pago).`,
+      fraudBookingCancelled: "La reserva quedó cancelada y el horario volvió a estar disponible. No se le envió ningún aviso al cliente.",
+      fraudAdvice: "Si el cliente te contacta, pídele que pague de nuevo con otra tarjeta a su nombre.",
+      pausedSubject: "Pausamos los cobros de tu estudio",
+      pausedTitle: "Cobros pausados",
+      pausedBody:
+        "Tu estudio recibió varias disputas en poco tiempo, así que pausamos los cobros nuevos (reservas, extras, facturas y tienda) mientras lo revisamos. Lo que ya cobraste no cambia.",
+      pausedNext: "Responde a este correo para contarnos qué pasó y reanudarlos lo antes posible.",
+      resumedSubject: "Reanudamos los cobros de tu estudio",
+      resumedTitle: "Cobros reanudados",
+      resumedBody: "Tus clientes ya pueden volver a pagar reservas, extras, facturas y pedidos de la tienda. Gracias por tu paciencia.",
+      button: "Abrir mi panel",
+    },
   },
   {
     access: {
@@ -331,6 +374,48 @@ const emails = defineMessages(
       yourGallery: "your gallery",
       text: (ref: string, gallery: string, total: string, earnings: string) =>
         `New sale ${ref} in ${gallery}. Total ${total}, your earnings ${earnings}.`,
+    },
+    risk: {
+      source: {
+        booking: "a booking",
+        booking_upsell: "add-ons for a booking",
+        invoice: "an invoice",
+        print_order: "a print order",
+      },
+      hello: (business: string) => `Hi ${business},`,
+      disputeSubject: (amount: string) => `A client disputed a ${amount} payment`,
+      disputeTitle: "A client opened a dispute",
+      disputeBody: (source: string, amount: string) =>
+        `A client told their bank they don't recognize the payment for ${source} of ${amount}. The bank is holding that money while it reviews the case.`,
+      disputeReversed: (amount: string) => `${amount} was taken from your Stripe balance. If we win the dispute, we'll return it automatically.`,
+      disputeHeld: "If this payment hadn't reached you yet, it stays on hold until the dispute is resolved.",
+      disputeEvidence: (date: string) =>
+        `Help us win it: reply to this email before ${date} with anything that proves the service (signed contract, invoice, delivered photos, messages with the client).`,
+      disputeEvidenceNoDate: "Help us win it: reply to this email as soon as you can with anything that proves the service (signed contract, invoice, delivered photos, messages with the client).",
+      wonSubject: (amount: string) => `We won the ${amount} dispute`,
+      wonTitle: "Dispute won",
+      wonBody: (source: string, amount: string) => `The bank ruled in your favor on the dispute over the payment for ${source} of ${amount}.`,
+      wonRestored: (amount: string) => `We returned ${amount} to your Stripe balance.`,
+      lostSubject: (amount: string) => `The ${amount} dispute was lost`,
+      lostTitle: "Dispute lost",
+      lostBody: (source: string, amount: string) =>
+        `The bank ruled in the client's favor on the dispute over the payment for ${source} of ${amount}. The money goes back to the client.`,
+      fraudSubject: (amount: string) => `We refunded a ${amount} payment for possible fraud`,
+      fraudTitle: "Payment refunded for possible fraud",
+      fraudBody: (source: string, amount: string) =>
+        `The bank warned us that the card used to pay for ${source} (${amount}) may be stolen. To avoid a chargeback and its fee, we refunded the full payment.`,
+      fraudReversed: (amount: string) => `${amount} was taken from your Stripe balance (what you had received for that payment).`,
+      fraudBookingCancelled: "The booking was cancelled and the time slot is available again. The client was not notified.",
+      fraudAdvice: "If the client contacts you, ask them to pay again with another card in their own name.",
+      pausedSubject: "We paused your studio's payments",
+      pausedTitle: "Payments paused",
+      pausedBody:
+        "Your studio received several disputes in a short time, so we paused new payments (bookings, add-ons, invoices and store) while we review it. Money you already collected is not affected.",
+      pausedNext: "Reply to this email to tell us what happened so we can resume them as soon as possible.",
+      resumedSubject: "We resumed your studio's payments",
+      resumedTitle: "Payments resumed",
+      resumedBody: "Your clients can pay for bookings, add-ons, invoices and store orders again. Thanks for your patience.",
+      button: "Open my dashboard",
     },
   },
 );

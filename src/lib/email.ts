@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { APP_NAME, appUrl, requireEnv } from "@/lib/env";
 import { intlLocale, type Locale } from "@/i18n/config";
 import { emailText } from "@/i18n/emails";
+import { LEGAL_EMAIL } from "@/lib/legal";
 
 let resendClient: Resend | null = null;
 
@@ -476,5 +477,68 @@ export async function sendAdminAlert(opts: { to: string; subject: string; title:
     subject: opts.subject,
     html: layout("es", opts.title, body),
     text: [opts.title, "", ...opts.lines, ...(opts.link ? ["", `${opts.link.label}: ${opts.link.href}`] : [])].join("\n"),
+  });
+}
+
+export type RiskSource = "booking" | "booking_upsell" | "invoice" | "print_order";
+
+/** Aviso al fotógrafo sobre una disputa, un reembolso por fraude o la pausa de sus cobros. */
+export type CreatorRiskNotice =
+  | { kind: "dispute"; source: RiskSource; amount: string; reversed: string | null; held: boolean; dueBy: Date | null }
+  | { kind: "won"; source: RiskSource; amount: string; restored: string | null }
+  | { kind: "lost"; source: RiskSource; amount: string }
+  | { kind: "fraud"; source: RiskSource; amount: string; reversed: string | null; bookingCancelled: boolean }
+  | { kind: "paused" }
+  | { kind: "resumed" };
+
+/** Las respuestas llegan a hola@hidopacloud.com (pruebas de una disputa, dudas por la pausa). */
+export async function sendCreatorRiskNotice(opts: { to: string; businessName: string; locale: Locale; notice: CreatorRiskNotice }) {
+  const m = emailText(opts.locale).risk;
+  const n = opts.notice;
+  let subject: string;
+  let title: string;
+  let lines: string[];
+  let href = appUrl("/dashboard");
+  if (n.kind === "paused" || n.kind === "resumed") {
+    subject = n.kind === "paused" ? m.pausedSubject : m.resumedSubject;
+    title = n.kind === "paused" ? m.pausedTitle : m.resumedTitle;
+    lines = n.kind === "paused" ? [m.pausedBody, m.pausedNext] : [m.resumedBody];
+  } else {
+    const source = m.source[n.source];
+    href = appUrl(n.source === "print_order" ? "/dashboard/orders" : "/dashboard/bookings");
+    if (n.kind === "dispute") {
+      subject = m.disputeSubject(n.amount);
+      title = m.disputeTitle;
+      lines = [
+        m.disputeBody(source, n.amount),
+        n.reversed ? m.disputeReversed(n.reversed) : n.held ? m.disputeHeld : "",
+        n.dueBy ? m.disputeEvidence(longDate(n.dueBy, opts.locale)) : m.disputeEvidenceNoDate,
+      ];
+    } else if (n.kind === "won") {
+      subject = m.wonSubject(n.amount);
+      title = m.wonTitle;
+      lines = [m.wonBody(source, n.amount), n.restored ? m.wonRestored(n.restored) : ""];
+    } else if (n.kind === "lost") {
+      subject = m.lostSubject(n.amount);
+      title = m.lostTitle;
+      lines = [m.lostBody(source, n.amount)];
+    } else {
+      subject = m.fraudSubject(n.amount);
+      title = m.fraudTitle;
+      lines = [
+        m.fraudBody(source, n.amount),
+        n.reversed ? m.fraudReversed(n.reversed) : "",
+        n.bookingCancelled ? m.fraudBookingCancelled : "",
+        m.fraudAdvice,
+      ];
+    }
+  }
+  const all = [m.hello(opts.businessName), ...lines.filter(Boolean)];
+  await send({
+    to: opts.to,
+    subject,
+    html: layout(opts.locale, title, all.map((l) => `<p style="line-height:1.6">${escapeHtml(l)}</p>`).join("") + button(href, m.button)),
+    text: [...all, "", `${m.button}: ${href}`].join("\n\n"),
+    replyTo: LEGAL_EMAIL,
   });
 }

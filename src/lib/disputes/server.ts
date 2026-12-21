@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyPlatformAdmins } from "@/lib/admin/alerts";
+import { sendCreatorRiskNotice, type CreatorRiskNotice } from "@/lib/email";
 import { appUrl } from "@/lib/env";
 import { cancelBooking } from "@/lib/bookings/cancel";
 import { failOrder, transferEarnings } from "@/lib/print-fulfillment";
@@ -99,6 +100,43 @@ async function studioName(creatorId: string | null): Promise<string> {
 async function loadRow(stripeObjectId: string): Promise<PaymentDisputeRow | null> {
   const { data } = await admin().from("payment_disputes").select("*").eq("stripe_object_id", stripeObjectId).maybeSingle();
   return data;
+}
+
+/**
+ * Aviso por correo al fotógrafo (en su idioma; las respuestas llegan a
+ * hola@hidopacloud.com). Nunca lanza. El estudio de la plataforma no lo recibe:
+ * Doug ya recibe el aviso de administrador.
+ */
+export async function notifyCreator(creatorId: string | null, notice: CreatorRiskNotice): Promise<void> {
+  if (!creatorId) return;
+  try {
+    const db = admin();
+    const { data: creator } = await db
+      .from("creators")
+      .select("user_id, business_name, locale, booking_direct_charges")
+      .eq("id", creatorId)
+      .maybeSingle();
+    if (!creator || creator.booking_direct_charges) return;
+    const { data } = await db.auth.admin.getUserById(creator.user_id);
+    const to = data.user?.email;
+    if (!to) return;
+    await sendCreatorRiskNotice({ to, businessName: creator.business_name, locale: creator.locale, notice });
+  } catch (err) {
+    console.error("[disputes] no se pudo avisar al fotógrafo", { creatorId, kind: notice.kind, err });
+  }
+}
+
+/** Aviso de disputa al fotógrafo (no para suscripciones ni consultas sin contracargo). */
+async function notifyCreatorOfDispute(r: Resolved, dispute: Stripe.Dispute, reversed: number | null): Promise<void> {
+  if (r.source === "subscription" || isInquiry(dispute.status)) return;
+  await notifyCreator(r.creatorId, {
+    kind: "dispute",
+    source: r.source,
+    amount: money(dispute.amount, dispute.currency),
+    reversed: reversed ? money(reversed, dispute.currency) : null,
+    held: r.source === "print_order" && !r.printTransferId,
+    dueBy: dispute.evidence_details?.due_by ? new Date(dispute.evidence_details.due_by * 1000) : null,
+  });
 }
 
 /** En una consulta previa (warning_*) Stripe todavía no retiró el dinero. */
@@ -199,9 +237,11 @@ async function ensureDispute(dispute: Stripe.Dispute): Promise<{ row: PaymentDis
 export async function handleDisputeCreated(dispute: Stripe.Dispute): Promise<void> {
   const found = await ensureDispute(dispute);
   if (!found) return;
-  const { row, r } = found;
+  const { row, r, created } = found;
   const reversed = await reverseForDispute(row, r, dispute);
   const paused = r.creatorId && r.source !== "subscription" ? await pauseIfRepeat(r.creatorId) : false;
+  if (created) await notifyCreatorOfDispute(r, dispute, reversed);
+  if (paused) await notifyCreator(r.creatorId, { kind: "paused" });
   const studio = await studioName(r.creatorId);
   const due = dispute.evidence_details?.due_by ? new Date(dispute.evidence_details.due_by * 1000) : null;
   await notifyPlatformAdmins({
@@ -236,7 +276,7 @@ export async function handleDisputeUpdated(dispute: Stripe.Dispute): Promise<voi
   // Una consulta que pasó a contracargo: ahora sí se retira el dinero.
   if (isInquiry(known.status) && !isInquiry(dispute.status) && known.reversed_cents === 0 && !known.closed_at) {
     const found = await ensureDispute(dispute);
-    if (found) await reverseForDispute(found.row, found.r, dispute);
+    if (found) await notifyCreatorOfDispute(found.r, dispute, await reverseForDispute(found.row, found.r, dispute));
   }
 }
 
@@ -282,6 +322,15 @@ export async function handleDisputeClosed(dispute: Stripe.Dispute): Promise<void
   if (isInquiry(row.status) && dispute.status === "warning_closed") return; // consulta cerrada sin contracargo
   const studio = await studioName(row.creator_id);
   const won = dispute.status === "won";
+  if (!row.closed_at && row.source !== "subscription" && (won || dispute.status === "lost")) {
+    const amount = money(row.amount_cents, row.currency);
+    await notifyCreator(
+      row.creator_id,
+      won
+        ? { kind: "won", source: row.source, amount, restored: restored > 0 ? money(restored, row.currency) : null }
+        : { kind: "lost", source: row.source, amount },
+    );
+  }
   await notifyPlatformAdmins({
     subject: `Disputa ${won ? "ganada" : dispute.status === "lost" ? "perdida" : "cerrada"}: ${money(row.amount_cents, row.currency)} — ${studio}`,
     title: won ? "Disputa ganada" : dispute.status === "lost" ? "Disputa perdida" : "Disputa cerrada",
@@ -373,6 +422,15 @@ export async function handleEarlyFraudWarning(efw: Stripe.Radar.EarlyFraudWarnin
 
   const studio = await studioName(r.creatorId);
   const amount = money(charge.amount, charge.currency);
+  if (refunded > 0 && r.source !== "subscription") {
+    await notifyCreator(r.creatorId, {
+      kind: "fraud",
+      source: r.source,
+      amount,
+      reversed: reversed > 0 ? money(reversed, charge.currency) : null,
+      bookingCancelled: r.source === "booking",
+    });
+  }
   await notifyPlatformAdmins({
     subject: `Alerta de fraude: ${amount} — ${studio}${refunded > 0 ? " (reembolsado)" : ""}`,
     title: "Alerta temprana de fraude",
