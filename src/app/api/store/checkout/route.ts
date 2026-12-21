@@ -10,6 +10,7 @@ import { getStoreAccess, loadStoreProducts, newOrderReference, orderUrl } from "
 import { MAX_CART_LINES, MAX_LINE_QUANTITY, US_STATES, isPrintable } from "@/lib/store-types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { limitRequest } from "@/lib/security/rate-limit";
+import { CARD_3DS } from "@/lib/bookings/session-params";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -297,6 +298,7 @@ export async function POST(req: NextRequest) {
       ],
       ...(taxEnabled ? { automatic_tax: { enabled: true } } : {}),
       metadata: { kind: "print_order", order_id: order.id, reference: order.reference },
+      payment_method_options: CARD_3DS,
       payment_intent_data: {
         transfer_group: order.id,
         description: a.paymentDescription(order.reference, access.creator.business_name),

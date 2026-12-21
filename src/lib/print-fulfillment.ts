@@ -15,10 +15,13 @@ import { stripe } from "@/lib/stripe";
 import { orderUrl } from "@/lib/store";
 import { studioLinks } from "@/lib/domains/urls";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyPlatformAdmins } from "@/lib/admin/alerts";
+import { appUrl } from "@/lib/env";
 import type { CreatorRow, PrintOrderRow, TrackingInfo } from "@/types/database";
 
 // Ciclo de vida de un pedido de impresiones:
-//   pending_payment → paid (Stripe) → submitting (se arma y envía a WHCC)
+//   pending_payment → paid (Stripe; o review si Radar lo marca riesgoso, hasta
+//   que un administrador lo libere) → submitting (se arma y envía a WHCC)
 //   → in_production (WHCC lo aceptó) → shipped (con seguimiento; se paga al
 //   fotógrafo) · o bien refunded/canceled/failed.
 // Cada paso es idempotente: los webhooks y el cron pueden repetirse.
@@ -55,13 +58,18 @@ export async function markOrderPaid(session: Stripe.Checkout.Session): Promise<s
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null);
   let chargeId: string | null = null;
   let processingFee = 0;
+  let outcome: Stripe.Charge.Outcome | null = null;
   if (paymentIntentId) {
     const pi = await stripe().paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] });
     const charge = pi.latest_charge as Stripe.Charge | null;
     chargeId = charge?.id ?? null;
+    outcome = charge?.outcome ?? null;
     const bt = charge?.balance_transaction as Stripe.BalanceTransaction | null | undefined;
     processingFee = bt && typeof bt === "object" ? bt.fee : 0;
   }
+  // Stripe Radar marcó el pago como riesgoso: se cobra, pero no va al
+  // laboratorio hasta que un administrador lo revise (lo libera o lo reembolsa).
+  const held = isRiskyOutcome(outcome);
 
   // El envío se cobra al costo y va al laboratorio: el margen es solo sobre productos.
   const markup = order.subtotal_cents - order.lab_cost_cents;
@@ -70,8 +78,10 @@ export async function markOrderPaid(session: Stripe.Checkout.Session): Promise<s
   const { data: updated } = await db
     .from("print_orders")
     .update({
-      status: "paid",
+      status: held ? "review" : "paid",
       paid_at: new Date().toISOString(),
+      stripe_risk_level: outcome?.risk_level ?? null,
+      stripe_risk_score: outcome?.risk_score ?? null,
       stripe_payment_intent_id: paymentIntentId,
       stripe_charge_id: chargeId,
       tax_cents: session.total_details?.amount_tax ?? 0,
@@ -87,7 +97,37 @@ export async function markOrderPaid(session: Stripe.Checkout.Session): Promise<s
   if (!updated) return null; // otro proceso ya lo marcó
 
   await notifyPaid(updated, items).catch((e) => console.error("[store] correos de pedido pagado", e));
+  if (held) {
+    await notifyPlatformAdmins({
+      subject: `Pedido ${updated.reference} retenido por riesgo de fraude`,
+      title: "Pedido de impresiones en revisión",
+      lines: [
+        `Stripe marcó el pago del pedido ${updated.reference} (${formatUsd(updated.total_cents)}) con riesgo ${outcome?.risk_level ?? "?"}${outcome?.risk_score != null ? ` (${outcome.risk_score}/100)` : ""}.`,
+        "No se mandó a WHCC. Revísalo en Stripe y después envíalo al laboratorio o reembolsa desde Administración.",
+      ],
+      link: { href: appUrl("/dashboard/admin"), label: "Abrir Administración" },
+    });
+    return null;
+  }
   return updated.id;
+}
+
+/** ¿Hay que retener el pedido? Riesgo elevado o el más alto, o Radar lo mandó a revisión manual. */
+export function isRiskyOutcome(outcome: Pick<Stripe.Charge.Outcome, "risk_level" | "type"> | null): boolean {
+  if (!outcome) return false;
+  return outcome.risk_level === "elevated" || outcome.risk_level === "highest" || outcome.type === "manual_review";
+}
+
+/** Un administrador revisó el pedido retenido y lo manda al laboratorio. */
+export async function releaseHeldOrder(orderId: string): Promise<boolean> {
+  const { data } = await admin()
+    .from("print_orders")
+    .update({ status: "paid" })
+    .eq("id", orderId)
+    .eq("status", "review")
+    .select("id")
+    .maybeSingle();
+  return Boolean(data);
 }
 
 /** Enlace del pedido en la dirección del estudio. */

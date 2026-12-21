@@ -53,6 +53,15 @@ export const admin = defineMessages(
       empty: "Todavía no hay fotógrafos registrados.",
       adminBadge: "Admin",
     },
+    held: {
+      title: "Pedidos de la tienda en revisión",
+      lead: "Stripe marcó estos pagos como riesgosos. Revísalos en Stripe antes de mandarlos al laboratorio.",
+      risk: (level: string, score: string) => `Riesgo ${level}${score}`,
+      release: "Enviar al laboratorio",
+      refund: "Reembolsar y cancelar",
+      refundConfirm: "¿Reembolsar el pedido completo y cancelarlo? El comprador recibe un correo.",
+      openStripe: "Ver en Stripe",
+    },
   },
   {
     meta: "Admin",
@@ -104,6 +113,15 @@ export const admin = defineMessages(
       trialEnds: (date: string) => `Trial until ${date}`,
       empty: "No photographers have signed up yet.",
       adminBadge: "Admin",
+    },
+    held: {
+      title: "Store orders under review",
+      lead: "Stripe flagged these payments as risky. Check them in Stripe before sending them to the lab.",
+      risk: (level: string, score: string) => `Risk ${level}${score}`,
+      release: "Send to the lab",
+      refund: "Refund and cancel",
+      refundConfirm: "Refund the whole order and cancel it? The buyer gets an email.",
+      openStripe: "View in Stripe",
     },
   },
 );

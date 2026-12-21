@@ -464,3 +464,17 @@ export async function sendReferralReward(opts: { to: string; name: string; amoun
   );
   await send({ to: opts.to, subject: m.subject, html, text: m.text(opts.name, opts.amount, link) });
 }
+
+/**
+ * Aviso interno para los administradores de la plataforma (fraude, disputas,
+ * pedidos retenidos). En español: lo lee Doug, no los fotógrafos ni sus clientes.
+ */
+export async function sendAdminAlert(opts: { to: string; subject: string; title: string; lines: string[]; link?: { href: string; label: string } }) {
+  const body = opts.lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("") + (opts.link ? button(opts.link.href, opts.link.label) : "");
+  await send({
+    to: opts.to,
+    subject: opts.subject,
+    html: layout("es", opts.title, body),
+    text: [opts.title, "", ...opts.lines, ...(opts.link ? ["", `${opts.link.label}: ${opts.link.href}`] : [])].join("\n"),
+  });
+}

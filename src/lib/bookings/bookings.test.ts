@@ -158,6 +158,7 @@ test("sesión de reserva con Connect: líneas, destino, comisión y metadata", (
   assert.equal(p.metadata?.upsellOrderIds, "o1,o2");
   assert.equal(p.success_url, "https://app/reserva/b1?session_id={CHECKOUT_SESSION_ID}");
   assert.equal(p.expires_at, 1_000_000_000 + 30 * 60);
+  assert.equal(p.payment_method_options?.card?.request_three_d_secure, "any");
 });
 
 test("sesión con la sesión 100 % gratis solo cobra personas extra", () => {
@@ -196,6 +197,8 @@ test("sesión de extras y de factura llevan su tipo y destino", () => {
   assert.equal(inv.line_items?.[0].price_data?.unit_amount, 100000);
   assert.match(String(inv.line_items?.[0].price_data?.product_data?.name), /^Factura #0042 — Boda/);
   assert.equal(inv.success_url, "https://app/factura/t?paid=1");
+  assert.equal(u.payment_method_options?.card?.request_three_d_secure, "any");
+  assert.equal(inv.payment_method_options?.card?.request_three_d_secure, "any");
 });
 
 // ---------------------------------------------------------------------------

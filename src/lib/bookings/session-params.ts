@@ -8,6 +8,12 @@ import { invoiceNumberLabel, lineTotalCents, productCopy, subtotalCents, type Bo
 /** Vida mínima que permite Stripe (30 min): luego checkout.session.expired libera el horario. */
 export const CHECKOUT_SESSION_TTL_SECONDS = 30 * 60;
 
+/** Pide 3D Secure siempre que la tarjeta lo admita: el banco confirma al titular y la
+ *  responsabilidad por fraude pasa al banco emisor. */
+export const CARD_3DS: Stripe.Checkout.SessionCreateParams.PaymentMethodOptions = {
+  card: { request_three_d_secure: "any" },
+};
+
 export type ExtraLine = { product: BookingProductRow; quantity: number; amountCents: number };
 
 function truncate(value: string, max: number): string {
@@ -99,6 +105,7 @@ export function bookingSessionParams(params: {
     customer_email: params.customerEmail,
     line_items: lines,
     metadata,
+    payment_method_options: CARD_3DS,
     payment_intent_data: paymentIntentData(params.target, quote.totalCents, {
       metadata: sessionMetadata("booking", { bookingId: params.bookingId }),
     }),
@@ -132,6 +139,7 @@ export function upsellSessionParams(params: {
       locale: params.locale,
       upsellOrderIds: joined.length <= 450 ? joined : null,
     }),
+    payment_method_options: CARD_3DS,
     payment_intent_data: paymentIntentData(params.target, total, {
       metadata: sessionMetadata("booking_upsell", { bookingId: params.bookingId }),
     }),
@@ -187,6 +195,7 @@ export function invoiceSessionParams(params: {
       creatorId: invoice.creator_id,
       bookingId: invoice.booking_id,
     }),
+    payment_method_options: CARD_3DS,
     payment_intent_data: paymentIntentData(params.target, invoice.total_cents, {
       description: label,
       metadata: sessionMetadata("invoice", { invoiceId: invoice.id }),

@@ -13,6 +13,7 @@ export async function generateMetadata() {
 
 const STATUS_TONE: Record<string, string> = {
   paid: "bg-dash-yellow-soft",
+  review: "bg-dash-yellow-soft",
   submitting: "bg-dash-yellow-soft",
   in_production: "bg-dash-blue-soft",
   shipped: "bg-green-50 text-green-800",

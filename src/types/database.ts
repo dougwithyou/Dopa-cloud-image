@@ -412,6 +412,7 @@ export type CreatorProductPriceRow = {
 export type PrintOrderStatus =
   | "pending_payment"
   | "paid"
+  | "review"
   | "submitting"
   | "in_production"
   | "shipped"
@@ -458,6 +459,9 @@ export type PrintOrderRow = {
   stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
   stripe_charge_id: string | null;
+  /** Riesgo que dio Stripe Radar al pago (normal, elevated, highest). */
+  stripe_risk_level: string | null;
+  stripe_risk_score: number | null;
   stripe_transfer_id: string | null;
   lab: string;
   lab_submission_id: string | null;
@@ -1079,6 +1083,8 @@ export type Database = {
           | "stripe_checkout_session_id"
           | "stripe_payment_intent_id"
           | "stripe_charge_id"
+          | "stripe_risk_level"
+          | "stripe_risk_score"
           | "stripe_transfer_id"
           | "lab_submission_id"
           | "lab_confirmation_ids"

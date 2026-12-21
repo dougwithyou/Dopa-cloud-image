@@ -3,6 +3,7 @@ import { getI18n } from "@/i18n/server";
 import { loadAdminDashboard } from "@/lib/admin/data";
 import { AdminView } from "@/components/admin/admin-view";
 import { AdminGrowthNav } from "@/components/admin/growth-nav";
+import { HeldOrders } from "@/components/admin/held-orders";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function AdminPage() {
   return (
     <div className="space-y-6">
       <AdminGrowthNav current="panel" />
+      <HeldOrders />
       <AdminView dashboard={await loadAdminDashboard()} />
     </div>
   );

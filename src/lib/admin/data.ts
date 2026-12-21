@@ -36,7 +36,7 @@ export interface AdminDashboard {
 }
 
 // Estados de la tienda en los que el pedido quedó cobrado.
-const PRINT_PAID: PrintOrderStatus[] = ["paid", "submitting", "in_production", "shipped", "failed"];
+const PRINT_PAID: PrintOrderStatus[] = ["paid", "review", "submitting", "in_production", "shipped", "failed"];
 const MAX_STRIPE_ITEMS = 3000;
 
 async function collect<T>(list: AsyncIterable<T>): Promise<T[]> {

@@ -18,6 +18,7 @@ export const labels = defineMessages(
     orderStatus: {
       pending_payment: "Pago pendiente",
       paid: "Pagado",
+      review: "En revisión",
       submitting: "Enviando al laboratorio",
       in_production: "En producción",
       shipped: "Enviado",
@@ -94,6 +95,7 @@ export const labels = defineMessages(
     orderStatus: {
       pending_payment: "Awaiting payment",
       paid: "Paid",
+      review: "Under review",
       submitting: "Sending to the lab",
       in_production: "In production",
       shipped: "Shipped",

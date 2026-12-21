@@ -18,7 +18,8 @@ const STEPS = ["paid", "in_production", "shipped"] as const;
 function stepIndex(status: string): number {
   if (status === "shipped") return 2;
   if (status === "in_production") return 1;
-  if (status === "paid" || status === "submitting") return 0;
+  // "review": retenido para revisión interna; el comprador lo ve como pagado.
+  if (status === "paid" || status === "review" || status === "submitting") return 0;
   return -1;
 }
 
