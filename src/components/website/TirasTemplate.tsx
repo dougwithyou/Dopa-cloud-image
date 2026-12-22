@@ -112,7 +112,7 @@ export function TirasTemplate({ view, t, preview }: TemplateProps) {
           </div>
           {strips.length ? (
             <div className="mt-[clamp(28px,4vw,48px)]">
-              <StripsReel items={strips} hint={strips.length > 1 ? (es ? "Las fotos se abren solas; toca una para verla." : "Photos open on their own; tap one to see it.") : undefined} />
+              <StripsReel items={strips} hint={strips.length > 1 ? (es ? "Las fotos pasan solas; toca una para verla." : "Photos move on their own; tap one to see it.") : undefined} />
             </div>
           ) : null}
         </section>
