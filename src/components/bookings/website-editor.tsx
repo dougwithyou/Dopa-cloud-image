@@ -24,6 +24,8 @@ import { UploadButton } from "@/components/bookings/editor/upload-button";
 import { FocalPointPicker } from "@/components/bookings/editor/focal-point-picker";
 import { saveWebsite, setWebsitePublished } from "@/app/dashboard/bookings/website/actions";
 import { TemplateCard } from "@/components/bookings/template-picker";
+import { templateFontClasses } from "@/lib/template-fonts";
+import { WEBSITE_FONTS } from "@/lib/website/fonts";
 
 export type PortfolioPhoto = { id: string; section: string; url: string };
 type Lang = "es" | "en";
@@ -310,7 +312,23 @@ export function WebsiteEditor({
         </div>
       </Card>
 
-      <Preview kind={kind} template={template} palette={palette} version={previewVersion} dirty={dirty} />
+      {/* Fuentes: una para títulos y otra para texto */}
+      <Card title={t.fontsTitle} help={t.fontsHelp}>
+        <div className={`space-y-5 ${templateFontClasses}`}>
+          {(["heading", "body"] as const).map((slot) => (
+            <FontPicker
+              key={slot}
+              label={slot === "heading" ? t.fontHeading : t.fontBody}
+              sample={slot === "heading" ? t.fontSampleHeading : t.fontSampleBody}
+              templateLabel={t.fontTemplate}
+              value={content.fonts[slot]}
+              onChange={(key) => edit((c) => ({ ...c, fonts: { ...c.fonts, [slot]: key } }))}
+            />
+          ))}
+        </div>
+      </Card>
+
+      <Preview kind={kind} template={template} palette={palette} fonts={content.fonts} version={previewVersion} dirty={dirty} />
 
       {/* IA */}
       <WebsiteAiCard
@@ -594,7 +612,51 @@ function getBiFrom(c: WebsiteContent, section: keyof WebsiteContent, key: string
 }
 
 /** Vista previa real (la misma página que verán los clientes), a escala. */
-function Preview({ kind, template, palette, version, dirty }: { kind: WebsiteKind; template: WebsiteTemplate; palette: string; version: number; dirty: boolean }) {
+/** Lista de fuentes con una muestra de cada una; "" = la de la plantilla. */
+function FontPicker({ label, sample, templateLabel, value, onChange }: { label: string; sample: string; templateLabel: string; value: string; onChange: (key: string) => void }) {
+  const options = [{ key: "", name: templateLabel, css: "inherit" }, ...WEBSITE_FONTS];
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" role="radiogroup" aria-label={label}>
+        {options.map((f) => {
+          const active = f.key === value;
+          return (
+            <button
+              key={f.key || "template"}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(f.key)}
+              className={`rounded-xl border px-3 py-2.5 text-left transition ${active ? "border-neutral-950 ring-2 ring-neutral-950" : "border-black/10 hover:border-black/30"}`}
+            >
+              <span className="block truncate text-[19px] leading-tight" style={{ fontFamily: f.css }}>
+                {f.key ? sample : "Aa"}
+              </span>
+              <span className="mt-1 block truncate text-xs text-neutral-500">{f.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function Preview({
+  kind,
+  template,
+  palette,
+  fonts,
+  version,
+  dirty,
+}: {
+  kind: WebsiteKind;
+  template: WebsiteTemplate;
+  palette: string;
+  fonts: { heading: string; body: string };
+  version: number;
+  dirty: boolean;
+}) {
   const t = useI18n().t.bookings.website;
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const box = useRef<HTMLDivElement>(null);
@@ -607,7 +669,7 @@ function Preview({ kind, template, palette, version, dirty }: { kind: WebsiteKin
     setWidth(el.clientWidth);
     return () => ro.disconnect();
   }, []);
-  const src = `/preview/website?kind=${kind}&template=${template}&palette=${palette}&v=${version}`;
+  const src = `/preview/website?kind=${kind}&template=${template}&palette=${palette}&hf=${fonts.heading}&bf=${fonts.body}&v=${version}`;
   const frameW = device === "desktop" ? 1280 : 390;
   const frameH = device === "desktop" ? 800 : 780;
   const scale = width ? Math.min(1, width / frameW) : 0.5;

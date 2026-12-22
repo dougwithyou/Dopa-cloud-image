@@ -23,6 +23,7 @@ import {
   Nunito,
   Nunito_Sans,
   Outfit,
+  Pinyon_Script,
   Plus_Jakarta_Sans,
   Prata,
   Sora,
@@ -66,8 +67,10 @@ const bricolage = Bricolage_Grotesque({ subsets: ["latin"], display: "swap", pre
 const instrumentSerif = Instrument_Serif({ subsets: ["latin"], display: "swap", preload: false, weight: "400", style: ["normal", "italic"], variable: "--tf-instrument-serif" });
 const sora = Sora({ subsets: ["latin"], display: "swap", preload: false, variable: "--tf-sora" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", preload: false, variable: "--tf-jakarta" });
-/** Nombre del estudio cuando no hay logo. */
-const interTight = Inter_Tight({ subsets: ["latin"], display: "swap", preload: false, weight: ["600"], variable: "--tf-inter-tight" });
+/** Nombre del estudio cuando no hay logo, títulos de la plantilla "Tiras" y selector de fuentes. */
+const interTight = Inter_Tight({ subsets: ["latin"], display: "swap", preload: false, weight: ["400", "500", "600", "700", "800"], variable: "--tf-inter-tight" });
+/** Firma y acentos en cursiva (plantillas "Tiras" y "Revista"). */
+const pinyon = Pinyon_Script({ subsets: ["latin"], display: "swap", preload: false, weight: "400", variable: "--tf-pinyon" });
 
 export const templateFontClasses = [
   manrope,
@@ -100,6 +103,7 @@ export const templateFontClasses = [
   sora,
   jakarta,
   interTight,
+  pinyon,
 ]
   .map((f) => f.variable)
   .join(" ");

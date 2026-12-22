@@ -35,7 +35,7 @@ export type StudioWebsiteRow = {
   creator_id: string;
   /** main: la portada del estudio · bio: el bio-site en /bio. */
   kind: "main" | "bio";
-  template: "editorial" | "documental" | "retrato" | "galeria" | "bio" | "tarjetas" | "clasica" | "romantica" | "sol";
+  template: "editorial" | "documental" | "retrato" | "galeria" | "bio" | "tarjetas" | "clasica" | "romantica" | "sol" | "tiras" | "revista";
   palette: string;
   content: Record<string, unknown>;
   published: boolean;

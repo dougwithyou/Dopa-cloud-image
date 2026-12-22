@@ -2,7 +2,7 @@
 // y fotos (del portafolio o subidas). Puro (zod), para probarlo con node.
 import { z } from "zod";
 
-export const WEBSITE_TEMPLATES = ["editorial", "documental", "retrato", "galeria", "bio", "tarjetas", "clasica", "romantica", "sol"] as const;
+export const WEBSITE_TEMPLATES = ["editorial", "documental", "retrato", "galeria", "bio", "tarjetas", "clasica", "romantica", "sol", "tiras", "revista"] as const;
 export type WebsiteTemplate = (typeof WEBSITE_TEMPLATES)[number];
 
 /** Tipo de página: main es la portada del estudio; bio, el bio-site en /bio. */
@@ -11,8 +11,8 @@ export type WebsiteKind = (typeof WEBSITE_KINDS)[number];
 export const isWebsiteKind = (value: unknown): value is WebsiteKind => value === "main" || value === "bio";
 /** Plantillas que se muestran primero para cada tipo de página. */
 export const KIND_TEMPLATES: Record<WebsiteKind, readonly WebsiteTemplate[]> = {
-  main: ["editorial", "documental", "retrato", "galeria", "clasica", "romantica", "sol", "bio", "tarjetas"],
-  bio: ["bio", "tarjetas", "editorial", "documental", "retrato", "galeria", "clasica", "romantica", "sol"],
+  main: ["editorial", "tiras", "revista", "documental", "retrato", "galeria", "clasica", "romantica", "sol", "bio", "tarjetas"],
+  bio: ["bio", "tarjetas", "editorial", "documental", "retrato", "galeria", "clasica", "romantica", "sol", "tiras", "revista"],
 };
 
 export function isWebsiteTemplate(value: unknown): value is WebsiteTemplate {
@@ -72,6 +72,13 @@ export const WebsiteContentSchema = z.object({
     })
     .prefault({}),
   contact: z.object({ show: z.boolean().prefault(true), heading: bi(120), body: bi(400) }).prefault({}),
+  // Fuentes elegidas por el fotógrafo (claves de lib/website/fonts.ts); vacío = las de la plantilla.
+  fonts: z
+    .object({
+      heading: z.string().trim().max(30).regex(/^[a-z0-9-]*$/).catch("").prefault(""),
+      body: z.string().trim().max(30).regex(/^[a-z0-9-]*$/).catch("").prefault(""),
+    })
+    .prefault({}),
   // Preguntas frecuentes: las escribe el fotógrafo (la IA no inventa respuestas).
   faq: z
     .object({
@@ -96,6 +103,15 @@ export function parseWebsiteContent(raw: unknown): WebsiteContent {
 /** Texto en el idioma pedido, o en el otro si falta. */
 export function pickBi(locale: string, value: BiText): string {
   return locale === "es" ? value.es || value.en : value.en || value.es;
+}
+
+/** Fuentes a probar en la vista previa (`undefined` = las guardadas; "" = las de la plantilla). */
+export type WebsiteFontsOverride = { heading?: string | null; body?: string | null } | null | undefined;
+
+export function withFontsOverride(content: WebsiteContent, fonts: WebsiteFontsOverride): WebsiteContent {
+  if (!fonts || (fonts.heading == null && fonts.body == null)) return content;
+  const clean = (v: string | null | undefined, cur: string) => (v == null ? cur : /^[a-z0-9-]{0,30}$/.test(v) ? v : "");
+  return { ...content, fonts: { heading: clean(fonts.heading, content.fonts.heading), body: clean(fonts.body, content.fonts.body) } };
 }
 
 /** Fotos del portafolio que usa el contenido (para firmarlas de una vez). */

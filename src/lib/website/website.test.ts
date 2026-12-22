@@ -128,7 +128,7 @@ test("el titular de 'sobre mí' admite una frase larga", () => {
 });
 
 test("cada plantilla tiene paleta por defecto y guía para la IA", () => {
-  assert.equal(WEBSITE_TEMPLATES.length, 9);
+  assert.equal(WEBSITE_TEMPLATES.length, 11);
   for (const t of WEBSITE_TEMPLATES) {
     assert.ok(isWebsitePalette(DEFAULT_PALETTE[t]), t);
     const msg = websiteUserMessage({ brief: "x", studioName: "Dopa", template: t, sessions: [], portfolioSections: [] });
@@ -163,4 +163,54 @@ test("el sitio de muestra solo usa fotos de muestra (nunca del estudio)", async 
 test("Perla y Carmín: texto oscuro sobre su color de bloque", async () => {
   const { getWebsitePalette } = await import("./palettes.ts");
   for (const key of ["perla", "carmin"]) assert.notEqual(getWebsitePalette(key).onDark.toLowerCase(), "#ffffff");
+});
+
+test("plantillas Tiras y Revista: en la lista, con paleta propia", () => {
+  for (const tpl of ["tiras", "revista"] as const) {
+    assert.ok((WEBSITE_TEMPLATES as readonly string[]).includes(tpl));
+    assert.ok(isWebsitePalette(DEFAULT_PALETTE[tpl]));
+  }
+  assert.equal(DEFAULT_PALETTE.tiras, "mono");
+  assert.equal(DEFAULT_PALETTE.revista, "papel");
+});
+
+test("fuentes: al menos 10, claves únicas, sans y serif para combinar", async () => {
+  const { WEBSITE_FONTS, isWebsiteFont } = await import("./fonts.ts");
+  assert.ok(WEBSITE_FONTS.length >= 10);
+  assert.equal(new Set(WEBSITE_FONTS.map((f) => f.key)).size, WEBSITE_FONTS.length);
+  assert.ok(WEBSITE_FONTS.filter((f) => f.kind === "sans").length >= 5);
+  assert.ok(WEBSITE_FONTS.filter((f) => f.kind === "serif").length >= 5);
+  for (const f of WEBSITE_FONTS) {
+    assert.match(f.key, /^[a-z0-9-]{1,30}$/);
+    assert.match(f.css, /^var\(--tf-[a-z-]+\), /);
+  }
+  assert.ok(isWebsiteFont("inter") && !isWebsiteFont("comic-sans") && !isWebsiteFont(""));
+});
+
+test("fuentes: se guardan en el contenido y lo inválido vuelve a la de la plantilla", () => {
+  assert.deepEqual(parseWebsiteContent({}).fonts, { heading: "", body: "" });
+  assert.deepEqual(parseWebsiteContent({ fonts: { heading: "fraunces", body: "inter" } }).fonts, { heading: "fraunces", body: "inter" });
+  assert.deepEqual(parseWebsiteContent({ fonts: { heading: "x;}body{", body: 3 } }).fonts, { heading: "", body: "" });
+  // El resto del contenido no se pierde por una fuente mala.
+  assert.equal(parseWebsiteContent({ fonts: { heading: "<script>" }, hero: { title: { es: "Hola", en: "" } } }).hero.title.es, "Hola");
+});
+
+test("fuentes: variables CSS solo para claves conocidas", async () => {
+  const { fontOverrides } = await import("./fonts.ts");
+  assert.deepEqual(fontOverrides(null), { style: {}, attrs: {} });
+  assert.deepEqual(fontOverrides({ heading: "", body: "nope" }), { style: {}, attrs: {} });
+  const o = fontOverrides({ heading: "cormorant", body: "inter" });
+  assert.equal(o.attrs["data-hf"], "cormorant");
+  assert.equal(o.attrs["data-bf"], "inter");
+  assert.match(String((o.style as Record<string, string>)["--w-font-heading"]), /--tf-cormorant/);
+  assert.match(String((o.style as Record<string, string>)["--w-font-body"]), /--tf-inter/);
+});
+
+test("fuentes: la vista previa prueba sin guardar y vacío vuelve a la de la plantilla", async () => {
+  const { withFontsOverride } = await import("./content.ts");
+  const c = parseWebsiteContent({ fonts: { heading: "fraunces", body: "inter" } });
+  assert.equal(withFontsOverride(c, undefined), c);
+  assert.deepEqual(withFontsOverride(c, { heading: "bodoni", body: null }).fonts, { heading: "bodoni", body: "inter" });
+  assert.deepEqual(withFontsOverride(c, { heading: "", body: "" }).fonts, { heading: "", body: "" });
+  assert.deepEqual(withFontsOverride(c, { heading: "a b;", body: null }).fonts, { heading: "", body: "inter" });
 });

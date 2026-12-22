@@ -29,6 +29,7 @@ export const WEBSITE_PALETTES: WebsitePalette[] = [
   { key: "perla", name: { es: "Perla", en: "Pearl" }, bg: "#f3f3f2", surface: "#d9dadb", ink: "#1e1f21", muted: "#75777b", accent: "#8f8578", onAccent: "#ffffff", dark: "#a69d91", onDark: "#1e1f21", line: "#dcdcdb" },
   { key: "carmin", name: { es: "Carmín", en: "Carmine" }, bg: "#f3f1ee", surface: "#e7e3de", ink: "#1f1c1b", muted: "#6f6965", accent: "#8c1d2b", onAccent: "#ffffff", dark: "#8394a0", onDark: "#1f1c1b", line: "#ddd6cf" },
   { key: "sol", name: { es: "Sol", en: "Sunshine" }, bg: "#ffffff", surface: "#ead98a", ink: "#3d0f22", muted: "#6e5560", accent: "#5a1630", onAccent: "#ffffff", dark: "#e3cd6c", onDark: "#3d0f22", line: "#efe3b0" },
+  { key: "papel", name: { es: "Papel", en: "Paper" }, bg: "#efefed", surface: "#e2e2df", ink: "#111111", muted: "#5a5a5a", accent: "#111111", onAccent: "#ffffff", dark: "#111111", onDark: "#efefed", line: "#b9b9b6" },
   { key: "noche", name: { es: "Noche", en: "Night" }, bg: "#0f1012", surface: "#1b1d21", ink: "#f1f1ee", muted: "#9a9ca3", accent: "#e8e4da", onAccent: "#0f1012", dark: "#000000", onDark: "#f1f1ee", line: "#2b2e34" },
 ];
 
@@ -43,6 +44,8 @@ export const DEFAULT_PALETTE: Record<WebsiteTemplate, string> = {
   clasica: "carmin",
   romantica: "mono",
   sol: "sol",
+  tiras: "mono",
+  revista: "papel",
 };
 
 export function getWebsitePalette(key: string | null | undefined, template: WebsiteTemplate = "editorial"): WebsitePalette {

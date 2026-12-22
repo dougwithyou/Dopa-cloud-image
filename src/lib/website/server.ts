@@ -6,7 +6,7 @@ import { contactLinks, type ContactLink } from "@/lib/landing/studio-home";
 import { loadCatalog, loadStudioHome, type PublicStudio } from "@/lib/bookings/public";
 import { loadPublicPortfolio, type PublicPortfolioSection } from "@/lib/portfolio/server";
 import type { StudioWebsiteRow } from "@/types/database";
-import { isWebsiteTemplate, type WebsiteKind, parseWebsiteContent, portfolioImageIds, withDefaultImages, type WebsiteContent, type WebsiteImage, type WebsiteTemplate } from "./content";
+import { isWebsiteTemplate, type WebsiteKind, parseWebsiteContent, portfolioImageIds, withDefaultImages, withFontsOverride, type WebsiteFontsOverride, type WebsiteContent, type WebsiteImage, type WebsiteTemplate } from "./content";
 import { getWebsitePalette, type WebsitePalette } from "./palettes";
 
 /** Foto lista para mostrar: URL y encuadre (object-position). */
@@ -53,14 +53,14 @@ const money = (cents: number, currency: string, locale: string) =>
   }).format(cents / 100);
 
 /**
- * Arma la vista de un sitio. `override` deja ver una plantilla o paleta sin
- * guardarla (vista previa del panel).
+ * Arma la vista de un sitio. `override` deja ver una plantilla, paleta o
+ * fuentes sin guardarlas (vista previa del panel).
  */
 export async function loadWebsiteView(
   studio: PublicStudio,
   locale: "es" | "en",
   row: (Pick<StudioWebsiteRow, "template" | "palette" | "content"> & { kind?: WebsiteKind }) | null,
-  override?: { template?: string | null; palette?: string | null },
+  override?: { template?: string | null; palette?: string | null; fonts?: WebsiteFontsOverride },
 ): Promise<WebsiteView> {
   const template: WebsiteTemplate = isWebsiteTemplate(override?.template) ? override.template : row?.template ?? "editorial";
   const palette = getWebsitePalette(override?.palette ?? (override?.template ? null : row?.palette), template);
@@ -73,7 +73,7 @@ export async function loadWebsiteView(
     if (!row.length) break;
     order.push(...row);
   }
-  const content = withDefaultImages(parseWebsiteContent(row?.content), order);
+  const content = withFontsOverride(withDefaultImages(parseWebsiteContent(row?.content), order), override?.fonts);
 
   // Fotos del portafolio que usa el contenido y no están en las carpetas visibles.
   const known = new Map(portfolio.flatMap((s) => s.photos).map((p) => [p.id, p.previewUrl]));

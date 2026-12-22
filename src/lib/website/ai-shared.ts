@@ -65,6 +65,10 @@ const TEMPLATE_GUIDE: Record<WebsiteTemplate, string> = {
     "Template 'Romántica': romantic editorial serif. hero_title is 2–4 words, poetic and uppercase-friendly (e.g. 'The new romantics'); wrap the first word in double asterisks so it shows in italics. hero_lead is one sentence (max 110 characters). about_heading is one sentence of 8–16 words about their images and style; wrap 1–2 key words in double asterisks so they show in italics. sessions_heading lists their main kinds of work as 2–4 words separated by ' · ' (e.g. 'Weddings · Portraits · Editorial'), taken from the brief or sessions.",
   sol:
     "Template 'Sol': bold, joyful, all caps. hero_title is a bold statement of 5–9 words in sentence form about their photography (e.g. 'Wedding photography that feels like sunshine'), no asterisks. hero_lead is one short sentence (max 120 characters). about_heading is 2–3 words (e.g. 'Documentary storytelling'). portfolio_heading is 3–5 upbeat words.",
+  tiras:
+    "Template 'Tiras': huge, heavy sans headline that rises word by word. hero_title is a short punchy statement of 3–6 words (e.g. 'Photos that feel like you'), no asterisks. hero_eyebrow is their specialty in 2–4 words. hero_lead is one sentence (max 120 characters). about_heading is one or two sentences of 15–30 words in first person about how they work; wrap the second sentence or a closing phrase in double asterisks so it shows in grey. contact_heading is 2–5 words (e.g. 'Let's make photos').",
+  revista:
+    "Template 'Revista': magazine style with a thin serif. hero_title is an elegant line of 3–7 words; wrap one or two key words in double asterisks so they show in italics (e.g. 'Portraits with **soul**'). hero_eyebrow is a short kicker like 'Family & portrait photography' (2–5 words). hero_lead is one sentence (max 130 characters). about_heading is one sentence of 10–20 words about their way of photographing; wrap 1–2 words in double asterisks for italics. contact_heading is 2–5 words, one in double asterisks.",
 };
 
 export function websiteUserMessage(params: {

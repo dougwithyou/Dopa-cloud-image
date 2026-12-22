@@ -2,7 +2,7 @@
 // (Pexels, en /template-samples) y textos genéricos, con el logo del fotógrafo.
 // Nunca usa fotos del estudio ni de sus clientes.
 import { getWebsitePalette } from "./palettes.ts";
-import type { WebsiteContent, WebsiteTemplate } from "./content.ts";
+import { withFontsOverride, type WebsiteContent, type WebsiteFontsOverride, type WebsiteTemplate } from "./content.ts";
 import type { WebsiteView } from "./server.ts";
 
 const S = (name: string) => `/template-samples/${name}.webp`;
@@ -24,6 +24,7 @@ const PHOTOS: Record<string, [number, number]> = {
 };
 
 const SAMPLE_CONTENT: WebsiteContent = {
+  fonts: { heading: "", body: "" },
   hero: {
     eyebrow: bi("Fotografía de retrato y familia", "Portrait & family photography"),
     title: bi("Fotos que se sienten **como ustedes**", "Photos that feel **like you**"),
@@ -83,6 +84,7 @@ export function sampleWebsiteView(
   locale: "es" | "en",
   studio: { slug: string; name: string; logoUrl: string | null; logoDarkUrl: string | null },
   palette?: string | null,
+  fonts?: WebsiteFontsOverride,
 ): WebsiteView {
   const es = locale === "es";
   const session = (slug: string, photo: string, es1: string, en1: string, esS: string, enS: string, price: string) => ({
@@ -98,7 +100,7 @@ export function sampleWebsiteView(
   return {
     template,
     palette: getWebsitePalette(palette, template),
-    content: SAMPLE_CONTENT,
+    content: withFontsOverride(SAMPLE_CONTENT, fonts),
     locale,
     studio,
     image: (i) => (i?.u ? { src: i.u, position: `${i.x}% ${i.y}%` } : null),

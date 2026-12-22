@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Preview", robots: { index: false, follow: false } };
 
-type Search = { searchParams: Promise<{ kind?: string; template?: string; palette?: string; sample?: string }> };
+type Search = { searchParams: Promise<{ kind?: string; template?: string; palette?: string; sample?: string; hf?: string; bf?: string }> };
 
 /**
  * Vista previa del sitio web para el fotógrafo (también dentro del panel):
@@ -21,15 +21,17 @@ type Search = { searchParams: Promise<{ kind?: string; template?: string; palett
  */
 export default async function WebsitePreviewPage({ searchParams }: Search) {
   const { supabase, creator } = await requireCreator();
-  const { kind, template, palette, sample } = await searchParams;
+  const { kind, template, palette, sample, hf, bf } = await searchParams;
   const loc = await getLocale();
+  // Fuentes que el fotógrafo está probando (sin guardar).
+  const fonts = { heading: hf ?? null, body: bf ?? null };
   if (sample === "1") {
     const view = sampleWebsiteView(isWebsiteTemplate(template) ? template : "editorial", loc, {
       slug: creator.booking_slug ?? "",
       name: creator.business_name,
       logoUrl: creator.brand_logo_url,
       logoDarkUrl: creator.brand_logo_dark_url,
-    }, palette);
+    }, palette, fonts);
     const t = await getTranslations({ locale: loc, namespace: "website" });
     return <StudioWebsite view={view} t={t} preview />;
   }
@@ -49,7 +51,7 @@ export default async function WebsitePreviewPage({ searchParams }: Search) {
     brand_logo_dark_url: creator.brand_logo_dark_url,
   };
   const [view, t] = await Promise.all([
-    loadWebsiteView(studio, loc, row, { template, palette }),
+    loadWebsiteView(studio, loc, row, { template, palette, fonts }),
     getTranslations({ locale: loc, namespace: "website" }),
   ]);
   return <StudioWebsite view={view} t={t} preview />;
