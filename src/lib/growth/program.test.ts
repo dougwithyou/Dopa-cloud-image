@@ -86,3 +86,16 @@ test("referidos: la prueba gratis ($0) no da recompensa; el primer pago real sí
   assert.equal(referralPaymentCounts({ amountPaidCents: 2999, subscription: false }), false);
   assert.equal(referralPaymentCounts({ amountPaidCents: 2999, subscription: true }), true);
 });
+
+test("Web Analytics: sin consultas, sin áreas privadas y sin el código de la lista", async () => {
+  const { analyticsUrl } = await import("../analytics/privacy.ts");
+  assert.equal(analyticsUrl("https://hidopacloud.com/join?email=a%40b.com&ref=X"), "https://hidopacloud.com/join");
+  assert.equal(analyticsUrl("https://hidopacloud.com/es#precios"), "https://hidopacloud.com/es");
+  assert.equal(analyticsUrl("https://hidopacloud.com/join/status/ABCD1234?new=1"), "https://hidopacloud.com/join/status/[code]");
+  assert.equal(analyticsUrl("https://hidopacloud.com/es/join/status/ABCD1234"), "https://hidopacloud.com/es/join/status/[code]");
+  for (const p of ["/dashboard", "/dashboard/admin/lista", "/g/token123", "/contrato/abc", "/factura/x", "/pedido/y", "/r/z", "/portal", "/acceso/t", "/preview/website", "/es/dashboard"]) {
+    assert.equal(analyticsUrl(`https://hidopacloud.com${p}`), null, p);
+  }
+  assert.equal(analyticsUrl("https://hidopacloud.com/hidopastudio"), "https://hidopacloud.com/hidopastudio");
+  assert.equal(analyticsUrl("no es url"), null);
+});

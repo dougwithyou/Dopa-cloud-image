@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getI18n, getLocale } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import { sendWaitlistJoined } from "@/lib/email";
+import { notifyPlatformAdmins } from "@/lib/admin/alerts";
 import { normalizeEmail, normalizeInstagram, normalizeWebsite } from "@/lib/landing/studio-home";
 import { WAITLIST_BOOST_DAYS, normalizeCode, randomCode } from "@/lib/growth/program";
 import { findReferralCode, waitlistStandings } from "@/lib/growth/server";
@@ -110,10 +111,26 @@ export async function joinWaitlist(_prev: JoinState, formData: FormData): Promis
   if (!shareCode || !entryId) return { error: j.errGeneric };
 
   const { positions } = await waitlistStandings();
+  const position = positions.get(entryId) ?? 1;
+  // Aviso a los administradores (no cambia nada de lo que recibe la persona; nunca lanza).
+  await notifyPlatformAdmins({
+    subject: `Lista de espera: ${name.replace(/\s+/g, " ").slice(0, 80)}`,
+    title: "Alguien se anotó en la lista de espera",
+    lines: [
+      `${name} · ${email}`,
+      `Especialidad: ${t.growth.specialty[specialty.data]}${sessions.success ? ` · Sesiones al mes: ${sessions.data}` : ""}`,
+      ...(text(formData.get("city"), 120) ? [`Ciudad: ${text(formData.get("city"), 120)}`] : []),
+      ...(instagram ? [`Instagram: @${instagram}`] : []),
+      ...(portfolio ? [`Portafolio: ${portfolio}`] : []),
+      ...(referredBy ? [`Invitado con el código ${referredBy}`] : []),
+      `Puesto en la lista: ${position} · Idioma: ${locale}`,
+    ],
+    link: { href: appUrl("/dashboard/admin/lista"), label: "Ver la lista de espera" },
+  });
   await sendWaitlistJoined({
     to: email,
     name,
-    position: positions.get(entryId) ?? 1,
+    position,
     statusUrl: appUrl(`/join/status/${shareCode}`),
     boostDays: WAITLIST_BOOST_DAYS,
     locale,

@@ -3,6 +3,7 @@ import "./globals.css";
 import { APP_NAME } from "@/lib/env";
 import { I18nProvider } from "@/i18n/client";
 import { getI18n, getLocale } from "@/i18n/server";
+import { SiteAnalytics } from "@/components/analytics";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -30,6 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale}>
       <body className="min-h-dvh font-sans antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );
